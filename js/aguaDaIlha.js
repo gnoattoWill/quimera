@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
-import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
+import { obterRuido } from './texturaDeRuido.js';
 import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -24,7 +24,6 @@ const COR_DO_RASO = new THREE.Color(0x8ff0e4);
 const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
 const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
 const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
-const TOM_DO_XADREZ = 0.93; // um bloco sim e outro não
 export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
 // ========================================
 
@@ -47,6 +46,7 @@ export function criarAguaDaIlha() {
     mapaDaPonteDaAbertura: { value: SEM_MAPA }, // e para as 4 pontes
     usamMapa: { value: new THREE.Vector3(0, 0, 0) },
     tempoDaAgua: { value: 0 },
+    ruido: { value: obterRuido() },
     // Ilhas: (x, z, raio da costa, raio do raso). Costa 0 = embaixo d'água (só o raso aparece).
     ilhaA: { value: new THREE.Vector4(0, 0, 0, 0) },
     ilhaB: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -86,6 +86,7 @@ export function criarAguaDaIlha() {
         `#include <common>
         varying vec2 pontoDaAgua;
         uniform float tempoDaAgua;
+        uniform sampler2D ruido;
         uniform sampler2D mapaA;
         uniform sampler2D mapaB;
         uniform sampler2D mapaC;
@@ -152,44 +153,49 @@ export function criarAguaDaIlha() {
           }
           return vec2( costa, raso );
         }
-        float sortear( vec2 celula ) { return fract( sin( dot( celula, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }`
+`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         float t = tempoDaAgua;
-        // O bloco d'água deste ponto: a cor sai do meio dele. Uma linha torta parada deixa as faixas irregulares
-        vec2 bloco = floor( pontoDaAgua / ${TAMANHO_DO_BLOCO.toFixed(1)} + 0.5 );
-        vec2 meioDoBloco = bloco * ${TAMANHO_DO_BLOCO.toFixed(1)};
-        vec2 doBloco = medirMar( meioDoBloco );
-        float perto = min( doBloco.x, doBloco.y + 1.5 ) + 0.9 * sin( meioDoBloco.x * 0.45 ) * sin( meioDoBloco.y * 0.5 );
-        // A espuma segue a costa de verdade; longe dela, nem calcula
-        float costa = doBloco.x < 6.0 ? medirMar( pontoDaAgua ).x : doBloco.x;
-        // Faixas: fundo, meio e raso
-        vec3 cor = corDoFundo;
-        if ( perto < 9.0 ) cor = corDoMeio;
-        if ( perto < 3.2 ) cor = corDoRaso;
-        // Xadrez: some ao longe, onde os blocos ficam menores que um ponto da tela
-        vec2 pontoDaTela = fwidth( pontoDaAgua );
-        float nitidez = 1.0 - smoothstep( 0.25, 0.9, max( pontoDaTela.x, pontoDaTela.y ) );
-        if ( mod( bloco.x + bloco.y, 2.0 ) > 0.5 ) cor *= mix( 1.0, ${TOM_DO_XADREZ.toFixed(2)}, nitidez );
-        // Linhas de luz que dançam (duas ondas cruzadas; onde as duas quase zeram, acende)
-        vec2 p = pontoDaAgua * 0.42;
-        float onda1 = sin( p.x * 1.7 + sin( p.y * 1.3 + t * 0.9 ) * 1.6 + t * 0.5 );
-        float onda2 = sin( p.y * 1.9 + sin( p.x * 1.1 - t * 0.8 ) * 1.7 - t * 0.4 );
-        float rede = min( abs( onda1 ), abs( onda2 ) );
-        if ( rede < ( perto < 3.2 ? 0.1 : 0.06 ) ) cor = mix( cor, corDaLuz, perto < 3.2 ? 0.55 : 0.4 );
-        // Brilhinhos que piscam (um sorteio por quadradinho de 1,6 m)
-        vec2 celula = floor( pontoDaAgua / 1.6 );
-        vec2 dentro = fract( pontoDaAgua / 1.6 ) - 0.5;
-        float sorte = sortear( celula );
-        float piscada = sin( t * ( 2.0 + sorte * 3.0 ) + sorte * 40.0 );
-        if ( sorte > 0.82 && piscada > 0.85 && abs( dentro.x ) + abs( dentro.y ) < 0.09 + 0.06 * piscada ) cor = corDaLuz;
-        // Espuma na areia: uma faixa grossa que vai e volta e uma fina mais afastada
-        float vaiEVolta = 0.25 + 0.25 * sin( t * 1.5 );
-        if ( costa < 0.35 + vaiEVolta ) cor = corDaEspuma;
-        float faixaFina = costa - ( 1.1 + 0.4 * sin( t * 1.5 - 1.2 ) );
-        if ( faixaFina > 0.0 && faixaFina < 0.22 && sin( atan( pontoDaAgua.y, pontoDaAgua.x ) * 23.0 + pontoDaAgua.x ) > -0.4 ) cor = mix( cor, corDaEspuma, 0.85 );
+        vec2 medida = medirMar( pontoDaAgua );
+        float costa = medida.x;
+        // Ondas: três camadas da mesma textura, andando para lados diferentes. gb: para onde a água se inclina
+        vec3 grande = texture2D( ruido, pontoDaAgua * 0.021 + vec2( t * 0.006, t * 0.009 ) ).rgb;
+        vec3 media = texture2D( ruido, pontoDaAgua * 0.067 + vec2( -t * 0.017, t * 0.012 ) ).rgb;
+        vec3 pequena = texture2D( ruido, pontoDaAgua * 0.19 + vec2( t * 0.031, -t * 0.024 ) ).rgb;
+        vec2 inclina = ( grande.gb - 0.5 ) * 0.5 + ( media.gb - 0.5 ) * 0.75 + ( pequena.gb - 0.5 ) * 0.55;
+        vec3 normalDaAgua = normalize( vec3( inclina.x, 1.0, inclina.y ) );
+        vec3 olho = normalize( cameraPosition - vec3( pontoDaAgua.x, 0.0, pontoDaAgua.y ) );
+        // Funda aos poucos, com a beira das faixas torta
+        float perto = min( costa, medida.y + 1.5 ) + ( grande.r - 0.5 ) * 5.0;
+        vec3 cor = mix( corDoRaso, corDoMeio, smoothstep( 0.6, 5.0, perto ) );
+        cor = mix( cor, corDoFundo, smoothstep( 4.5, 13.0, perto ) );
+        // A onda de frente para a luz clareia, a de costas escurece
+        cor *= 0.93 + dot( normalDaAgua.xz, vec2( -0.75, 0.55 ) ) * 1.1 + ( media.r - 0.5 ) * 0.3;
+        // No raso, a luz do sol dança na areia do fundo
+        float raso = 1.0 - smoothstep( 0.5, 6.0, perto );
+        float danca = abs( texture2D( ruido, pontoDaAgua * 0.1 + inclina * 0.12 + vec2( t * 0.013, 0.0 ) ).r - texture2D( ruido, pontoDaAgua * 0.1 + 0.37 - vec2( 0.0, t * 0.015 ) ).r );
+        cor += corDaLuz * ( 1.0 - smoothstep( 0.0, 0.05, danca ) ) * ( 0.05 + 0.3 * raso );
+        // O céu refletido, mais forte olhando de lado, e o sol faiscando
+        float espelho = pow( 1.0 - max( 0.0, dot( normalDaAgua, olho ) ), 4.0 );
+        cor = mix( cor, corDaLuz, min( 0.42, espelho * 0.5 ) );
+        vec3 reflexo = reflect( -olho, normalDaAgua );
+        cor += corDaLuz * smoothstep( 0.965, 1.0, dot( reflexo, normalize( vec3( -0.5, 0.62, -0.6 ) ) ) ) * 0.6;
+        // Espuma na areia: ondas que chegam à praia e se desmancham em renda
+        if ( costa < 4.0 ) {
+          float renda = pequena.r * 0.5 + texture2D( ruido, pontoDaAgua * 0.43 - vec2( t * 0.02 ) ).r * 0.5;
+          float vai = t * 0.22 + ( grande.r - 0.5 ) * 1.6;
+          float espuma = 1.0 - smoothstep( 0.1, 0.5, costa + ( renda - 0.5 ) * 1.4 - 0.18 * sin( t * 1.4 ) );
+          for ( float i = 0.0; i < 2.0; i++ ) {
+            float chegada = fract( vai + i * 0.5 );
+            float daOnda = costa - 2.9 * ( 1.0 - chegada ); // de longe para a areia; atrás dela fica o rastro
+            float crista = smoothstep( -0.12, 0.0, daOnda ) * ( 1.0 - smoothstep( 0.0, 0.25 + 0.9 * chegada, daOnda ) );
+            espuma = max( espuma, crista * smoothstep( 0.62 - 0.3 * crista, 0.78 - 0.3 * crista, renda + 0.1 ) * smoothstep( 0.0, 0.35, chegada ) );
+          }
+          cor = mix( cor, corDaEspuma, clamp( espuma, 0.0, 1.0 ) * 0.94 );
+        }
         diffuseColor.rgb = cor;`
       );
   };
