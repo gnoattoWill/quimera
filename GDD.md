@@ -512,6 +512,24 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.34 A macaquinha no fim de cada ilha (versão 1.1.34, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Encontro em toda ilha:** na **primeira vitória** contra o chefe de cada ilha do hub, a ilha da macaquinha sobe do mar. Ele atravessa, a encontra, e o Kraken a leva para a próxima. Um toque pula a cena.
+
+| Ilha | Cena |
+|---|---|
+| Tropical | 1ª: depois do beijo, o tentáculo a leva |
+| Vulcânica | 2ª: a onda gigante os separa |
+| Gelo | 3ª: o tentáculo rouba a banana e depois ela |
+| Abismo | 4ª: ela luta, mas é levada |
+| Navio | 5ª: o final verdadeiro, já na primeira vitória contra o Kraken |
+
+- **Volta ao hub** direto, sem a tela com o tempo. Antes de a ponte subir, o tentáculo passa pelo mar com ela até a ilha nova; a cena da 9.1.32 passa a durar 5 s. Os avisos de prêmio esperam ela acabar.
+- **Repetir uma ilha:** volta direto ao hub, sem encontro. No navio, depois do final, ela espera com o piquenique.
+- **Saves de antes:** as chegadas já feitas contam como as primeiras cenas. Uma ilha já vencida cuja cena ele ainda não viu mostra o encontro na próxima vitória. Quem já viu o final não perde nada.
+- **Conquistas:** no lugar de 1 a 4 chegadas, um encontro depois de cada ilha. A de rapidez continua só no navio.
+- **Bilhetes de chegada** contam onde ela está agora.
+- Código: `lerCenaDaIlha` em `js/historia.js`, `comecarPassagem` em `js/cenasDeChegada.js`, `js/cenaDaIlhaNova.js`.
+
 ### 9.1.33 Excluir dados salvos (versão 1.1.33, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Menu → Configurações → "Excluir dados salvos":** pergunta antes ("Excluir tudo e começar do zero? Não dá para desfazer."). Confirmado, apaga o save e o jogo recarrega como na primeira vez: ilhas, moedas, conchas, melhorias, enfeites, catálogo, bilhetes e conquistas.
 - **Ficam** a qualidade gráfica e os mapas desenhados no editor, que são do aparelho e não do progresso.

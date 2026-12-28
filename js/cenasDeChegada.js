@@ -1,6 +1,7 @@
 // As cenas de chegada (versão 1.0.43, etapa R9; ROGUELITE.md 8, GDD 9.0.42): o que acontece quando o
-// macaquinho encontra a macaquinha. São 5, contadas pela historia.js; o Kraken sempre volta, e na 5ª
-// (o final verdadeiro) os dois o jogam longe. Depois do final, a 6ª é um piquenique em paz.
+// macaquinho encontra a macaquinha. São 5, uma por ilha do hub (historia.js, versão 1.1.34): o Kraken a
+// leva para a próxima, e na do navio (o final verdadeiro) os dois o jogam longe. Depois do final, a 6ª é um piquenique
+// em paz. O tentáculo que passa com ela pelo mar do hub também é daqui (comecarPassagem; quem chama é cenaDaIlhaNova.js).
 // Cada cena é uma função do tempo: o lugar de cada um sai de uma lista de momentos [segundo, x, y, z]
 // (seguirCaminho). Por isso pular é só pôr o tempo no fim.
 // O palco (versão 1.0.77) é a ilha da macaquinha, e a câmera olha sempre para o norte: ele à esquerda (x < 0),
@@ -16,8 +17,6 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, def
 import { criarTuboPorCaminho } from './geometriaFacetada.js';
 import { enquadrarLivre, tremerCamera } from './camera.js';
 import { tocarBeijo, tocarSplash, tocarTapa, tocarRisadaDoChefe, tocarMacaco, tocarEstrelaAparecendo, tocarBaqueDeMadeira, tocarTerremoto, tocarYoink } from './sons.js';
-
-export const CENA_DO_FINAL = 5;
 
 // ===== Valores para ajustar testando =====
 // Onde cada um fica no começo da cena (x dele é o negativo do dela) e quanto o palco fica na frente da toalha
@@ -341,6 +340,23 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       soltarCoracoes(alvo.x, alvo.y + 1, alvo.z + 0.4, 3);
     }
   }
+  // ----- No hub (versão 1.1.34): o tentáculo leva a macaquinha por trás das ilhas -----
+  // O corpo sai do mar atrás de quem ele segura; mais fundo, some inteiro
+  const ATRAS_NA_PASSAGEM = 3.4;
+  const FUNDO_PELA_PONTA = 6.4;
+  function passarPeloMar(segundosDoQuadro, x, y) {
+    segundos = segundosDoQuadro;
+    tempoAntes = tempo;
+    tempo += segundos;
+    alvo.set(x, y, 0);
+    base.set(x - 1.2, Math.min(-2.4, y - FUNDO_PELA_PONTA), -ATRAS_NA_PASSAGEM);
+    animarPersonagem(ela.juntas, ela.animacao, segundos, 0, 0);
+    ela.modelo.visible = true;
+    pendurar(ela, -1);
+    moldarTentaculo(1);
+    assentar(ela);
+  }
+
   // Ficou sozinho: corre até perto do mar, estica os braços e vira para a câmera, decidido
   function ficarParaTras(comeco) {
     const chamando = passar(tempo, comeco, comeco + 0.4) * (1 - passar(tempo, comeco + 1.6, comeco + 2));
@@ -745,6 +761,19 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       posicaoDaCamera.copy(camera.position);
       alvoDaCamera.copy(camera.getWorldDirection(noMundo)).multiplyScalar(4).add(camera.position);
     },
+    // z: a que distância do meio das ilhas ele passa
+    comecarPassagem(macaquinha, z) {
+      palco.position.set(0, 0, z);
+      palco.visible = true;
+      palco.add(macaquinha.modelo);
+      palco.updateMatrixWorld(true);
+      ele = null;
+      ela = criarAtor(macaquinha);
+      ela.modelo.visible = false; // até o tentáculo sair do mar
+      for (const peca of Object.values(pecas)) peca.modelo.visible = false;
+      tempo = tempoAntes = 0;
+    },
+    passarPeloMar,
     // Depois do fim continua (parados, respirando), atrás da tela do fim
     atualizar(segundosDoQuadro) {
       segundos = segundosDoQuadro;
@@ -765,12 +794,13 @@ export function criarCenasDeChegada(opcoes, efeitos) {
     },
     terminar() {
       palco.visible = false;
-      if (!ele) return;
       for (const ator of [ele, ela]) {
+        if (!ator) continue;
         ator.modelo.visible = true;
         if (ator.sombra) ator.sombra.visible = true;
         ator.modelo.rotation.x = ator.modelo.rotation.z = 0;
         definirExpressao(ator.juntas.rosto, 'normal');
+        if (ator.modelo.parent === palco) palco.remove(ator.modelo);
       }
       ele = ela = null;
     },

@@ -1,38 +1,48 @@
-// A história (versão 1.0.43, etapa R9; ROGUELITE.md 8, GDD 9.0.42): quantas vezes o macaquinho já
-// chegou até a macaquinha, se já viu o final verdadeiro e os bilhetes dela. Só textos e save; as
+// A história (versão 1.0.43, etapa R9; ROGUELITE.md 8): os encontros com a macaquinha e os bilhetes dela. Desde a versão
+// 1.1.34 (pedido do dono; GDD 9.1.34) ele a encontra depois do chefe de cada ilha do hub, e o Kraken a leva para a próxima;
+// no navio, a última, é o final verdadeiro. Só textos e save; as
 // cenas são cenasDeChegada.js, a garrafa e ela em casa são correio.js e o papel é telaDeBilhetes.js.
-// No save: personagem.historia = { chegadas, finalVisto, novos: [ids], lidos: [ids] }
+// No save: personagem.historia = { chegadas, cenas: [1 a 5, as já vistas], finalVisto, novos: [ids], lidos: [ids] }
 import { obterSaveAtual, salvarAgora } from './save.js';
 
-export const CHEGADAS_ATE_O_FINAL = 5;
+export const CENA_DO_FINAL = 5; // uma cena por ilha do hub (progressoDasIlhas.js); a do navio é o final
+const CENA_DO_PIQUENIQUE = 6; // o navio, depois do final
 
 function lerHistoria() {
   const save = obterSaveAtual();
   if (!save) return null;
   save.historia ??= { chegadas: 0, finalVisto: false, novos: [], lidos: [] };
+  // Save de antes da versão 1.1.34: as cenas passavam em ordem, uma por chegada
+  save.historia.cenas ??= Array.from({ length: Math.min(save.historia.chegadas, CENA_DO_FINAL) }, (_, i) => i + 1);
   return save.historia;
 }
 export const contarChegadas = () => lerHistoria()?.chegadas ?? 0;
 export const viuOFinal = () => Boolean(lerHistoria()?.finalVisto);
 
-// A cena desta chegada: 1 a 5; depois do final, 6 (o piquenique)
-export const lerCenaDaVez = () => (viuOFinal() ? CHEGADAS_ATE_O_FINAL + 1 : Math.min(contarChegadas() + 1, CHEGADAS_ATE_O_FINAL));
+// numero: o lugar da ilha na fila do hub, a partir do 1
+export const jaViuACena = (numero) => viuOFinal() || Boolean(lerHistoria()?.cenas.includes(numero));
+// A cena da ilha: null se não há encontro nela (já passou). No navio há sempre
+export function lerCenaDaIlha(numero) {
+  if (!jaViuACena(numero)) return numero;
+  return numero === CENA_DO_FINAL ? CENA_DO_PIQUENIQUE : null;
+}
 
-export function registrarChegada() {
+export function registrarChegada(cena) {
   const historia = lerHistoria();
   if (!historia) return;
   historia.chegadas += 1;
-  if (historia.chegadas >= CHEGADAS_ATE_O_FINAL) historia.finalVisto = true;
+  if (cena <= CENA_DO_FINAL && !historia.cenas.includes(cena)) historia.cenas.push(cena);
+  if (cena === CENA_DO_FINAL) historia.finalVisto = true;
   salvarAgora();
 }
 
 // ---------- Bilhetes ----------
 // quando: 'chegada' (numero), 'derrota' (chefe; null: na onda), 'sempre' (em ordem) ou 'casa' (depois do final)
 const BILHETES = [
-  { id: 'chegada1', quando: 'chegada', numero: 1, texto: 'Você veio! E aquele tentáculo mal-educado nem deixou a gente conversar. Já fugi dele. Estou de novo na última ilha!' },
-  { id: 'chegada2', quando: 'chegada', numero: 2, texto: 'Aprendi a surfar! Não era bem o plano. Da próxima vez, pule comigo na onda.' },
-  { id: 'chegada3', quando: 'chegada', numero: 3, texto: 'Ele levou a banana ANTES de me levar. Fiquei um pouco ofendida.' },
-  { id: 'chegada4', quando: 'chegada', numero: 4, texto: 'Viu o meu tapa? VIU? Falta pouco. Se mais alguém ajudasse, o Kraken não teria chance.' },
+  { id: 'chegada1', quando: 'chegada', numero: 1, texto: 'Você veio! E aquele tentáculo mal-educado nem deixou a gente conversar. Ele me deixou numa ilha que solta fumaça. Vem logo, o chão queima!' },
+  { id: 'chegada2', quando: 'chegada', numero: 2, texto: 'Aprendi a surfar! Não era bem o plano: o tentáculo me esperava no fim da onda. Agora estou no gelo. Traga um casaco!' },
+  { id: 'chegada3', quando: 'chegada', numero: 3, texto: 'Ele levou a banana ANTES de me levar. Fiquei um pouco ofendida. Aqui está tudo escuro, mas os cogumelos brilham.' },
+  { id: 'chegada4', quando: 'chegada', numero: 4, texto: 'Viu o meu tapa? VIU? Estou num navio quebrado, e o Kraken mora nele. Se mais alguém ajudasse, o Kraken não teria chance.' },
   { id: 'chegada5', quando: 'chegada', numero: 5, texto: 'Bom dia! Agora os bilhetes vêm da porta ao lado. Deixei uma banana para você. Tá, meia banana.' },
 
   { id: 'derrotaTamarutaca', quando: 'derrota', chefe: 'TAMARUTACA', texto: 'Ouvi o soco daqui! Depois que ela corre, fica vendo estrelinhas e nem se defende. Capricha!' },

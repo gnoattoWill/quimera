@@ -6,14 +6,14 @@
 ## 1. Ideia geral
 - **Nome:** yoink! (o nome Quimera saiu).
 - **Gênero:** roguelite de ação 3D, low poly, em retrato, com partidas de **cerca de 5 minutos** [PROPOSTA], uma por bioma.
-- **História:** o Kraken separou o macaquinho da macaquinha. Ele atravessa as ilhas para reencontrá-la.
+- **História:** o Kraken separou o macaquinho da macaquinha. No fim de cada ilha ele a encontra, e o Kraken a leva para a próxima (versão 1.1.34).
 - **Diferencial:** **capturar os bichos do mar e usar o poder deles** como arma ou montaria. Toda habilidade, chefe e recompensa deve valorizar a captura.
 
 ## 2. A partida
 Desde a versão 1.1.29 (pedido do dono; GDD 9.1.29) **cada bioma é uma partida**, escolhida no hub.
 1. No hub, à direita da Casa, ficam as ilhas lado a lado: **Tropical → Vulcânica → Gelo → Abismo → Navio**. Só a Tropical começa liberada; **completar uma libera a próxima**.
 2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 2 ondas cada**.
-3. Um caminho só leva à **ilha do chefe**. Vencido, volta ao hub, com a próxima ilha liberada.
+3. Um caminho só leva à **ilha do chefe**. Vencido pela primeira vez, sobe a ilha da macaquinha: os dois se encontram e o Kraken a leva (GDD 9.1.34). Depois, volta ao hub com a próxima ilha liberada.
 4. O **Navio** (Cemitério de navios) tem só o **Kraken**. Depois dele sobe a ilha final: o macaquinho anda até a macaquinha e a cena começa sozinha (GDD 9.1.0).
 5. Perdendo, volta ao hub e recomeça só aquela ilha.
 
@@ -208,10 +208,10 @@ O **Pelicano** e a **Lontra** saíram na versão 1.1.30 (pedido do dono). A deco
 
 ## 8. História dos macaquinhos
 - Depois de **toda partida**, ganhando ou perdendo, chega um bilhete novo da macaquinha: numa garrafa em casa, que também guarda os lidos.
-- Cada chegada até ela tem uma cena diferente (o Kraken sempre volta): 1ª, o tentáculo a leva; 2ª, a onda gigante; 3ª, o piquenique roubado; 4ª, ela luta.
-- **Final verdadeiro na 5ª chegada:** o Kraken volta inteiro, os moradores ajudam e os dois dão juntos o último yoink. Créditos.
+- **Um encontro por ilha, na primeira vitória** (versão 1.1.34; GDD 9.1.34): Tropical, o tentáculo a leva; Vulcânica, a onda gigante; Gelo, o piquenique roubado; Abismo, ela luta.
+- **Final verdadeiro no Navio, na primeira vitória contra o Kraken:** ele volta inteiro, o eremita ajuda e os dois dão juntos o último yoink. Créditos.
 - **Depois do final** ela mora na casa dele, deixa os bilhetes ali e, na ilha final, espera com um piquenique. Dá para jogar à vontade.
-- Perder não zera as chegadas. Detalhes no GDD 9.0.42.
+- Perder não zera os encontros. Detalhes no GDD 9.0.42.
 
 ## 9. Aparência
 - **Macaquinho mais fofo:** cabeça com quase metade da altura, braços e pernas mais curtos; olhos maiores e mais baixos, com brilho branco; máscara redonda, bochechas rosadas e contorno mais fino no rosto. A macaquinha segue as mesmas proporções.
