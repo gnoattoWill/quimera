@@ -8,7 +8,7 @@
 // Aqui fica o que aparece e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
 
 import { ordens, esquecerOrdens } from './ordensDaSala.js';
-import { BICHOS_DO_CATALOGO } from './catalogo.js';
+import { BICHOS_DAS_ILHAS } from './bichosDasIlhas.js';
 
 // ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
@@ -20,6 +20,7 @@ const CHEFES_DA_SALA = [
   { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
 ];
 const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanica', nome: 'Vulcânica' }, { ilha: 'gelo', nome: 'Gelo' }, { ilha: 'abismo', nome: 'Abismo' }];
+const NOMES_DAS_ILHAS_DOS_BICHOS = { tropical: 'Tropical', vulcanica: 'Vulcânica', gelo: 'Gelo', abismo: 'Abismo', navio: 'Navio' };
 const SO_NO_NAVIO = 'navio'; // a luta do Kraken depende do convés: ele não vai para a sala quadriculada
 const RITMO_LENTO = 0.25;
 
@@ -36,7 +37,7 @@ export function criarSalaDeTestes(acoes) {
     ilha: 'debug', // onde ele está: 'debug' (a sala quadriculada) ou uma ilha
     chefe: 'tropical', // de quem são os botões: a ilha dele, em CHEFES_DA_SALA
     querIlhaDele: false,
-    bicho: 'peixe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
+    bicho: 'peixeDePe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
     montar,
@@ -128,7 +129,7 @@ export function criarSalaDeTestes(acoes) {
       ]),
       criarDica('Repetir: o golpe que você tocar não para mais. Parado: só atacam quando você manda.'),
       ...(chefe ? montarGrupo('Golpes: ' + chefe.nome, acoes.lerGolpesDoChefe().map((golpe) => criarGolpe(golpe, 'golpeDoChefe', acoes.mandarChefe))) : []),
-      ...montarGrupo('Golpes dos bichos', acoes.golpesDosBichos.map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
+      ...montarGrupo('Golpe do bicho escolhido', acoes.golpesDosBichos.filter(({ tipo }) => tipo === sala.bicho).map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
     ];
   }
   // Aceso: é o que está se repetindo
@@ -174,7 +175,7 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = ilha;
         acoes.trocarIlha(ilha, true);
       }))),
-      ...montarGrupo('Bicho', BICHOS_DO_CATALOGO.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id))),
+      ...Object.entries(BICHOS_DAS_ILHAS).flatMap(([ilha, bichos]) => montarGrupo('Bichos: ' + NOMES_DAS_ILHAS_DOS_BICHOS[ilha], bichos.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id)))),
       ...montarGrupo('O que fazer com o bicho', [
         criarAcao('Soltar 1', () => acoes.soltarBichos(1, sala.bicho)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5, sala.bicho)),

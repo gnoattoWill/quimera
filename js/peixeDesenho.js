@@ -201,8 +201,6 @@ function obterPecas(prepararMaterial) {
   }
   return formas.map(([geometria], i) => [geometria, materiaisProntos.get(prepararMaterial)[i]]);
 }
-// Chame na tela de carregamento, com as mesmas opções: pinta tudo antes de o jogo começar
-export function prepararPeixeDesenho(opcoes = {}) { criarModeloDoPeixeDesenho(opcoes); }
 
 // opcoes.usarCurvatura: verdadeiro no mapa (usa aplicarCurvaturaDoMundo).
 // opcoes.prepararMaterial: outra função que recebe e devolve o material, no lugar dela.

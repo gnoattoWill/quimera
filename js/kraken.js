@@ -555,7 +555,7 @@ const criarGolpe = (nome, estado, fases) => ({
 });
 const GOLPES = [
   criarGolpe('Tentáculos', ESTADO_DOS_TENTACULOS, [1]), criarGolpe('Cabeçada', ESTADO_CABECADA, [2, 3, 4, 5]), criarGolpe('Espiral', ESTADO_ESPIRAL, [2, 3, 4, 5]),
-  criarGolpe('Leques', ESTADO_LEQUES, [2, 3, 4, 5]), criarGolpe('Chuva de nanquim', ESTADO_CHUVA, [2, 3, 5]), criarGolpe('Cuspir peixes', ESTADO_CUSPINDO_PEIXES, [2, 3, 4, 5]),
+  criarGolpe('Leques', ESTADO_LEQUES, [2, 3, 4, 5]), criarGolpe('Chuva de nanquim', ESTADO_CHUVA, [2, 3, 5]), criarGolpe('Cuspir bichos', ESTADO_CUSPINDO_PEIXES, [2, 3, 4, 5]),
   criarGolpe('Quebrar o convés', ESTADO_QUEBRANDO, [3, 5]), criarGolpe('Cortinas de nanquim', ESTADO_CORTINAS, [3, 5]), criarGolpe('Bombas de tinta', ESTADO_BOMBAS, [4]), criarGolpe('Cotos furiosos', ESTADO_COTOS, [5]),
 ];
 

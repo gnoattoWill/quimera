@@ -1,6 +1,7 @@
 // O GOLPE ESPALHADO (versão 1.1.37, pedido do dono: "um giro rápido que espalha o golpe que o mob capturado atacava" e "o golpe
 // de mergulho também tem que refletir o golpe do mob"). O golpe do bicho da mão, para todos os lados:
 //                     giro (o 5º golpe do combo)            mergulho
+// Desde os bichos abissais, vale o golpe (regras.golpe): jato, bolhas ou tinta, os destes três.
 // - peixe             o jato dá voltas com ele              um splash em volta (versão 1.1.44)
 // - cavalo-marinho    uma roda de bolhas                    bolhas que saltam do chão
 // - polvo             espiral de gotas de tinta             uma poça de tinta que espirra em volta
@@ -21,8 +22,8 @@ const TEMPO_CRESCENDO = 0.07; // segundos
 const TEMPO_ACABANDO = 0.1;
 // tiro: em projeteis.js. No giro do polvo, as gotas saem uma a uma; no do cavalo-marinho, todas de uma vez
 const TIROS = {
-  cavaloMarinho: { tiro: 'bolhaDoJogador', noGiro: 14, noMergulho: 10 },
-  polvo: { tiro: 'tintaDoJogador', noGiro: 18, noMergulho: 12, ehEspiral: true, fazPoca: true },
+  bolhas: { tiro: 'bolhaDoJogador', noGiro: 14, noMergulho: 10 },
+  tinta: { tiro: 'tintaDoJogador', noGiro: 18, noMergulho: 12, ehEspiral: true, fazPoca: true },
 };
 const VELOCIDADE = 6.2; // m/s
 const DO_MEIO = 0.8; // metros do macaquinho até onde o tiro nasce
@@ -90,7 +91,7 @@ export function criarGolpeEspalhado(jogador, acoes) {
     mob.aviso = 0;
     mob.bafo = 1;
     const { ehGiro } = golpe.passo;
-    const tiros = TIROS[mob.idDoTipo];
+    const tiros = TIROS[mob.regras.golpe];
     if (!tiros) {
       if (ehGiro) acoes.tocarJato();
       else {
@@ -115,7 +116,7 @@ export function criarGolpeEspalhado(jogador, acoes) {
     const { jatos } = acoes.lerMapa();
     if (!jatos) return;
     const { position: posicao } = jogador.modelo;
-    mob.partes.mandibula.getWorldPosition(lugarDaBoca);
+    mob.partes[mob.regras.boca].getWorldPosition(lugarDaBoca);
     const angulo = Math.atan2(lugarDaBoca.x - posicao.x, lugarDaBoca.z - posicao.z);
     const x = lugarDaBoca.x + Math.sin(angulo) * DO_QUEIXO_AO_FOCINHO;
     const z = lugarDaBoca.z + Math.cos(angulo) * DO_QUEIXO_AO_FOCINHO;
@@ -175,7 +176,7 @@ export function criarGolpeEspalhado(jogador, acoes) {
       }
       if (golpeDeAgora !== golpe) comecar(golpe, mob);
       if (!passo.ehGiro || golpe.tempo >= passo.soltaEm) return;
-      const tiros = TIROS[mob.idDoTipo];
+      const tiros = TIROS[mob.regras.golpe];
       if (!tiros) girarJato(golpe, mob);
       else if (tiros.ehEspiral) {
         const devemTerSaido = Math.ceil(tiros.noGiro * Math.min(1, (golpe.tempo - passo.golpe) / (passo.soltaEm - passo.golpe - 0.08)));

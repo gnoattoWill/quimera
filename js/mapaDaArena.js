@@ -23,11 +23,10 @@
 // com o Kraken; a ilha da macaquinha passou a ser a 6.
 // Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
 // trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo, no gelo neva.
-import { ILHAS_ANTES_DO_CHEFE, TIPOS_DE_BICHO } from './arcade.js';
+import { ILHAS_ANTES_DO_CHEFE } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
-import { prepararPeixeDesenho } from './peixeDesenho.js';
-import { prepararBichosPintados } from './bichoPintado.js';
+import { listarBichosDaIlha } from './bichosDasIlhas.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import * as THREE from 'three';
 import { estaNaLama } from './pocasDeLama.js';
@@ -76,7 +75,6 @@ const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha 
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
-const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
@@ -106,17 +104,6 @@ const PASSO_DO_CHEFE = ILHAS_ANTES_DO_CHEFE + 1; // a última ilha da partida
 
 const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
 const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta };
-
-// Pontos dos mobs: numa roda em volta do meio (só o lugar de guardar)
-function criarGruposDeMobs() {
-  return Object.entries(TIPOS_DE_BICHO).map(([tipoDoMob, quantidade]) => ({
-    tipoDoMob,
-    posicoes: Array.from({ length: quantidade }, (_, i) => {
-      const angulo = (i / quantidade) * Math.PI * 2;
-      return [Math.sin(angulo) * RAIO_DOS_MOBS, Math.cos(angulo) * RAIO_DOS_MOBS, 0];
-    }),
-  }));
-}
 
 // Suaviza o começo e o fim de um movimento de 0 a 1
 const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
@@ -241,9 +228,7 @@ export function criarArena() {
   });
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], solidos: [] };
-  prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta os bichos já no carregamento, com as opções do mapa
-  prepararBichosPintados(OPCOES_DOS_MAPAS);
-  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS);
+  const mobsDoMapa = criarMobsDoMapa(cena, OPCOES_DOS_MAPAS); // os bichos são montados quando a ilha é escolhida
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos lugares é a ilha onde se luta
@@ -730,6 +715,7 @@ export function criarArena() {
     comecarPartidaNoBioma(tipo) {
       biomaDaPartida = tipo;
       colunaDaPassagem = fila.lerColuna(tipo);
+      mobsDoMapa.trocarTipos(listarBichosDaIlha(tipo));
       prepararProximasIlhas();
       fase = 'subindo';
       tempoDaFase = 0;
@@ -739,6 +725,7 @@ export function criarArena() {
     // dono: com o tipo 'debug' (a sala quadriculada, versão 1.1.18), a ilha do chefe que vai lutar nela
     irParaIlhaDeTeste(tipo, ehDeOnda = false, dono = null) {
       const deQuem = tipo === 'debug' ? dono : tipo;
+      mobsDoMapa.trocarTipos(listarBichosDaIlha(deQuem));
       temCrocodilo = deQuem === 'lama';
       if (tipo === 'vendedor') montarIlhaDoVendedor();
       else if (tipo !== 'final' && !temCrocodilo) pedidas = [deQuem]; // as secretas também são montadas
@@ -864,6 +851,7 @@ export function criarArena() {
     // A cada quadro: nuvens, mar, o vulcão do fundo e as ilhas subindo ou afundando
     // centroDoMar: em volta de quem o mar é desenhado (na abertura, a câmera, que está longe do jogador)
     atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
+      mobsDoMapa.montarUmTipo(); // os da ilha escolhida, enquanto ela sobe
       nuvens.atualizar(segundosDoQuadro);
       vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));

@@ -10,6 +10,8 @@ import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
+import { BICHOS_DAS_ILHAS, LISTA_DE_BICHOS } from './bichosDasIlhas.js';
+import { TIPOS_DE_MOB } from './mobs.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO } from './biomas.js';
@@ -50,6 +52,8 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   peixe: mostrarBicho('Peixe', criarModeloDoPeixeDesenho, posarPeixe, 'Soltando o jato'),
   cavaloMarinho: mostrarBicho('Cavalo-marinho', criarModeloDoCavaloMarinho, posarCavaloMarinho, 'Soprando bolhas'), // versão 1.1.36
   polvo: mostrarBicho('Polvo', criarModeloDoPolvo, posarPolvo, 'Soltando tinta'),
+  // Os das ilhas (bichosDasIlhas.js)
+  ...Object.fromEntries(LISTA_DE_BICHOS.map(({ id, nome }) => [id, mostrarBicho(nome, TIPOS_DE_MOB[id].criarModelo, TIPOS_DE_MOB[id].posar, 'Atacando')])),
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
     nome: 'Moreia', criar: criarMoreiaNoVisualizador, posar: posarMoreiaIlustradaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
@@ -83,7 +87,9 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 
 // Modelos pintados (os chefes de js/chefesIlustrados e os bichos). luzDaIlha: as cores da ilha dele,
 // no botão "Luz"; criarPalco: o que fica no chão
+const LUZ_DAS_ILHAS = { tropical: BIOMA_TROPICAL, vulcanica: BIOMA_VULCANICO, gelo: BIOMA_DE_GELO, abismo: BIOMA_DO_ABISMO, navio: BIOMA_DO_CEMITERIO };
 const ILUSTRADOS = {
+  ...Object.fromEntries(Object.entries(BICHOS_DAS_ILHAS).flatMap(([ilha, bichos]) => bichos.map(({ id, voa }) => [id, { luzDaIlha: LUZ_DAS_ILHAS[ilha], alturaDoRosto: voa ? 1.1 : 0.4 }]))),
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   cavaloMarinho: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.5 },
   polvo: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 0.4 },

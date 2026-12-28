@@ -121,6 +121,7 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
   function fechar() {
     tela.hidden = true;
     fichaAberta = null;
+    retratos?.soltarDaPlaca();
   }
 
   abas.forEach((botao, i) => botao.addEventListener('click', () => {

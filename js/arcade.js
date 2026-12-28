@@ -3,6 +3,8 @@
 // faltam); aqui ficam as contas: o tamanho das ondas e o ritmo de cada ilha, quais mobs vêm em
 // cada onda (onde cada um aparece: lugaresDosMobs.js). As ilhas são o mapaDaArena.js (versão 1.0.7).
 
+import { LISTA_DE_BICHOS } from './bichosDasIlhas.js';
+
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 1.8; // segundos depois de pisar na ilha (versão 1.1.0, pedido do dono; eram 3, com um botão para pular)
 export const TEMPO_PARADO_AO_APARECER = 1.2; // segundos olhando para o jogador antes de ir atrás dele
@@ -47,19 +49,15 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
-// Os bichos das ilhas, e quantos ficam guardados no mapa (versão 1.1.36, pedido do dono: três, um para cada golpe)
-export const TIPOS_DE_BICHO = { peixe: 6, cavaloMarinho: 6, polvo: 6 };
-// A ilha da fila em que cada um estreia (1 = a Tropical)
-const ILHA_DA_ESTREIA = { peixe: 1, cavaloMarinho: 1, polvo: 2 };
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
-export const NOMES_DOS_MOBS = { peixe: 'PEIXE', cavaloMarinho: 'CAVALO-MARINHO', polvo: 'POLVO' };
+export const NOMES_DOS_MOBS = Object.fromEntries(LISTA_DE_BICHOS.map(({ id, nome }) => [id, nome.toUpperCase()]));
 
 // Os guardados de um tipo
 export const pegarGuardados = (mobsDoMapa, tipo, quantos) => mobsDoMapa.mobs.filter((mob) => mob.idDoTipo === tipo && mobsDoMapa.estaGuardado(mob)).slice(0, quantos);
 // Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
-// Um de cada tipo já liberado, em ordem sorteada, e de novo até encher
-export function escolherMobsDaOnda(mobsDoMapa, quantidade, ilha) {
-  const tipos = embaralhar(Object.keys(ILHA_DA_ESTREIA).filter((tipo) => ILHA_DA_ESTREIA[tipo] <= ilha));
+// Um de cada tipo da ilha (bichosDasIlhas.js), em ordem sorteada, e de novo até encher
+export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
+  const tipos = embaralhar([...mobsDoMapa.lerTiposDaIlha()]);
   const guardados = tipos.map((tipo) => pegarGuardados(mobsDoMapa, tipo, quantidade));
   const escolhidos = [];
   for (let volta = 0; volta < quantidade; volta++) {

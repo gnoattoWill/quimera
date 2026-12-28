@@ -868,7 +868,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarEstrelaAparecendo(3);
       mostrarObjetivo();
     };
-    novoMapa.mobsDoMapa.mobs.forEach(ligarMob);
+    novoMapa.mobsDoMapa.eventos.aoMudar = (novos) => {
+      novos.forEach(ligarMob);
+      if (mapa === novoMapa) montarAlvos();
+    };
     // Ilhas (versão 1.0.7): a passagem terminou de subir; o jogador chegou na ilha nova
     novoMapa.avisos.aoLigar = () => {
       if (tempoDesmaiado >= 0) return;
@@ -1379,7 +1382,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     enquadrarNaLoja(camera, centro.x + x, y, centro.z + LUGAR_DA_BARRACA.z, distancia, 0, segundos);
   }
   // Um bicho aparece já na mão (o do vendedor e o da sala de testes)
-  function pegarBichoGuardado(tipo = 'peixe') {
+  function pegarBichoGuardado(tipo) {
     mapa.mobsDoMapa.guardarMortos();
     const [bicho] = pegarGuardados(mapa.mobsDoMapa, tipo, 1);
     if (!bicho) return false;
@@ -1395,7 +1398,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     ondaJaComecou = true;
     const quantidade = sortearTamanhoDaOnda(mapa.lerPassoDoTema());
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha);
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade);
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
     for (const mob of escolhidos) {
@@ -1707,7 +1710,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function soltarBichosDoChefe(quantidade, origem = null, tipo = null) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
-    const escolhidos = tipo ? pegarGuardados(mapa.mobsDoMapa, tipo, quantidade) : escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha);
+    const escolhidos = tipo ? pegarGuardados(mapa.mobsDoMapa, tipo, quantidade) : escolherMobsDaOnda(mapa.mobsDoMapa, quantidade);
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     const ocupados = []; // de onde os outros desta leva pularam
