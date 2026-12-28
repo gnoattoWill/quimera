@@ -36,6 +36,7 @@ import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhori
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPasseioEmCasa } from './passeioEmCasa.js';
+import { criarCenaDaIlhaNova } from './cenaDaIlhaNova.js';
 import { acharNaFila, contarIlhasVencidas, ILHAS_DA_FILA, registrarIlhaVencida } from './progressoDasIlhas.js';
 import { CHEGADA_NO_QUARTO, VISTA_DO_QUARTO, criarQuartoDeCasa } from './quartoDeCasa.js';
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO } from './decoracao.js';
@@ -339,10 +340,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
     },
     aoArrumar: () => {
-      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo) abrirLoja();
+      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) abrirLoja();
     },
     aoAbrirCatalogo: () => {
-      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo) telaDoCatalogo.abrir();
+      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) telaDoCatalogo.abrir();
     },
     montarTestes: () => salaDeTestes.montar(),
   });
@@ -1057,6 +1058,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const { id, nome, ehIlha } = estaPartindo ? PARTES_DO_HUB.find((parte) => parte.id === mapa.lerBioma()) : passeio.lerParte();
     if (!ehIlha) return 'Casa · ' + (daParaMelhorar() ? 'Use as moedas na ostra!' : 'Deslize para os lados');
     const indice = acharNaFila(id);
+    if (cenaDaIlhaNova.estaAcontecendo()) return passeio.lerParte().nome + (liberouOutra ? ' · Completa!' : ' · Liberada!');
     if (indice >= mapa.contarLiberadas()) return nome + ' · Bloqueada';
     return (indice < contarIlhasVencidas() ? '✓ ' : '') + nome + ' · Chefe: ' + escreverNomeDoChefe(ILHAS_DA_FILA[indice].chefe);
   }
@@ -1172,12 +1174,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const estaLiberada = i < mapa.contarLiberadas();
       return {
         parte: id, nome: estaLiberada ? 'Toque para jogar' : 'Complete a ilha anterior', ehDica: true, x, altura: 1.5, z: -7,
-        usar: () => (estaLiberada ? partirDeCasa(id) : mapa.fila.balancarCadeado(id)),
+        usar: () => (estaLiberada ? partirDeCasa(id) : negarIlha()),
       };
     });
     return [...conversas, ...fixas, ...ilhas].filter((coisa) => coisa.parte === parte);
   }
-  const daParaDeslizarEmCasa = () => mapa.estaNoHub() && !estaNaTelaDeInicio && !estaNoQuarto && !estaPartindo && tempoDaTrocaDeCena < 0;
+  // Tocou numa bloqueada
+  function negarIlha() {
+    tocarQuiqueNaConcha();
+    tremerCamera(0.05);
+  }
+  const daParaDeslizarEmCasa = () => mapa.estaNoHub() && !estaNaTelaDeInicio && !estaNoQuarto && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo() && tempoDaTrocaDeCena < 0;
   // A loja e a grade (versão 1.0.56), da ilha ou do quarto
   function abrirLoja() {
     const arrumador = estaNoQuarto ? quarto.arrumador : mapa.arrumador;
@@ -1247,6 +1254,35 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     jogador.anguloDoCorpo = angulo;
     jogador.modelo.rotation.y = angulo;
   }
+  // A ilha que ele acabou de liberar (versão 1.1.32)
+  const cenaDaIlhaNova = criarCenaDaIlhaNova({
+    lerFila: () => mapa.fila,
+    aoSubirPonte() {
+      tocarTerremoto();
+      tremerCamera(0.12);
+    },
+    aoEspirrar(x) {
+      espirrosDeAgua.emitir(x, NIVEL_DO_MAR, Z_DA_TRILHA + (Math.random() < 0.5 ? -2.6 : 2.6), 0.6);
+    },
+    aoLigarPonte(id) {
+      tocarBaqueDeMadeira();
+      tremerCamera(0.1);
+      liberouOutra = false; // a placa passa a falar da nova
+      passeio.irPara(id);
+    },
+    aoColorir: () => tocarFrutaEscolhida(),
+    aoAcabar() {
+      definirExpressao(jogador.juntas.rosto, 'normal');
+      passeio.mostrar(true);
+      mostrarObjetivo();
+    },
+  });
+  function comecarCenaDaIlhaNova(id) {
+    passeio.mostrar(false);
+    definirExpressao(jogador.juntas.rosto, 'feliz');
+    cenaDaIlhaNova.comecar(id, PARTES_DO_HUB.find((parte) => parte.id === id).x);
+    mostrarObjetivo();
+  }
   // Um quadro em casa. Aqui não há luta: só ele, os moradores, o mar e a câmera
   function atualizarCasa(segundos) {
     const posicao = jogador.modelo.position;
@@ -1268,11 +1304,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       else passeio.andarAte(x, mapa.lerFase() === 'ligadas' ? z : ENTRADA_DA_PASSAGEM, VELOCIDADE_AO_PARTIR); // na beira, espera a ponte
       segundosDaPartida += segundos;
     }
+    if (cenaDaIlhaNova.estaAcontecendo()) cenaDaIlhaNova.atualizar(segundos);
     passeio.atualizar(segundos, mapa.limite);
     atualizarCoisasDeCasa(segundos);
     mapa.atualizarCenario(posicao, segundos, camera); // chegando na ilha 1, avisa aoChegarNaNova
     if (estaPartindo || !mapa.estaNoHub()) enquadrarJogador(camera, posicao, segundos);
-    else enquadrarParteDeCasa(camera, passeio.lerCentroDaCamera(), segundos);
+    else enquadrarParteDeCasa(camera, cenaDaIlhaNova.estaAcontecendo() ? cenaDaIlhaNova.lerCentroDaCamera() : passeio.lerCentroDaCamera(), segundos);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundos);
     coracoes.atualizar(segundos, camera);
@@ -1901,12 +1938,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Venceu o chefe do bioma: a partida acabou. No navio não: a ilha da macaquinha sobe
   const vaiVoltarAoHub = () => mapa.ehIlhaDoChefe() && mapa.lerBioma() !== 'navio';
-  // Devolve se trocou: a tela entrou de novo, já na ilha que acabou de ser liberada (ou na mesma, se ele a repetiu)
+  // Devolve se trocou: a tela entrou de novo, na ilha que ele venceu; se ela liberou outra, com a cena
   function atualizarVoltaAoHub(segundos) {
     tempoVoltandoAoHub += segundos;
     if (tempoVoltandoAoHub < TEMPO_ESCURECENDO_AO_VOLTAR) return false;
-    const indice = acharNaFila(mapa.lerBioma()) + (liberouOutra ? 1 : 0);
-    aoRecomecar({ pularCamera: true, parte: ILHAS_DA_FILA[indice].id });
+    const indice = acharNaFila(mapa.lerBioma());
+    aoRecomecar({ pularCamera: true, parte: ILHAS_DA_FILA[indice].id, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
     return true;
   }
 
@@ -2494,6 +2531,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       estaNoQuarto = estaPartindo = false;
       tempoDaTrocaDeCena = -1;
       tempoVoltandoAoHub = -1;
+      cenaDaIlhaNova.esquecer();
       passeio.reiniciar(parametros.parte);
       passeio.mostrar(false);
       prepararMapa('arena');
@@ -2547,6 +2585,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (parametros.parte) {
         porJogadorEm(passeio.lerParte().x, Z_DA_TRILHA, 0);
         comecarFase();
+        if (parametros.ilhaNova) comecarCenaDaIlhaNova(parametros.ilhaNova);
         pularCameraParaOEnquadramento();
       }
       clarearTela(); // o desmaio escureceu a tela
@@ -2761,7 +2800,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       if (mapa.estaNoHub()) {
-        if (tempoDaTrocaDeCena < 0 && !estaPartindo) passeio.tocar(x, y);
+        if (cenaDaIlhaNova.estaAcontecendo()) cenaDaIlhaNova.pular();
+        else if (tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) passeio.tocar(x, y);
         return;
       }
       if (tempoDesmaiado >= 0) return;

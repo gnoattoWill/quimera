@@ -1,16 +1,16 @@
 // As ilhas dos biomas, lado a lado no hub (versão 1.1.29, pedido do dono). À direita da casa, uma ilha de cada bioma (no estilo da de casa desde a versão 1.1.30),
-// ligadas por pontes. A que ainda não foi liberada é só um vulto escuro, sem ponte e com um cadeado.
+// ligadas por pontes. A que ainda não foi liberada é só um vulto escuro, sem ponte (o
+// cadeado saiu na versão 1.1.32, pedido do dono). Quando ela é liberada, a ponte sobe e ela ganha cor (cenaDaIlhaNova.js).
 // Aqui ficam os modelos; os desenhos são MAPAS_DA_FILA (mapasDoMundo.js) e a ordem, progressoDasIlhas.js. Quem as põe no chão
 // do hub, e faz a primeira ilha da partida subir ao norte da escolhida, é mapaDaArena.js.
-import * as THREE from 'three';
+import { Color } from 'three';
 import { BIOMA_DO_CEMITERIO } from './biomas.js';
-import { anelChanfrado, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { COLUNA_DA_PRIMEIRA_ILHA, COLUNAS_ENTRE_ILHAS } from './ilhaDeCasa.js';
 import { medirCostaDaIlha } from './ilhas.js';
 import { MAPAS_DA_FILA } from './mapasDoMundo.js';
 import { criarNavioAfundado } from './navio.js';
-import { adicionarPecaComContorno, CONTORNO_DO_CORPO, obterMaterial } from './personagem.js';
+import { obterMaterial } from './personagem.js';
 import { criarPonte } from './ponteDeBlocos.js';
 import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
@@ -18,32 +18,19 @@ import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 // ===== Valores para ajustar testando =====
 const COR_DO_VULTO = 0x34506a;
 const ESCURO_DO_CHAO = 0x71859c; // multiplica as cores do chão das bloqueadas
-const ALTURA_DO_CADEADO = 1.3;
 const METROS_QUE_APARECEM = 26; // da câmera, para os lados: as outras não são desenhadas
-const SEGUNDOS_BALANCANDO = 0.5;
+const PECA_GANHANDO_COR = 0.35; // fração do tempo: cada pedra e coqueiro dá um pulinho ao ganhar a cor dele
+const PULINHO = 0.28; // quanto a peça cresce no meio dele
 const PALETA_DO_NAVIO = { areia: 0xb7ab84, grama: 0x7d7a5a, gramaClara: 0x8a8765, rocha: 0x6d6a5c };
 // ========================================
-
-const criarCorpoDoCadeado = () => criarPecaPorAneis([
-  { y: -0.6, pontos: anelChanfrado(0.5, 0.2, 0.08), luz: 0.85 }, { y: 0.3, pontos: anelChanfrado(0.5, 0.2, 0.08), luz: 1.1 },
-]);
-const criarArcoDoCadeado = () => criarTuboPorCaminho([[-0.27, 0.25, 0, 0.09], [-0.27, 0.62, 0, 0.09], [-0.14, 0.85, 0, 0.09], [0.14, 0.85, 0, 0.09], [0.27, 0.62, 0, 0.09], [0.27, 0.25, 0, 0.09]], { lados: 5, lado: [0, 0, 1] });
-const criarFuroDoCadeado = () => criarPecaPorAneis([{ y: -0.38, pontos: anelChanfrado(0.06, 0.03, 0.01) }, { y: -0.14, pontos: anelChanfrado(0.06, 0.03, 0.01) }, { y: -0.12, pontos: anelChanfrado(0.13, 0.03, 0.01) }, { y: 0.1, pontos: anelChanfrado(0.13, 0.03, 0.01) }]);
-function criarCadeado(opcoes) {
-  const cadeado = new THREE.Group();
-  adicionarPecaComContorno(cadeado, 'cadeado-arco', criarArcoDoCadeado, obterMaterial(0xc9d2da, opcoes), opcoes, CONTORNO_DO_CORPO);
-  adicionarPecaComContorno(cadeado, 'cadeado-corpo', criarCorpoDoCadeado, obterMaterial(0xf2b632, opcoes), opcoes, CONTORNO_DO_CORPO);
-  const furo = new THREE.Mesh(criarFuroDoCadeado(), obterMaterial(0x4a2a14, opcoes));
-  furo.position.z = 0.2;
-  cadeado.add(furo);
-  cadeado.scale.setScalar(1.25);
-  return cadeado;
-}
 
 // config: { cena, agua, paletas, opcoes, raioDoRaso, alturaDoFundo, alturaEmQueORasoAparece }
 export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, alturaDoFundo, alturaEmQueORasoAparece }) {
   const materialDoVulto = obterMaterial(COR_DO_VULTO, opcoes);
   const materialDoChaoEscuro = obterMaterial(ESCURO_DO_CHAO, opcoes, { degrade: true });
+  // O da cena: clareia só o dela (o brilho quase preto o separa do outro no guardado de materiais)
+  const materialClareando = obterMaterial(ESCURO_DO_CHAO, opcoes, { degrade: true, brilho: 0x000001 });
+  const [corEscura, corClara] = [new Color(ESCURO_DO_CHAO), new Color(0xffffff)];
   const ilhas = ILHAS_DA_FILA.map(({ id }, i) => {
     const coluna = COLUNA_DA_PRIMEIRA_ILHA + i * COLUNAS_ENTRE_ILHAS;
     const paleta = id === 'navio' ? PALETA_DO_NAVIO : paletas[id];
@@ -58,51 +45,80 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     }
     const ponte = criarPonte(opcoes);
     ponte.escolher(MAPAS_DA_FILA.ponte, () => false);
-    const cadeado = criarCadeado(opcoes);
     const x = coluna * TAMANHO_DO_BLOCO;
-    for (const grupo of [modelo.grupo, ponte.grupo, cadeado]) {
+    for (const grupo of [modelo.grupo, ponte.grupo]) {
       grupo.position.x = x;
       cena.add(grupo);
     }
-    return { id, coluna, x, paleta, tipo, modelo, ponte, cadeado, estaLiberada: true, tempoBalancando: 0 };
+    return { id, coluna, x, paleta, tipo, modelo, ponte, estaLiberada: true, temPonte: true };
   });
   const [primeira] = ilhas;
   agua.definirFila(primeira.x, COLUNAS_ENTRE_ILHAS * TAMANHO_DO_BLOCO, primeira.ponte.meio, primeira.modelo.mapaDaCosta, primeira.ponte.mapaDaCosta);
   let altura = 0;
   let liberadas = 0;
   let desenhada = null; // a grade do último desenho
-  let tempo = 0;
+  let esperandoPonte = null; // a ilha que vai ser liberada na cena
 
   // O vulto: a mesma ilha, com o chão escuro e as peças de uma cor só
+  function pintarPeca(peca, materialEscuro) {
+    peca.traverse((objeto) => {
+      if (!objeto.isMesh) return;
+      objeto.userData.materialDela ??= objeto.material;
+      objeto.material = materialEscuro ?? objeto.userData.materialDela;
+    });
+  }
   function pintar(ilha, estaLiberada) {
     if (ilha.estaLiberada === estaLiberada) return;
     ilha.estaLiberada = estaLiberada;
-    ilha.modelo.grupo.traverse((objeto) => {
-      if (!objeto.isMesh) return;
-      objeto.userData.materialDela ??= objeto.material;
-      objeto.material = estaLiberada ? objeto.userData.materialDela : objeto === ilha.modelo.grupo.children[0] ? materialDoChaoEscuro : materialDoVulto;
+    ilha.modelo.grupo.children.forEach((peca, i) => {
+      const vulto = i === 0 ? materialDoChaoEscuro : materialDoVulto; // a primeira é o chão
+      pintarPeca(peca, estaLiberada ? null : vulto);
     });
   }
+  const achar = (id) => ilhas.find((ilha) => ilha.id === id);
   function mudarAltura(nova) {
     altura = nova;
     for (const { modelo, ponte } of ilhas) modelo.grupo.position.y = ponte.grupo.position.y = altura;
     const estaEmCima = altura > alturaDoFundo + 0.5;
     if (!estaEmCima) for (const ilha of ilhas) mostrar(ilha, false);
-    agua.definirCostaDaFila(medirCostaDaIlha(altura), estaEmCima && altura > alturaEmQueORasoAparece ? raioDoRaso : 0, liberadas);
+    agua.definirCostaDaFila(medirCostaDaIlha(altura), estaEmCima && altura > alturaEmQueORasoAparece ? raioDoRaso : 0, esperandoPonte ? liberadas - 1 : liberadas);
   }
   function mostrar(ilha, aparece) {
     ilha.modelo.grupo.visible = aparece;
-    ilha.ponte.grupo.visible = aparece && ilha.estaLiberada;
-    ilha.cadeado.visible = aparece && !ilha.estaLiberada;
+    ilha.ponte.grupo.visible = aparece && ilha.temPonte;
+  }
+
+  function terminarCores(ilha) {
+    for (const { peca, tamanho } of ilha.pecas ?? []) peca.scale.setScalar(tamanho);
+    ilha.pecas = null;
+    ilha.estaLiberada = null; // as cores ficaram misturadas: pintar passa por todas
+  }
+  // Sem a ponte que ainda não subiu, a beira das duas ilhas dela fica fechada
+  function desenharIlha({ coluna, x, paleta, tipo, modelo, ponte }) {
+    const nova = esperandoPonte;
+    const vizinha = nova && ilhas[ilhas.indexOf(nova) - 1];
+    const ehDaPonteQueFalta = (daColuna, daLinha) => nova && nova.ponte.grade.tem(daColuna - nova.coluna, daLinha)
+      && !nova.modelo.grade.tem(daColuna - nova.coluna, daLinha) && !vizinha.modelo.grade.tem(daColuna - vizinha.coluna, daLinha);
+    modelo.desenharPiso(x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha) && !ehDaPonteQueFalta(daColuna + coluna, daLinha));
+    ponte.desenhar(paleta, tipo, x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha));
+  }
+  function redesenharAsDuas(ilha) {
+    desenharIlha(ilhas[ilhas.indexOf(ilha) - 1]);
+    desenharIlha(ilha);
   }
 
   return {
     mudarAltura,
-    lerColuna: (id) => ilhas.find((ilha) => ilha.id === id).coluna,
+    lerColuna: (id) => achar(id).coluna,
     // Os blocos dela, para a grade do hub (gradeDeBlocos.js): as ilhas e as pontes das liberadas
     arrumar(quantasLiberadas) {
       liberadas = quantasLiberadas;
-      ilhas.forEach((ilha, i) => pintar(ilha, i < liberadas));
+      if (esperandoPonte) terminarCores(esperandoPonte); // saiu no meio da cena
+      esperandoPonte = null;
+      ilhas.forEach((ilha, i) => {
+        pintar(ilha, i < liberadas);
+        ilha.temPonte = i < liberadas;
+      });
       mudarAltura(0);
       desenhada = null;
       return ilhas.flatMap(({ coluna, modelo, ponte, estaLiberada }) => [
@@ -113,27 +129,54 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     desenhar(grade) {
       if (desenhada === grade) return;
       desenhada = grade;
-      for (const { coluna, x, paleta, tipo, modelo, ponte } of ilhas) {
-        const temVizinho = (daColuna, daLinha) => grade.tem(daColuna + coluna, daLinha);
-        modelo.desenharPiso(x, 0, temVizinho);
-        ponte.desenhar(paleta, tipo, x, 0, temVizinho);
-      }
+      ilhas.forEach(desenharIlha);
     },
     lerSolidos: () => ilhas.flatMap(({ x, modelo }) => modelo.solidosLocais.filter((solido) => !solido.estaFora).map((solido) => ({ ...solido, x: solido.x + x, soBloqueia: true }))),
-    // Tocou numa bloqueada
-    balancarCadeado(id) {
-      ilhas.find((ilha) => ilha.id === id).tempoBalancando = SEGUNDOS_BALANCANDO;
+    // ----- A cena da ilha liberada, nesta ordem (cenaDaIlhaNova.js) -----
+    // Volta a ser um vulto, com a ponte no fundo
+    prepararParaLiberar(id) {
+      const ilha = achar(id);
+      esperandoPonte = ilha;
+      pintar(ilha, false);
+      ilha.pecas = null;
+      redesenharAsDuas(ilha);
+      mudarAltura(0);
+      ilha.ponte.grupo.position.y = alturaDoFundo;
     },
-    atualizar(segundos, camera) {
-      if (altura <= alturaDoFundo + 0.5) return;
-      tempo += segundos;
-      for (const ilha of ilhas) {
-        mostrar(ilha, Math.abs(ilha.x - camera.position.x) < METROS_QUE_APARECEM);
-        if (!ilha.cadeado.visible) continue;
-        ilha.tempoBalancando = Math.max(0, ilha.tempoBalancando - segundos);
-        ilha.cadeado.position.y = altura + ALTURA_DO_CADEADO + Math.sin(tempo * 2) * 0.08;
-        ilha.cadeado.rotation.z = Math.sin(ilha.tempoBalancando * 40) * 0.35 * (ilha.tempoBalancando / SEGUNDOS_BALANCANDO);
+    subirPonte(id, fracao) {
+      const ilha = achar(id);
+      ilha.ponte.grupo.position.y = altura + (alturaDoFundo - altura) * (1 - fracao);
+      if (fracao < 1 || !esperandoPonte) return;
+      esperandoPonte = null;
+      redesenharAsDuas(ilha);
+      mudarAltura(altura); // o mar já faz espuma em volta dela
+    },
+    // O chão clareia, e as peças ganham a cor uma a uma, da ponte para o outro lado
+    colorir(id, fracao) {
+      const ilha = achar(id);
+      const [chao, ...outras] = ilha.modelo.grupo.children;
+      ilha.pecas ??= outras.map((peca) => ({ peca, tamanho: peca.scale.x, pintou: false, comeco: (1 - PECA_GANHANDO_COR) * (peca.position.x ? Math.min(1, Math.max(0, (peca.position.x + 6) / 12)) : 1) }));
+      materialClareando.color.lerpColors(corEscura, corClara, fracao);
+      pintarPeca(chao, materialClareando);
+      for (const dela of ilha.pecas) {
+        const daPeca = Math.min(1, (fracao - dela.comeco) / PECA_GANHANDO_COR);
+        if (daPeca < 0) continue;
+        if (!dela.pintou) pintarPeca(dela.peca, null);
+        dela.pintou = true;
+        // As que não têm lugar próprio (a lava, desenhada na ilha toda) ficam por último e só trocam de cor
+        if (dela.peca.position.x) dela.peca.scale.setScalar(dela.tamanho * (1 + PULINHO * Math.sin(daPeca * Math.PI)));
       }
+    },
+    // Acabou, ou foi pulada em qualquer parte
+    terminarDeLiberar(id) {
+      const ilha = achar(id);
+      this.subirPonte(id, 1);
+      terminarCores(ilha);
+      pintar(ilha, true);
+    },
+    atualizar(camera) {
+      if (altura <= alturaDoFundo + 0.5) return;
+      for (const ilha of ilhas) mostrar(ilha, Math.abs(ilha.x - camera.position.x) < METROS_QUE_APARECEM);
     },
   };
 }
