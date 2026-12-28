@@ -132,7 +132,8 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
       if (mapa?.meioOcupado) ocupados.push({ x: 0, z: 0, raio: mapa.meioOcupado });
       const podeEnfeitar = (x, z) => !mapa?.enfeitaSoAAreia || ilha.lerLetra(acharBloco(x), acharBloco(z)) === 'a';
       desenho = { grade: ilha.grade, gelo: ilha.gelo, temTapete: ilha.ehPiso };
-      estaLivre = (x, z) => podeEnfeitar(x, z) && ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15);
+      estaLivre = (x, z) => podeEnfeitar(x, z) && ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15)
+        && !modelo.solidosLocais.some((solido) => !solido.estaFora && acharBloco(solido.x) === acharBloco(x) && acharBloco(solido.z) === acharBloco(z)); // ali pode abrir uma cratera (crateras.js)
       medirCosta(ilha.grade, mapaDaCosta);
     },
     desenharPiso(x, z, temVizinho) {

@@ -1,21 +1,22 @@
 // Crateras (versão 1.2.4, pedido do dono: "quando uma parte do terreno é destruída faça uma cratera na textura").
-// Onde uma pedra, um coqueiro ou uma coluna quebra (objetosDestrutiveis.js), o chão fica com um buraco pintado: a borda de
-// terra revirada, um pouco levantada, o fundo escuro e umas rachaduras. Cores planas, as do tema da ilha (MODELAGEM.md 6).
+// Onde uma pedra, um coqueiro ou uma coluna quebra (objetosDestrutiveis.js), o bloco do chão onde ele estava fica com um
+// buraco pintado: a terra revirada, o fundo escuro e umas rachaduras. Desde a versão 1.2.5 (pedido do dono: "cobrir apenas o
+// quadradinho dela") ela preenche esse bloco e nada passa para os vizinhos. Cores planas, as do tema da ilha (MODELAGEM.md 6).
 // É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo, e sobe e afunda com ela.
 // As malhas são poucas e reaproveitadas; quebrar só reescreve os pontos de uma.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { acharBloco, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO } from './personagem.js';
 
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_CRATERAS = 14; // mais que isso, some a mais velha
-const MENOR_RAIO = 0.8; // metros
-const VEZES_O_OBJETO = 1.3; // o raio dela, em raios do que quebrou
 const TEMPO_ABRINDO = 0.14; // segundos
-const LADOS = 11;
+const LADOS = 16; // múltiplo de 8: tem um ponto em cada quina
 const RACHADURAS = 5;
-// De fora para dentro: [fração do raio, altura em metros, cor até o próximo anel]
-const ANEIS = [[1.05, 0.056, 'traco'], [1, 0.062, 'borda'], [0.8, 0.13, 'parede'], [0.56, 0.07, 'fundo'], [0, 0.066]];
+// De fora para dentro: [metros do meio, altura, cor até o próximo anel, se segue o quadrado do bloco]
+const ANEIS = [[0.95, 0.056, 'traco', true], [0.9, 0.062, 'borda', true], [0.68, 0.1, 'parede'], [0.44, 0.07, 'fundo'], [0, 0.066]];
+const QUINA = 5; // o quadrado arredondado: maior, quina mais viva. Na beira da ilha, a quina do bloco também é redonda
 // ========================================
 // borda: a terra revirada; parede: o lado de dentro; fundo: o buraco
 const CORES_DO_TEMA = {
@@ -27,6 +28,9 @@ const CORES_DO_TEMA = {
 };
 CORES_DO_TEMA.lama = CORES_DO_TEMA.tropical;
 const TRIANGULOS = LADOS * (2 * (ANEIS.length - 2) + 1) + RACHADURAS;
+
+// O meio do bloco onde o sólido está, na ilha dele
+export const acharMeioDaCratera = (solido) => ({ x: acharBloco(solido.x) * TAMANHO_DO_BLOCO, z: acharBloco(solido.z) * TAMANHO_DO_BLOCO });
 
 export function criarCrateras(opcoes) {
   // Sem marcar a profundidade, os avisos, as sombras e as manchas dos golpes aparecem por cima dela
@@ -44,16 +48,12 @@ export function criarCrateras(opcoes) {
   let quantasAbriu = 0;
   const cor = new THREE.Color();
 
-  // Um ponto da cratera. Se ali já é mar, ele recua para o meio até achar chão
-  function acharPonto(solido, angulo, distancia, altura) {
-    const { x, z, temChaoEm } = solido;
-    let metros = distancia;
-    while (metros > 0.1 && !temChaoEm(x + Math.cos(angulo) * metros, z + Math.sin(angulo) * metros)) metros -= 0.08;
-    return [Math.cos(angulo) * Math.max(0, metros), altura, Math.sin(angulo) * Math.max(0, metros)];
-  }
+  const porPonto = (angulo, metros, altura) => [Math.cos(angulo) * metros, altura, Math.sin(angulo) * metros];
+  // Do meio até o quadrado arredondado de meio lado 1, nesse ângulo
+  const medirQuadrado = (angulo) => (Math.abs(Math.cos(angulo)) ** QUINA + Math.abs(Math.sin(angulo)) ** QUINA) ** (-1 / QUINA);
 
   function desenhar({ geometry: geometria }, solido) {
-    const raio = Math.max(MENOR_RAIO, solido.raio * VEZES_O_OBJETO), cores = { ...CORES_DO_TEMA[solido.tema], traco: COR_DO_CONTORNO };
+    const cores = { ...CORES_DO_TEMA[solido.tema], traco: COR_DO_CONTORNO };
     const { position, color } = geometria.attributes;
     let lugar = 0;
     const porTriangulo = (a, b, c, nomeDaCor) => {
@@ -63,19 +63,20 @@ export function criarCrateras(opcoes) {
         color.setXYZ(lugar++, cor.r, cor.g, cor.b);
       }
     };
-    const giro = Math.random() * 6;
-    const lados = Array.from({ length: LADOS }, (_, i) => ({ angulo: giro + ((i + Math.random() * 0.4) / LADOS) * Math.PI * 2, torto: 0.86 + Math.random() * 0.26 }));
-    const aneis = ANEIS.map(([fracao, altura]) => lados.map(({ angulo, torto }) => acharPonto(solido, angulo, raio * fracao * torto, altura)));
-    for (let i = 0; i < RACHADURAS; i++) {
-      const angulo = giro + ((i + Math.random() * 0.6) / RACHADURAS) * Math.PI * 2, comprida = raio * (1.35 + Math.random() * 0.4);
-      porTriangulo(acharPonto(solido, angulo - 0.07, raio * 0.95, 0.054), acharPonto(solido, angulo + 0.15, comprida, 0.054), acharPonto(solido, angulo + 0.07, raio * 0.95, 0.054), 'fundo');
-    }
+    const lados = Array.from({ length: LADOS }, (_, i) => ({ angulo: (i / LADOS) * Math.PI * 2, torto: 0.86 + Math.random() * 0.24 }));
+    const aneis = ANEIS.map(([metros, altura, , ehQuadrado]) => lados.map(({ angulo, torto }) => porPonto(angulo, metros * (ehQuadrado ? medirQuadrado(angulo) : torto), altura)));
     for (let i = 0; i < ANEIS.length - 1; i++) {
       for (let j = 0; j < LADOS; j++) {
         const k = (j + 1) % LADOS, [fora, dentro] = [aneis[i], aneis[i + 1]];
         porTriangulo(fora[j], dentro[j], fora[k], ANEIS[i][2]);
         if (i < ANEIS.length - 2) porTriangulo(fora[k], dentro[j], dentro[k], ANEIS[i][2]); // o fundo termina num ponto só
       }
+    }
+    // Por cima da borda, do buraco até perto da beira do bloco
+    const giro = Math.random() * 6;
+    for (let i = 0; i < RACHADURAS; i++) {
+      const angulo = giro + ((i + Math.random() * 0.6) / RACHADURAS) * Math.PI * 2;
+      porTriangulo(porPonto(angulo - 0.1, 0.6, 0.1), porPonto(angulo + 0.06, 0.86 * medirQuadrado(angulo + 0.06), 0.066), porPonto(angulo + 0.1, 0.6, 0.1), 'fundo');
     }
     geometria.computeVertexNormals();
     position.needsUpdate = color.needsUpdate = geometria.attributes.normal.needsUpdate = true;
@@ -88,14 +89,16 @@ export function criarCrateras(opcoes) {
   }
 
   return {
-    // O objeto quebrou: abre uma cratera no lugar dele, presa à mesma ilha
+    // O objeto quebrou: abre uma cratera no bloco dele, presa à mesma ilha. Dois objetos do mesmo bloco dividem uma
     abrir(objeto) {
       const solido = objeto.solidoLocal, ilha = objeto.modelo.parent;
       if (!ilha || !solido.temChaoEm) return;
+      const { x, z } = acharMeioDaCratera(solido);
+      if (!solido.temChaoEm(x, z) || crateras.some(({ malha }) => malha.parent === ilha && malha.position.x === x && malha.position.z === z)) return;
       const cratera = crateras.find((outra) => !outra.objeto) ?? crateras.reduce((velha, outra) => (outra.ordem < velha.ordem ? outra : velha));
       desenhar(cratera.malha, solido);
       Object.assign(cratera, { objeto, tempo: 0, ordem: ++quantasAbriu });
-      cratera.malha.position.set(solido.x, 0, solido.z);
+      cratera.malha.position.set(x, 0, z);
       cratera.malha.scale.setScalar(0.01);
       cratera.malha.visible = true;
       ilha.add(cratera.malha);

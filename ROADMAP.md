@@ -257,3 +257,4 @@
   - [x] **Versão 1.2.2:** bichos grotescos sem dentes, com olhos em X na mão; o polvo é carregado como um saco (GDD 9.2.2).
   - [x] **Versão 1.2.3:** tapa com uma mão e depois a outra; Tamarutaca usa sempre o um-dois de perto; coqueiro novo; bichos de cores planas e com poucos detalhes (GDD 9.2.3).
   - [x] **Versão 1.2.4:** cratera no chão e fumaça subindo onde o terreno é destruído (GDD 9.2.4).
+  - [x] **Versão 1.2.5:** a cratera cobre só o bloco do chão dela (GDD 9.2.4).

@@ -513,7 +513,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ## 9. Combate
 ### 9.2.4 Cratera e fumaça onde o terreno é destruído (versão 1.2.4, pedido do dono)
-- **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o chão fica com um buraco pintado, nas cores do tema, com borda revirada e rachaduras. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
+- **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o **bloco do chão** onde ele estava vira um buraco pintado, nas cores do tema, com terra revirada e rachaduras. Desde a versão 1.2.5 (pedido do dono) ela cobre só esse bloco e nada passa para os vizinhos; dois objetos do mesmo bloco dividem uma. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
 - **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken derruba um lado do convés, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
 
 ### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
