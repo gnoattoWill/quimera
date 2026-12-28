@@ -100,7 +100,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, mandarGolpe, andarComChefe, DANO_DO_BICHO_ARREMESSADO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, adiantarFase, mandarGolpe, andarComChefe, DANO_DO_BICHO_ARREMESSADO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -1687,7 +1687,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     chefe.controladoPorFora = false;
     liberarChefe(chefe);
     comecoDaLuta = segundosDaPartida;
-    barraDoChefe.mostrar(chefe.ficha.nome, lerPedacosDaBarra(chefe));
+    barraDoChefe.mostrar(chefe.ficha.nome);
     tocarRisadaDoChefe();
   }
 

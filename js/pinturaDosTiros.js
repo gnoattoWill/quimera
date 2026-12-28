@@ -245,8 +245,7 @@ ${contornar(0x1c3a8c)}`,
   },
 };
 
-// As cores do nanquim e da lama: as mesmas nos tiros e na chuva
-export const CORES_DO_NANQUIM = { funda: 0x4a0638, clara: 0xf25ab4, contorno: 0x24021c };
+// As cores da lama: as mesmas nos tiros e na chuva
 export const CORES_DA_LAMA = { funda: 0x3a1c08, clara: 0xc07a3c, contorno: 0x1c0c04 };
 
 // jeito: um de JEITOS; cores: { funda, clara, contorno }, só nos líquidos e na luz

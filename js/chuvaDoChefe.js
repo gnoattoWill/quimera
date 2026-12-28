@@ -85,10 +85,6 @@ export function criarChuva(cena, config) {
         gota.esperaDoEstouro = estouro.medirEspera(gota.x, gota.z);
       }
     },
-    // As que ainda não bateram (o Kraken acende uma luz em cada uma)
-    paraCadaCaindo(fazer) {
-      for (const gota of gotas) if (gota.ativa && !gota.bateu) fazer(gota.x, gota.z);
-    },
     atualizar(contexto, segundos) {
       const jogador = contexto.posicaoDoJogador;
       for (const gota of gotas) {
