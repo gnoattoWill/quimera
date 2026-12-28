@@ -174,7 +174,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
   4. teste de estilo realista, só no visualizador.
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
-- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com qualquer peixe (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26).
+- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com qualquer peixe (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26). No ar, deslizar para baixo é o **mergulho**; com o Bochechudo, cada toque é um **jato** (versão 1.1.31, GDD 9.1.31).
 - O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
 - **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão.
 - **Mão vazia** depois de jogar o bicho: a roupa volta a ser bicho e vai para a mão. **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só cai quando o jogador perde.

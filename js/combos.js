@@ -1,6 +1,7 @@
 // O golpe com o peixe na mão (GDD 9.0.4): a tabela dos golpes e o eixo que ele segue. Era o armas.js: o Espadão, que
 // já ficava escondido, saiu na versão 1.1.0 (pedido do dono: apagar o que não está em uso).
 // - A ordem de toques (F) escolhe o golpe; quem usa a tabela é o combate.js.
+// - O Bochechudo solta um jato a cada toque, e deslizar para baixo no ar é o mergulho (versão 1.1.31, pedidos do dono).
 // - No chão (versão 1.1.25, pedido do dono): 3 golpes e depois 3 bolhas (versão 1.1.28), e volta ao golpe 1.
 import * as THREE from 'three';
 import { METADE_DO_ANTEBRACO } from './personagem.js';
@@ -30,6 +31,17 @@ export const COMBOS = {
     { sequencia: 'FFF', pose: 'cima', ehFinal: true, peso: 1.25, preparo: 0.17, golpe: 0.26, soltaEm: 0.38, duracao: 0.5, alcance: 2, avanco: 0.1, pausa: 0.09, tremor: 0.18 },
     ...BOLHAS,
   ],
+  // Com o Bochechudo, no chão e no ar (jatoDoJogador.js): um passo só, que se repete. No tempo, vale o mesmo que o combo
+  jato: [
+    { sequencia: 'F', pose: 'bolha', ehJato: true, lado: 0, peso: 1.35, preparo: 0.11, golpe: 0.16, soltaEm: 0.4, duracao: 0.48, avanco: 0, pausa: 0.05, tremor: 0.1 },
+  ],
+};
+
+// Deslizar para baixo no ar (versão 1.1.31): encolhe, desce de cabeça e bate no chão, em volta toda. O golpe é quando ele
+// chega: "golpe" e "duracao" contam a partir daí
+export const PASSO_DO_MERGULHO = {
+  sequencia: '', pose: 'mergulho', ehMergulho: true, ehFinal: true, peso: 1.5, preparo: 0.13, golpe: 0.14, duracao: 0.5, alcance: 2.3, pausa: 0.09, tremor: 0.28,
+  subida: 2, queda: 27, velocidade: 7, // m/s: o impulso para cima antes, a descida e quanto ele vai para a frente
 };
 
 // Deslizar para cima depois de um golpe: varre de baixo para cima (só a pose: quem sobe já foi acertado)

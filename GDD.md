@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.31 Zoom no pulo, mergulho e jato na mão (versão 1.1.31, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Zoom no pulo:** conforme ele sobe, a câmera chega perto (34% sozinho, 22% com chefe ou alguém na mira) e volta devagar no pouso. Vale no combo no ar e quando um chefe o joga para o alto.
+- **Mergulho:** deslizar para baixo **no ar**, com um peixe na mão. Ele encolhe, desce de cabeça com o peixe na frente e acerta todos em volta, a 2,3 m: **18 em chefe, 9 em bicho**, com água em volta, tremor e câmera lenta se acertar. Corta qualquer golpe. No **combo no ar**, os bichos caem na frente e o mergulho os acerta. **No chão**, deslizar para baixo ainda joga o peixe.
+- **Bochechudo na mão:** cada toque é um **jato** reto, no lugar dos 3 golpes e das 3 bolhas. Vai a 6 m, para em pedra e coqueiro e molha todos na linha: **16 em chefe, 8 em bicho**, vezes a força dos prêmios. Sem ninguém colado, vira para o mais perto dos que estão na frente. Não acerta bicho tonto longe, que fica para ser pego. No combo no ar não há golpe 3: quem joga os bichos no chão é o mergulho.
+- Código: `PASSO_DO_MERGULHO` e `COMBOS.jato` em `js/combos.js`, `tentarMergulhar` em `js/combate.js`, `js/jatoDoJogador.js`, `suavizarZoomDoPulo` em `js/camera.js`.
+
 ### 9.1.30 Hub sem Praia e Praça, sem Lontra e Pelicano (versão 1.1.30, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Hub:** Casa → Tropical → Vulcânica → Gelo → Abismo → Navio. O jogo abre na **Casa**, que ficou com a cabana, a ostra das melhorias, a garrafa dos bilhetes, o "Toque para começar" e, depois do final, a macaquinha.
 - **Ilhas da fila no estilo da casa:** câmera perto, chão xadrez, trilha e coqueiros ou pedras no fundo, nas cores do bioma. Têm 7 blocos de largura e pontes de 2.

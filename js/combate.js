@@ -11,6 +11,8 @@
 //     onde o joystick aponta.
 // - Gesto: deslizar para cima PULA (só no chão). Num golpe que acertou, ou até TEMPO_PARA_LANCAR depois, começa o COMBO
 //   NO AR (versão 1.1.26, pedido do dono; comboNoAr.js): os bichos sobem com o jogador; o chefe, não.
+// - Gesto: deslizar para baixo no ar, com um peixe na mão, MERGULHA (versão 1.1.31, pedido do dono): desce de cabeça e, no
+//   chão, acerta todos em volta. No chão, o mesmo gesto joga o peixe (telaDeMissao.js).
 // - Sem tipos de dano, fraquezas, sequência de golpes nem armas de fogo (saíram na versão
 //   0.20.21, decisão do dono): todo golpe tira o mesmo dano.
 // - Sem contador de combo (saiu na versão 0.20.62, decisão do dono): o dano não sobe com os
@@ -27,8 +29,9 @@ import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
-import { COMBOS, PASSO_DO_LANCAMENTO, acharPassoDoCombo } from './combos.js';
+import { COMBOS, PASSO_DO_LANCAMENTO, PASSO_DO_MERGULHO, acharPassoDoCombo } from './combos.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
+import { criarTesteDoJato } from './jatoDoJogador.js';
 import { levarUmGolpe, DANO_DE_UM_GOLPE, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -47,6 +50,8 @@ const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 export const JANELA_DO_COMBO = 0.5; // segundos depois do golpe para o próximo toque continuar o combo (0,35 até a 1.1.24)
 const POSE_SEGURADA = 0.03; // segundos parado na pose do golpe
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado = 160° na frente (versão 0.20.20)
+
+const TEMPO_PARA_FICAR_DE_CABECA = 0.06; // segundos, no mergulho
 
 const TEMPO_PARA_LANCAR = 0.5; // segundos depois do acerto
 const DISTANCIA_PARA_LANCAR = 2.8; // metros, da borda do alvo: não saiu de perto
@@ -99,6 +104,10 @@ export function criarEstadoDeCombate() {
     comboNoAr: null, // comboNoAr.js
     aoLancar: null, // (alvos) => começa o combo no ar (a tela coloca)
     aoSoltarBolha: null, // (golpe) => a bolha do bicho da mão (bolhasDoJogador.js; a tela coloca)
+    aoSoltarJato: null, // (golpe) => o jato do Bochechudo (jatoDoJogador.js; a tela coloca)
+    mirarJato: null, // (angulo) => para onde ele vai sem alvo na mira
+    aoMergulhar: null, // () => começou a descer; aoBaterNoChao(): chegou
+    aoBaterNoChao: null,
     aoGolpeFinal: null, // () => o 3º, um instante antes de acertar (comboNoAr.js)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
@@ -161,6 +170,16 @@ export function tentarPular(combate, jogador) {
   return true;
 }
 
+// Deslizar para baixo no ar: o mergulho. Como o pulo, corta qualquer golpe. Devolve true se mergulhou
+export function tentarMergulhar(combate, jogador) {
+  if (!combate.mobPego || combate.empurrao || combate.tempoAtordoado > 0 || combate.golpe?.passo.ehMergulho) return false;
+  if (!estaNoAr(jogador.modelo.position)) return false;
+  interromperCombo(combate);
+  virarParaOAlvo(combate, jogador);
+  combate.golpe = { passo: PASSO_DO_MERGULHO, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo, estaDescendo: false };
+  return true;
+}
+
 // Objeto quebrável não conta; o bicho que o golpe jogou no mar já não pode ser acertado
 const podeSerLancado = (alvo) => (alvo.serLancado || alvo.ehChefe || alvo.ehTentaculo) && alvo.podeSerAcertado;
 function lancar(combate, jogador) {
@@ -177,17 +196,22 @@ function lancar(combate, jogador) {
 // Começa o próximo passo do combo com a entrada ('F')
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
-  const lista = estaNoAr(jogador.modelo.position) ? COMBOS.ar : COMBOS.chao;
+  const ehJato = Boolean(combate.mobPego?.mob.regras.soltaJato);
+  const lista = ehJato ? COMBOS.jato : estaNoAr(jogador.modelo.position) ? COMBOS.ar : COMBOS.chao;
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
   const passo = acharPassoDoCombo(lista, sequenciaAtual, entrada);
   if (!passo) return;
   combate.sequenciaDoCombo = passo.sequencia;
-  // Mirando (alvo perto): o golpe sai direto na direção do alvo, mesmo que o corpo ainda esteja virando
-  const alvo = combate.alvoDaMira;
+  virarParaOAlvo(combate, jogador);
+  if (ehJato && !combate.alvoDaMira) jogador.anguloDoCorpo = combate.mirarJato?.(jogador.anguloDoCorpo) ?? jogador.anguloDoCorpo;
+  combate.golpe = { passo, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
+}
+
+// Mirando (alvo perto): o golpe sai direto na direção do alvo, mesmo que o corpo ainda esteja virando
+function virarParaOAlvo({ alvoDaMira: alvo, anguloDoJoystick }, jogador) {
   const posicao = jogador.modelo.position;
   if (alvo && Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > 0.01) jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
-  else if (combate.anguloDoJoystick !== null) jogador.anguloDoCorpo = combate.anguloDoJoystick; // sem alvo: para onde ele anda
-  combate.golpe = { passo, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
+  else if (anguloDoJoystick !== null) jogador.anguloDoCorpo = anguloDoJoystick; // sem alvo: para onde ele anda
 }
 
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
@@ -304,6 +328,11 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   jogador.anguloDoCorpo = golpe.angulo;
   jogador.modelo.rotation.y = golpe.angulo;
 
+  if (passo.ehMergulho && !golpe.jaAcertou) {
+    descerNoMergulho(combate, jogador, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos);
+    return;
+  }
+
   let recuo;
   let extensao;
   if (golpe.tempo < passo.preparo) {
@@ -326,12 +355,14 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     recuo = 0;
     extensao = 1 - volta * volta;
   }
-  aplicarPoseDoCombo(jogador.juntas, passo.pose, recuo, extensao, passo.lado);
+  // No chão, o mergulho acaba na pose do golpe 3
+  aplicarPoseDoCombo(jogador.juntas, passo.ehMergulho ? 'cima' : passo.pose, recuo, extensao, passo.lado);
 
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
     if (passo.ehBolha) combate.aoSoltarBolha?.(golpe);
     else if (!passo.naoAcerta) {
+      if (passo.ehJato) combate.aoSoltarJato?.(golpe);
       if (passo.ehFinal) combate.aoGolpeFinal?.();
       acertarOuErrar(combate, jogador, alvos, passo);
     }
@@ -347,10 +378,38 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && golpe.tempo >= (passo.soltaEm ?? 0))) terminarGolpe(combate, jogador);
 }
 
+// O mergulho até o chão: um instante encolhido no ar e a descida, para a frente
+function descerNoMergulho(combate, jogador, segundos, alvos, limiteDoMapa, obstaculos) {
+  const { golpe } = combate;
+  const { passo } = golpe;
+  const posicao = jogador.modelo.position;
+  const jaDescia = golpe.estaDescendo;
+  if (golpe.tempo < passo.preparo) lancarNoAr(posicao, passo.subida);
+  else {
+    if (!jaDescia) {
+      golpe.estaDescendo = true;
+      golpe.tempoDescendo = 0;
+      combate.aoMergulhar?.();
+      lancarNoAr(posicao, -passo.queda);
+    }
+    golpe.tempo = passo.preparo; // espera o chão
+    golpe.tempoDescendo += segundos;
+    moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), passo.velocidade * segundos, limiteDoMapa, obstaculos);
+  }
+  const deCabeca = golpe.estaDescendo ? Math.min(1, golpe.tempoDescendo / TEMPO_PARA_FICAR_DE_CABECA) : 0;
+  aplicarPoseDoCombo(jogador.juntas, passo.pose, (1 - deCabeca) * Math.min(1, golpe.tempo / (passo.preparo * 0.7)), deCabeca);
+  if (!jaDescia || estaNoAr(posicao)) return;
+  golpe.jaAcertou = true;
+  golpe.tempo = passo.golpe;
+  combate.aoBaterNoChao?.();
+  acertarOuErrar(combate, jogador, alvos, passo);
+}
+
 // Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)
 function estaNaRecuperacao(golpe) {
   const passo = golpe.passo;
-  return golpe.jaAcertou && golpe.tempo >= passo.golpe + POSE_SEGURADA;
+  // O jato vai até o fim: cortado, andar faria a água sair mais depressa
+  return golpe.jaAcertou && golpe.tempo >= (passo.ehJato ? passo.soltaEm : passo.golpe + POSE_SEGURADA);
 }
 
 // Joystick na volta do golpe: para o golpe e já sai andando.
@@ -392,22 +451,27 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
   manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);
 }
 
-// Quem está na área do passo (o leque na frente)
+// Quem está na área do passo: o leque na frente, a volta toda (mergulho) ou a linha da água (jato)
 function acharAtingidos(jogador, alvos, passo) {
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   const atingidos = [];
+  const estaNoJato = passo.ehJato ? criarTesteDoJato(posicao, jogador.anguloDoCorpo) : null;
   for (const alvo of alvos) {
     if (alvo.podeSerAcertado === false) continue; // caído ou esperando para voltar
     // Um em cima do planalto e o outro embaixo (ou um no ar): o golpe não alcança
     if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
+    if (estaNoJato) {
+      if (estaNoJato(alvo)) atingidos.push(alvo);
+      continue;
+    }
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
     if (distancia > passo.alcance + (alvo.raio || 0)) continue;
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
-    if (cossenoDoAngulo >= Math.cos(ANGULO_DO_GOLPE)) atingidos.push(alvo);
+    if (passo.ehMergulho || cossenoDoAngulo >= Math.cos(ANGULO_DO_GOLPE)) atingidos.push(alvo);
   }
   return atingidos;
 }

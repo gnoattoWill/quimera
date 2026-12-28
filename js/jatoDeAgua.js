@@ -2,6 +2,7 @@
 // outro. Escapa quem pula, quem fica atrás dele ou quem se esconde atrás de uma pedra ou de um coqueiro.
 // mobs.js diz a hora (contexto.comecarSopro e contexto.soprar), como nas bolhas do peixe (tirosDosMobs.js); aqui se
 // decide para onde o jato aponta, até onde vai e quem ele molha. A pose é a de bochechudo.js.
+// O do jogador, com ele na mão, é jatoDoJogador.js (usa o mesmo desenho).
 // O jato é uma peça de 1 metro de comprimento, esticada até onde a água chega: nada é criado durante o jogo.
 import * as THREE from 'three';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
@@ -19,7 +20,7 @@ const TEMPO_ACABANDO = 0.15;
 const MEIA_LARGURA_DO_ACERTO = 0.42; // metros, do meio do jato ao meio do jogador
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, a água passa embaixo (projeteis.js)
 const ALTURA_DO_JATO = 0.5;
-const DO_MEIO_ATE_A_BOCA = 0.62; // metros
+export const DO_MEIO_ATE_A_BOCA = 0.62; // metros
 const ENTRE_ESPIRROS = 0.12; // segundos: na ponta, com o som
 const JATOS_AO_MESMO_TEMPO = 4; // atacam 2 de cada vez (mobs.js): sobra
 const CORES = { agua: 0x4cc4ff, brilhoDaAgua: 0x0e4a86, espuma: 0xf2fdff, brilhoDaEspuma: 0x5a7a8c, mancha: 0x0a5a86 };
@@ -84,25 +85,27 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
     return { grupo, corrente, batida, mancha, dono: null, foiUsado: false };
   });
 
-  function mostrar(mob, comprimento, grossura) {
+  // (x, y, z): os pés de quem sopra, na frente dele; tempo: desde que a água saiu
+  function mostrar(mob, x, y, z, angulo, comprimento, grossura, tempo) {
     const jato = jatos.find(({ dono }) => dono === mob) || jatos.find(({ dono }) => !dono);
     if (!jato) return;
     jato.dono = mob;
     jato.foiUsado = true;
-    const { sopro } = mob;
     jato.grupo.visible = true;
-    jato.grupo.position.set(mob.x + Math.sin(mob.angulo) * DO_MEIO_ATE_A_BOCA, mob.modelo.position.y, mob.z + Math.cos(mob.angulo) * DO_MEIO_ATE_A_BOCA);
-    jato.grupo.rotation.y = mob.angulo;
-    const pulso = grossura * (1 + Math.sin(sopro.tempo * 40) * 0.07);
+    jato.grupo.position.set(x, y, z);
+    jato.grupo.rotation.y = angulo;
+    const pulso = grossura * (1 + Math.sin(tempo * 40) * 0.07);
     jato.corrente.scale.set(pulso, pulso, comprimento);
-    jato.corrente.rotation.z = -sopro.tempo * 16;
+    jato.corrente.rotation.z = -tempo * 16;
     jato.batida.position.z = comprimento;
-    jato.batida.scale.setScalar(grossura * (1 + Math.sin(sopro.tempo * 55) * 0.18));
-    jato.batida.rotation.z = sopro.tempo * 11;
+    jato.batida.scale.setScalar(grossura * (1 + Math.sin(tempo * 55) * 0.18));
+    jato.batida.rotation.z = tempo * 11;
     jato.mancha.scale.set(grossura, 1, comprimento);
   }
 
   return {
+    mostrar, // também o do jogador
+    espirrar: eventos.espirrar,
     // As bochechas encheram: a frente fica presa em quem ele mirava, e o lado de onde começa troca a cada vez
     comecar(mob) {
       Object.assign(mob.sopro, { frente: mob.angulo, lado: -mob.sopro.lado, quantidade: 1, feitas: 0, tempo: -TEMPO_MIRANDO, espera: 0, jaAcertou: false });
@@ -124,7 +127,7 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
       const daBocaZ = mob.z + direcaoZ * DO_MEIO_ATE_A_BOCA;
       const comprimento = medirAteOSolido(daBocaX, daBocaZ, direcaoX, direcaoZ) * Math.min(1, sopro.tempo / TEMPO_CRESCENDO);
       const grossura = Math.min(1, 0.3 + sopro.tempo / TEMPO_CRESCENDO, Math.max(0.01, (DURACAO - sopro.tempo) / TEMPO_ACABANDO));
-      mostrar(mob, comprimento, grossura);
+      mostrar(mob, daBocaX, mob.modelo.position.y, daBocaZ, paraOnde, comprimento, grossura, sopro.tempo);
       if (podeFerir && !sopro.jaAcertou && alturaDoJogador - mob.modelo.position.y < ALTURA_QUE_PASSA_POR_CIMA) {
         const ateElaX = jogador.x - daBocaX;
         const ateElaZ = jogador.z - daBocaZ;
@@ -157,10 +160,11 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
   };
 }
 
-// Até onde a água vai a partir da boca: para na primeira pedra ou coqueiro
-function medirAteOSolido(x, z, direcaoX, direcaoZ) {
-  let maisPerto = ALCANCE;
+// Até onde a água vai a partir da boca: para na primeira pedra ou coqueiro (de cima dela, passa)
+export function medirAteOSolido(x, z, direcaoX, direcaoZ, alcance = ALCANCE, altura = 0) {
+  let maisPerto = alcance;
   for (const solido of obterSolidos()) {
+    if (solido.altura <= altura) continue;
     const raio = solido.raio || 0;
     const aoLongo = (solido.x - x) * direcaoX + (solido.z - z) * direcaoZ;
     const deLado = Math.abs((solido.x - x) * direcaoZ - (solido.z - z) * direcaoX);
