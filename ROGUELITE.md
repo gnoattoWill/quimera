@@ -33,12 +33,12 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | Ilha | O que muda no jogo | Chefe | Quando |
 |---|---|---|---|
 | **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | já liberada |
-| **Vulcânica** | chão que esquenta | Moreia | depois da Tropical |
+| **Vulcânica** | blocos que cospem fogo | Moreia | depois da Tropical |
 | **Gelo** | chão que escorrega | Foca-leopardo | depois da Vulcânica |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois do Gelo |
 | **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois do Abismo |
 
-**Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). A ilha do chefe é inteira e não tem armadilhas.
+**Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). Elas machucam também os bichos (versão 1.1.38; GDD 9.1.38). A ilha do chefe é inteira e não tem armadilhas.
 
 O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.7 (pedido do dono; GDD 9.1.7).
 
@@ -97,7 +97,7 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 
 - Cada acerto dela tira 4 (2 até a 1.0.78).
 - **Dentro do buraco** o tapa não acerta. O bicho jogado também não (só se ela entrar no buraco com ele já no ar).
-- **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
+- **Sem chão que esquenta:** as rachaduras de lava saíram na versão 1.1.38 (pedido do dono). O perigo do chão são os blocos de fogo, só nas ilhas de onda.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40

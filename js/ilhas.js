@@ -76,29 +76,6 @@ const PONTOS_DA_FOLHA = [
   [1.7, -0.48, -0.22], [1.1, -0.08, -0.32], [0.5, 0.08, -0.26],
 ];
 
-// Fita deitada passando pelos pontos [[x, z], ...], afinando até a ponta
-export function adicionarFitaNoChao(vertices, pontos, larguraDoComeco, altura) {
-  const ultimo = pontos.length - 1;
-  if (ultimo < 1) return;
-  const lados = pontos.map(([x, z], k) => {
-    const [antesX, antesZ] = pontos[Math.max(0, k - 1)];
-    const [depoisX, depoisZ] = pontos[Math.min(ultimo, k + 1)];
-    const direcaoX = depoisX - antesX;
-    const direcaoZ = depoisZ - antesZ;
-    const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
-    const meiaLargura = (larguraDoComeco * (1 - 0.8 * (k / ultimo))) / 2;
-    return [
-      [x - (direcaoZ / tamanho) * meiaLargura, altura, z + (direcaoX / tamanho) * meiaLargura],
-      [x + (direcaoZ / tamanho) * meiaLargura, altura, z - (direcaoX / tamanho) * meiaLargura],
-    ];
-  });
-  for (let k = 0; k < ultimo; k++) {
-    const [esquerdaA, direitaA] = lados[k];
-    const [esquerdaB, direitaB] = lados[k + 1];
-    vertices.push(...esquerdaA, ...direitaA, ...direitaB, ...esquerdaA, ...direitaB, ...esquerdaB);
-  }
-}
-
 // Coluna de basalto: prisma de 6 lados com o topo cortado meio torto
 const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
   { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false).map(([x, z]) => [x, 0, z]) },

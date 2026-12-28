@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
 import { criarSorteio } from './texturasDoRelevo.js';
-import { adicionarBuraco, adicionarFitaNoChao, criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
+import { adicionarBuraco, criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
 import { criarArmadilhasDaIlha } from './armadilhas.js';
 import { escreverPiso } from './pisoDeBlocos.js';
 import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
@@ -23,36 +23,10 @@ const GOLPES_NA_PEDRA_DA_LAMA = 6; // aguenta mais: é nela que o Crocodilo-mari
 // Buracos da Moreia (versão 1.0.33, moreia.js), só na ilha dela: a 4 m ou mais uns dos outros
 export const BURACOS = [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]];
 export const RAIO_DO_BURACO = 1.05;
-// Rachaduras de lava (versão 1.0.21): fitas tortas saindo de perto do meio
-const RACHADURAS = 9;
-const PASSO_DA_RACHADURA = 0.6; // metros de cada trecho (a curvatura do mundo dobra por eles)
-const LARGURA_DA_RACHADURA = 0.13; // no começo; afina até a ponta
-const LONGE_DA_BEIRA = 1.1; // metros: onde elas acabam
-const RAIO_MAXIMO_DAS_RACHADURAS = 7.4;
 // Plantas do Abismo: [forma, cor], uma de cada
 const PLANTAS = [['cogumelo', 'verde'], ['dedos', 'azul'], ['cogumelo', 'rosa'], ['cogumelo', 'verde'], ['dedos', 'rosa'], ['dedos', 'azul']];
 const FUNDO = -60; // metros: onde ficam as peças que não saíram no sorteio
 // ========================================
-
-function sortearRachaduras(sorteio, grade) {
-  return Array.from({ length: RACHADURAS }, (_, i) => {
-    const angulo = (i / RACHADURAS) * Math.PI * 2 + sorteio() * 0.5;
-    const comeco = 0.8 + sorteio() * 1.8;
-    const pontos = [[Math.sin(angulo) * comeco, Math.cos(angulo) * comeco]];
-    let direcao = angulo + (sorteio() - 0.5) * 0.8;
-    for (let passo = 0; passo < 20; passo++) {
-      const [x, z] = pontos[pontos.length - 1];
-      direcao += (sorteio() - 0.5) * 1.1; // zigue-zague...
-      const paraFora = Math.atan2(x, z);
-      direcao += Math.atan2(Math.sin(paraFora - direcao), Math.cos(paraFora - direcao)) * 0.35; // ...sem voltar para o meio
-      const proximoX = x + Math.sin(direcao) * PASSO_DA_RACHADURA;
-      const proximoZ = z + Math.cos(direcao) * PASSO_DA_RACHADURA;
-      if (Math.hypot(proximoX, proximoZ) > RAIO_MAXIMO_DAS_RACHADURAS || !grade.cabe(proximoX, proximoZ, LONGE_DA_BEIRA)) break;
-      pontos.push([proximoX, proximoZ]);
-    }
-    return pontos;
-  });
-}
 
 // paleta: a do bioma. tipo: 'tropical', 'lama' (a do Crocodilo-marinho), 'vulcanica', 'gelo' ou 'abismo'.
 // Devolve o modelo: { grupo, solidosLocais, ... } e
@@ -60,7 +34,7 @@ function sortearRachaduras(sorteio, grade) {
 //   por desenharPiso;
 // - desenharPiso(x, z, temVizinho): x, z: o lugar dela no mundo; temVizinho: ver pisoDeBlocos.js. De novo quando uma
 //   ponte chega ou vai embora;
-// - grade: onde há chão; temGelo(x, z); caminhosDaLava; armadilhas; mapaDaCosta: a textura para o mar.
+// - grade: onde há chão; temGelo(x, z); armadilhas; mapaDaCosta: a textura para o mar.
 // temArmadilhas: falso onde não se luta. temSorteio: falso nas que sempre vêm de um mapa (começam sem peças)
 export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true, temSorteio = true } = {}) {
   const grupo = new THREE.Group();
@@ -72,17 +46,9 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   if (temLama) grupo.add(criarChaoDeLama(opcoes));
 
   const buracos = new THREE.Group();
-  const fitasDaLava = [];
   if (tipo === 'vulcanica') {
     for (const [x, z] of BURACOS) adicionarBuraco(buracos, paleta, opcoes, x, z);
     grupo.add(buracos);
-    // A borda alaranjada, larga, por baixo, e o meio brilhante por cima: [largura, altura, cor, brilho]
-    for (const [largura, altura, cor, brilho] of [[2.2, 0.04, paleta.bordaDaLava, paleta.brilhoDaBorda], [1, 0.05, paleta.lava, paleta.brilhoDaLava]]) {
-      const malha = new THREE.Mesh(new THREE.BufferGeometry(), obterMaterial(cor, opcoes, { brilho }));
-      malha.frustumCulled = false;
-      grupo.add(malha);
-      fitasDaLava.push({ malha, largura, altura });
-    }
   }
 
   // Todas as peças que podem sair. Cada sólido é o mesmo a vida toda; o sorteio muda os números dele
@@ -138,7 +104,6 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
     solidosLocais: [...pedras, ...altos, ...plantas],
     buracosLocais: [],
     pocasLocais: temLama ? POCAS : [],
-    caminhosDaLava: [],
     armadilhas,
     mapaDaCosta,
     grade: null,
@@ -162,17 +127,6 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
         Object.assign(solido, { raio: tamanho * 0.7, altura, raioDoTopo: tamanho * 0.35 });
       });
       armadilhas?.arrumar(ehDoChefe ? [] : ilha.armadilhas);
-      if (fitasDaLava.length > 0) {
-        modelo.caminhosDaLava = sortearRachaduras(sorteio, ilha.grade);
-        for (const { malha, largura, altura } of fitasDaLava) {
-          const pontos = [];
-          for (const caminho of modelo.caminhosDaLava) adicionarFitaNoChao(pontos, caminho, LARGURA_DA_RACHADURA * largura, altura);
-          malha.geometry.dispose();
-          malha.geometry.deleteAttribute('normal');
-          malha.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pontos, 3));
-          malha.geometry.computeVertexNormals();
-        }
-      }
       const ocupados = [...ilha.solidos, ...ilha.armadilhas.map(({ x, z }) => ({ x, z, raio: 1.1 })), ...evitar];
       if (mapa?.meioOcupado) ocupados.push({ x: 0, z: 0, raio: mapa.meioOcupado });
       const podeEnfeitar = (x, z) => !mapa?.enfeitaSoAAreia || ilha.lerLetra(acharBloco(x), acharBloco(z)) === 'a';

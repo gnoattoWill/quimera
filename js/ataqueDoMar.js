@@ -68,8 +68,8 @@ export function criarAtaqueDoMar(eventos) {
 
   return {
     parar,
-    // estaLigado: há uma onda acontecendo; podeComecar: nada mais grave está avisando agora
-    atualizar(segundos, projeteis, jogador, centro, numeroDaIlha, estaLigado, podeComecar) {
+    // estaLigado: há uma onda acontecendo
+    atualizar(segundos, projeteis, jogador, centro, numeroDaIlha, estaLigado) {
       if (!estaLigado || numeroDaIlha < PRIMEIRA_ILHA) {
         parar();
         return;
@@ -78,7 +78,7 @@ export function criarAtaqueDoMar(eventos) {
         espera -= segundos;
         if (espera > 0) return;
         if (fileirasQueFaltam === 0) {
-          if (!podeComecar || projeteis.contar() > MAXIMO_DE_TIROS_ANTES) return;
+          if (projeteis.contar() > MAXIMO_DE_TIROS_ANTES) return;
           fileirasQueFaltam = numeroDaIlha >= PRIMEIRA_ILHA_COM_DUAS_FILEIRAS ? 2 : 1;
           angulo = (Math.random() * 2 - 1) * ABERTURA_DO_LADO; // do norte (-z) para o sul
           eventos.aoAvisar();

@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.38 Armadilhas que pegam os bichos, fogo realista e sem rachaduras de lava (versão 1.1.38, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **As quatro armadilhas machucam os bichos** também: **12** (um terço da vida deles), uma vez por ataque em cada um. No macaquinho continua 6. O bicho que perde a vida toda fica tonto e pode ser capturado.
+- **Bicho também aciona** a placa de espinhos e o gelo fino ao passar por cima. Eles não desviam das armadilhas: dá para atrair um para dentro delas.
+- **Não pegam** o bicho tonto, o da mão, o que voa e o que está no combo no ar.
+- **Fogo da Vulcânica:** labaredas quase brancas na boca, depois amarelas, laranja e vermelhas, que sobem e viram fumaça, com faíscas e o chão iluminado. No aviso, línguas de fogo saem da boca. Ele leva 0,3 s para chegar à ponta, e o dano vai junto; no fim, a boca para e o resto se apaga sem machucar.
+- **Saíram as rachaduras de lava** da ilha vulcânica (o desenho e o chão que esquentava), nas ondas e na luta com o chefe.
+- Código: `js/armadilhas.js`, `js/fogo.js`, `DANO_DA_ARMADILHA_NO_BICHO` em `js/telaDeMissao.js`. Saiu `chaoQuente.js`.
+
 ### 9.1.37 Giro que espalha o golpe do bicho, mão que machuca e sem touquinhas (versão 1.1.37, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Combo, igual para os três bichos:** golpe 1 → 2 → 3 → 4 → **giro** → golpe 1. Um toque para cada. O golpe 4 é de cima para baixo. Saíram as 3 bolhas do fim e o jato a cada toque do Peixe.
 - **Dano** em chefe / em bicho: 12 / 6, 12 / 6, 12 / 6, 15 / 8 e **24 / 12 no giro**, vezes a força dos prêmios. O mergulho continua com 18 / 9. No giro e no mergulho, cada inimigo leva o dano **uma vez só**, seja do corpo do bicho ou do que ele solta.

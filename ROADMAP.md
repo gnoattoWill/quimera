@@ -246,3 +246,4 @@
   - [x] **Versão 1.1.35:** de frente para a tela no hub, e Casa sem "Toque para começar" (GDD 9.1.35).
   - [x] **Versão 1.1.36:** só três bichos: Peixe com o jato, Cavalo-marinho com as bolhas e Polvo com a tinta que cega (GDD 9.1.36).
   - [x] **Versão 1.1.37:** giro no fim do combo e mergulho com o golpe do bicho da mão, tapa que tira 3, capturar só derrotando, sem touquinhas (GDD 9.1.37).
+  - [x] **Versão 1.1.38:** armadilhas machucam os bichos, fogo realista na Vulcânica e sem as rachaduras de lava (GDD 9.1.38).

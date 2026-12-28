@@ -644,10 +644,11 @@ export function tocarRoncoDoBuraco() {
   tocarChiado(260, 'lowpass', 0.8, 0.6);
 }
 
-// Chão quente (versão 1.0.33): a lava sobe nas rachaduras com um chiado de chapa quente
-export function tocarChaoQueimando() {
+// O fogo dos blocos da ilha vulcânica (versão 1.1.38): um sopro grosso, com o chiado do que queima por cima
+export function tocarFogo() {
   if (!podeTocar()) return;
-  tocarChiado(2600, 'highpass', 0.22, 0.7);
+  tocarChiado(420, 'lowpass', 0.6, 1);
+  tocarChiado(2600, 'highpass', 0.14, 0.7);
 }
 
 // Projéteis (versão 1.0.36): uma rajada de espinhos sai com um "fft" fino e curto...
