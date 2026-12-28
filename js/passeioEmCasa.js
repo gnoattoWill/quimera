@@ -128,6 +128,8 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, contarLibera
     parar() {
       destino = null;
     },
+    // Corre até a parte (id): a da ilha liberada
+    irPara: (id) => irParaAParte(PARTES_DO_HUB.findIndex((parte) => parte.id === id)),
     // Anda até (x, z), sem usar nada
     andarAte(x, z, velocidade) {
       destino = { x, z, velocidade };

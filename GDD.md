@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.32 A cena da ilha liberada, e sem cadeado (versão 1.1.32, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Sem cadeado:** a ilha bloqueada é só o vulto escuro, sem ponte, com "Complete a ilha anterior".
+- **Cena:** ao vencer o chefe de uma ilha pela primeira vez, ele volta ao hub **na ilha vencida**. A câmera vai até o mar, a ponte sobe com espirros d'água, ele a atravessa, o chão da ilha nova clareia e as pedras e coqueiros ganham cor um a um, com um pulinho. Dura 3,5 s, e **um toque pula**. A placa de cima diz "Completa!" e depois "Liberada!".
+- Repetir uma ilha não mostra a cena. No Navio também não: depois dele vem a ilha da macaquinha.
+- Código: `js/cenaDaIlhaNova.js` (os tempos), `js/filaDeIlhas.js` (`prepararParaLiberar`, `subirPonte`, `colorir`).
+
 ### 9.1.31 Zoom no pulo, mergulho e jato na mão (versão 1.1.31, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Zoom no pulo:** conforme ele sobe, a câmera chega perto (34% sozinho, 22% com chefe ou alguém na mira) e volta devagar no pouso. Vale no combo no ar e quando um chefe o joga para o alto.
 - **Mergulho:** deslizar para baixo **no ar**, com um peixe na mão. Ele encolhe, desce de cabeça com o peixe na frente e acerta todos em volta, a 2,3 m: **18 em chefe, 9 em bicho**, com água em volta, tremor e câmera lenta se acertar. Corta qualquer golpe. No **combo no ar**, os bichos caem na frente e o mergulho os acerta. **No chão**, deslizar para baixo ainda joga o peixe.
@@ -529,7 +535,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 9.1.29 Fila de ilhas no hub (versão 1.1.29, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Hub:** à direita da Praça, 5 ilhas lado a lado, ligadas por pontes: **Tropical** (Tamarutaca), **Vulcânica** (Moreia), **Gelo** (Foca-leopardo), **Abismo** (Tamboril) e **Navio** (Kraken). Desliza-se até elas como nas partes da casa; a câmera fica mais longe. A barra de baixo mostra 3 partes por vez.
-- **Desbloqueio:** começa só com a Tropical. Vencer o chefe de uma libera a próxima. A bloqueada fica escura, sem ponte e com um cadeado. As completas podem ser repetidas e ganham um ✓ no texto de cima.
+- **Desbloqueio:** começa só com a Tropical. Vencer o chefe de uma libera a próxima. A bloqueada fica escura e sem ponte. As completas podem ser repetidas e ganham um ✓ no texto de cima.
 - **Começar:** tocar numa ilha liberada. Na Praia, "Toque para começar" leva à mais nova liberada.
 - **Partida = uma ilha da fila:** **3 ilhas de bichos com 2 ondas cada**, com duas passagens e prêmio à escolha entre elas; depois **um caminho só** até a ilha do chefe. O prêmio vem ao vencer a 2ª onda. O do chefe é sempre 10 moedas e 10 conchas. Vencido, volta ao hub já na ilha liberada.
 - **Navio:** só o Kraken, e depois a ilha da macaquinha, como antes.

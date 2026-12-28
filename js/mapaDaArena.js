@@ -875,7 +875,7 @@ export function criarArena() {
       const daBarraca = vendedor && ilhas.find(ehDoVendedor);
       if (daBarraca?.grupo.visible) vendedor.atualizar(segundosDoQuadro, posicaoDoJogador.x - daBarraca.x, posicaoDoJogador.z - daBarraca.z);
       ilhasDaAbertura.atualizar(segundosDoQuadro);
-      if (camera) fila.atualizar(segundosDoQuadro, camera);
+      if (camera) fila.atualizar(camera);
       tempoDaFase += segundosDoQuadro;
       if (fase === 'subindo') {
         let fracao = 0; // a da última
