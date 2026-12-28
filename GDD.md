@@ -512,6 +512,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.2 Bichos grotescos, olhos em X e o polvo como saco (versão 1.2.2, pedidos do dono; vale mais que as seções abaixo onde discordar)
+
+- **Peixe, Cavalo-marinho e Polvo** ficaram grotescos como os chefes, mas **sem dentes**: olhos de fenda de tamanhos diferentes, sobrancelhas
+  pesadas, beiços grossos, baba, cracas, verrugas, manchas roxas e corpo torto. Continuam com o contorno preto. Sem arpões nem feridas
+  abertas (só cicatrizes fechadas). Vida, golpes, alcance e colisão não mudaram.
+- **Na mão do macaquinho**, um **X** aparece no lugar de cada olho.
+- **O polvo é um saco grande:** o macaquinho o segura pelos tentáculos, juntos num feixe por cima do ombro, com a cabeça pendurada nas costas
+  e o corpo um pouco inclinado. No golpe, o saco estica e a cabeça é a ponta. O alcance é o mesmo.
+- Código: `js/caraGrotesca.js` (a cara e os olhos em X), a receita `CARA` em cada bicho e `carregaComoSaco` em `js/animacaoDoPersonagem.js`.
+
 ### 9.2.1 Golpes que ninguém corta (versão 1.2.1, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - **Bichos:** do começo do brilho ao último tiro, apanhar tira vida mas não corta o ataque, não trava e não joga para cima (no combo no ar, o

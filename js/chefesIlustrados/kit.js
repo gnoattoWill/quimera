@@ -99,6 +99,9 @@ export function criarPontas(lista) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(indices); g.computeVertexNormals(); return g;
 }
 
+// A pintura do olho bravo, de pupila em fenda. cores: [no meio, na beira, escuro]. Os mobs também a usam (caraGrotesca.js)
+export const corDoOlho = (cores, { fenda, alturaDaFenda = 0.64, realismo }) => (u, v) => { const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, r = Math.hypot(a, b), c = [...cores[0]]; mudarCor(c, cores[1], suave(0.35, 0.8, r)); const fio = 1 + realismo * (sortear(Math.floor(Math.atan2(b, a) * 30), 3) - 0.5) * 0.6; for (let i = 0; i < 3; i++) c[i] *= fio; mudarCor(c, cores[2], suave(0.8, 0.87, r)); const f = Math.hypot(a / fenda, b / alturaDaFenda); mudarCor(c, cores[2], suave(1.5, 1.15, f) * 0.8); mudarCor(c, [12, 6, 16], suave(1, 0.85, f)); mudarCor(c, [255, 255, 255], suave(0.17, 0.12, Math.hypot(a + 0.3, b - 0.3))); return c; };
+
 // Guarda as pinturas de cada chefe e nível, e facilita montar as peças
 const guardadas = new Map();
 // Peças iguais do mesmo modelo dividem o material: só assim dá para juntá-las (juntarPecas.js)
@@ -117,7 +120,7 @@ export function abrirOficina(chefe, nivel, molhado = 0.7, { usarCurvatura = fals
     dente: () => o.material('dente', 32, 32, (u) => { const c = [226, 184, 112]; mudarCor(c, [255, 248, 222], suave(0.05, 0.45, u)); return c; }, {}, { brilhaNoEscuro: true }),
     // Olho bravo: olha para +z do grupo devolvido. inclina: o quanto a pálpebra cai para o meio da cara
     olho: (pai, { raio, lado, cores = [[255, 214, 44], [255, 120, 20], [70, 26, 60]], palpebra, inclina = 0.5, fecha = 0.1, fenda = 0.17, alturaDaFenda = 0.64, ehPequeno = false }) => {
-      const g = new THREE.Group(); pai.add(g); const pinta = o.material('olho' + cores + fenda + alturaDaFenda, 128, 128, (u, v) => { const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, r = Math.hypot(a, b), c = [...cores[0]]; mudarCor(c, cores[1], suave(0.35, 0.8, r)); const fio = 1 + R * (sortear(Math.floor(Math.atan2(b, a) * 30), 3) - 0.5) * 0.6; for (let i = 0; i < 3; i++) c[i] *= fio; mudarCor(c, cores[2], suave(0.8, 0.87, r)); const f = Math.hypot(a / fenda, b / alturaDaFenda); mudarCor(c, cores[2], suave(1.5, 1.15, f) * 0.8); mudarCor(c, [12, 6, 16], suave(1, 0.85, f)); mudarCor(c, [255, 255, 255], suave(0.17, 0.12, Math.hypot(a + 0.3, b - 0.3))); return c; }, { tipo: 'liso' }, { molhado: 1, luz: 0.36 });
+      const g = new THREE.Group(); pai.add(g); const pinta = o.material('olho' + cores + fenda + alturaDaFenda, 128, 128, corDoOlho(cores, { fenda, alturaDaFenda, realismo: R }), { tipo: 'liso' }, { molhado: 1, luz: 0.36 });
       const bola = o.por(g, new THREE.SphereGeometry(raio, ehPequeno ? 6 : 9, ehPequeno ? 4 : 6), o.lisa(cores[2])); bola.scale.z = 0.9; o.por(g, criarCalota(raio, raio, raio * 0.92 + 0.004), pinta);
       const p = o.por(g, new THREE.SphereGeometry(raio * 1.14, ehPequeno ? 6 : 9, ehPequeno ? 2 : 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), o.lisa(palpebra, { side: THREE.DoubleSide })); p.rotation.set(fecha, 0, lado * inclina); return { g, palpebra: p, fecha, lado, piscar(q) { p.rotation.x = fecha + q; } }; },
   }; return o;

@@ -261,11 +261,23 @@ const DIRECAO_NO_OMBRO = new THREE.Vector3(-0.4, 0.55, -0.74).normalize();
 const PARA_BAIXO_NAS_PECAS = new THREE.Vector3(0, -1, 0); // a lâmina e a culatra ficam em -y
 const GIRO_NO_OMBRO = new THREE.Quaternion().setFromUnitVectors(PARA_BAIXO_NAS_PECAS, DIRECAO_NO_OMBRO);
 const pontoDaMaoNoOmbro = new THREE.Vector3();
+// O polvo vai como um saco grande nas costas (versão 1.2.2, pedido do dono): o punho na frente do ombro segura os tentáculos,
+// que passam por cima dele; a cabeça pende atrás (polvo.js). O corpo se inclina um pouco com o peso
+const PONTO_DA_MAO_COM_O_SACO = new THREE.Vector3(-0.2, 0.3, 0.27);
+const INCLINACAO_COM_O_SACO = 0.14; // radianos
+const GIRO_DO_SACO = (() => {
+  const paraTras = new THREE.Vector3(-0.12, 0.2, -0.97).normalize(); // para onde os tentáculos vão, a partir da mão (-y nas peças)
+  const lado = new THREE.Vector3(0, 1, 0).cross(paraTras).normalize();
+  const paraCima = paraTras.clone().cross(lado); // +z nas peças: a cara dele, virada para cima, olha para trás quando a cabeça pende
+  const doisY = paraTras.clone().negate();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(doisY.clone().cross(paraCima), doisY, paraCima));
+})();
 function aplicarPoseDoPeixeNoOmbro(partes, peso) {
   const pecas = partes?.eixoNasMaos;
   if (!pecas || peso <= 0) return;
-  alcancarPonto(partes, 'direita', pontoDaMaoNoOmbro.copy(PONTO_DA_MAO_NO_OMBRO), peso);
-  colocarPecasNoTronco(partes, pecas, GIRO_NO_OMBRO, peso);
+  if (partes.carregaComoSaco) partes.tronco.rotation.x += INCLINACAO_COM_O_SACO * peso;
+  alcancarPonto(partes, 'direita', pontoDaMaoNoOmbro.copy(partes.carregaComoSaco ? PONTO_DA_MAO_COM_O_SACO : PONTO_DA_MAO_NO_OMBRO), peso);
+  colocarPecasNoTronco(partes, pecas, partes.carregaComoSaco ? GIRO_DO_SACO : GIRO_NO_OMBRO, peso);
 }
 
 // Volta as peças das armas para o lugar normal (na mão). Chamado no começo de cada

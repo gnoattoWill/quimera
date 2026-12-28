@@ -39,6 +39,7 @@ function porNaMao(combate, jogador, mob) {
   combate.mobPego = { mob };
   // O peixe faz o papel da lâmina: o eixo do golpe passa a mandar nas mãos
   jogador.juntas.eixoNasMaos = jogador.juntas.eixoDoGolpe;
+  jogador.juntas.carregaComoSaco = Boolean(mob.partes.ehSaco); // o polvo: pelos tentáculos, com a cabeça nas costas
 }
 
 // O bicho tonto que o toque pega com a mão cheia (de qualquer lado), ou null. No meio do combo, não: o toque é um golpe
@@ -160,6 +161,7 @@ function soltarDaMao(combate, jogador) {
 // - pegada: a junta que fica na mão; giroNaMao: o giro que leva a cabeça dele para a ponta da lâmina (-y no eixo).
 function colocarComoArma(jogador, mob) {
   const eixo = jogador.juntas.eixoDoGolpe;
+  mob.partes.pesoNoOmbro = jogador.juntas.pesoNoOmbro ?? 1; // golpeando, o saco estica
   // A pose deste quadro já foi feita: atualiza as matrizes para o bicho não ficar um quadro atrás
   jogador.modelo.updateMatrixWorld(true);
   eixo.getWorldPosition(posicaoDaMao);

@@ -43,13 +43,14 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 ## 5. Monstros e chefes
 ### 5.1 Bichos ilustrados (versão 1.0.78, modelos do dono; vale mais que o resto da seção 5 onde discordar)
 - Os bichos do jogo são **três** (versão 1.1.36, pedido do dono): o **Peixe** (`js/peixeDesenho.js`, detalhes na 5.2; realismo 0,2 e 15 fileiras de escamas, olho no 0), o **Cavalo-marinho** (`js/cavaloMarinho.js`) e o **Polvo** (`js/polvo.js`). Os dois últimos são modelos do dono, com o kit `js/bichoPintado.js`: uma pele pintada que dobra nas juntas, folhas recortadas e casco preto. Triângulos, sem o contorno: 396, 642 e 976. O Cavalo-marinho tem `escala` 1,75, porque é fino e sumia perto do macaquinho.
+- **Cara grotesca** (versão 1.2.2, pedido do dono; `js/caraGrotesca.js`; vale mais que o que está em volta sobre olhos, coroa e triângulos): cada bicho tem uma receita `CARA` (cores e peças), montada com as peças duras dos chefes (`chefesIlustrados/grotesco.js`). Tudo vira **uma malha** presa às juntas, com **uma pintura**, mais o contorno. **Sem dentes.** Cada olho tem um osso vivo e um morto (o X); `partes.trocarOlhos(estaMorto)` troca. Triângulos, sem o contorno: Peixe 1528, Cavalo-marinho 1758 e Polvo 2696, em 4 ou 5 desenhos.
 - **Todo bicho diz como fica na mão** (`partes`): `pegada`, a junta que a mão segura, e `giroNaMao`, o giro que leva a cabeça dele para a ponta do golpe.
 - Caranguejo, Água-viva e Arraia, feitos com o mesmo kit, saíram na versão 1.0.80 (pedido do dono). O que está abaixo sobre eles é só histórico; o código está no histórico do git (versão 1.0.79).
 
 ### 5.2 Monstros e chefes em geral
 - **Sem costelas nem ossos à mostra** em nenhum bicho ou chefe (versão 1.0.62, pedido do dono).
 - **Peixe** (`js/peixeDesenho.js`, arquivo do dono, no mapa desde a versão 1.0.69; a pose fica em `js/peixe.js`). O peixe grotesco de antes (1.0.61) foi apagado na 1.0.70, com o kit `detalhesGrotescos.js`, que só ele ainda usava.
-  - Peixe de desenho animado: costas azuis, barriga creme, listra e nadadeiras douradas, olho grande com brilhos pintados. Pele, nadadeiras e olhos pintados por conta (sem imagem baixada), em peças que dobram nas juntas corpo, cabeca, mandibula e cauda (`SkinnedMesh`: uma malha só, puxada pelas juntas), então `posarPeixe` e `GIRO_COMO_ARMA` continuam em `peixe.js`. Forma, pinturas e materiais são um só para todos os peixes. Custo de 10 peixes: 33.060 triângulos e 230 desenhos (o antigo) → 4.360 e 40 (com o contorno).
+  - Peixe de desenho animado: costas azuis, barriga creme, listra e nadadeiras douradas, olhos na `CARA` (5.1). Pele e nadadeiras pintadas por conta (sem imagem baixada), em peças que dobram nas juntas corpo, cabeca, mandibula e cauda (`SkinnedMesh`: uma malha só, puxada pelas juntas), então `posarPeixe` e `GIRO_COMO_ARMA` continuam em `peixe.js`. Forma, pinturas e materiais são um só para todos os peixes. Custo de 10 peixes: 33.060 triângulos e 230 desenhos (o antigo) → 4.360 e 40 (com o contorno).
   - **Bochechas** (versão 1.1.36, no lugar do Bochechudo): a junta `bochechas` incha a frente da pele, menos a testa e os lábios, antes do jato. O corpo tem 14 lados, para a bola ficar redonda.
   - **Contorno do peixe (versão 1.0.70, pedido do dono): igual ao do macaquinho**, mesma cor e mesma grossura (`COR_DO_CONTORNO` e `CONTORNO_DO_CORPO`, de `personagem.js`). No corpo, um casco preto inflado que dobra nas mesmas juntas (`criarCascoDoContorno`); nas nadadeiras, que são folhas finas, a beira é pintada de preto na própria pintura. Embaixo das nadadeiras do meio o casco não infla, senão ele pisca através delas. A silhueta do catálogo não tem contorno.
   - **Bicho com pele pintada, o que não esquecer:** (1) `SEM_LUZ_PROPRIA` no material, senão ele fica aceso no Abismo; (2) pintar no carregamento (`prepararPeixeDesenho` e `prepararBichosPintados`, em `mapaDaArena.js`); (3) fechar o fundo da boca.
@@ -158,7 +159,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 8. Orçamento de polígonos
 - Personagens: 300–800 triângulos.
-- Monstros pequenos: 150–500 triângulos; os ilustrados (5.1), até ~1050, em 2 a 4 desenhos.
+- Monstros pequenos: 150–500 triângulos; os ilustrados (5.1), até ~2700 com a cara grotesca (versão 1.2.2), em 4 ou 5 desenhos e no máximo 5 bichos por ilha.
 - Chefes: 800–2000 triângulos; desde a versão 1.0.46 (mais grotescos), ~3500 a ~6700. Um por vez na tela.
 
 ## 9. Visualizador
