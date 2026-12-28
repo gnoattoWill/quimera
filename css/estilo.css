@@ -1143,7 +1143,6 @@ body.noHub #barraDeVida { display: none; }
 #nomeDoMorador { margin: 0 0 6px; font-size: 20px; color: #ffe7a8; }
 #falaDoMorador { margin: 0 0 12px; min-height: 72px; font-size: 18px; line-height: 1.35; text-align: left; }
 
-#botaoDecorar { margin-bottom: 8px; background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
 
 /* Loja da decoração (versão 1.0.46, telaDeDecoracao.js): na metade de baixo; em cima se vê a ilha */
 .iconeDePremio {

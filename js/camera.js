@@ -134,10 +134,9 @@ export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro)
 
 // Em casa (versão 1.0.53): parada, de frente para uma parte da ilha; o centro muda quando se desliza
 const RAPIDEZ_EM_CASA = 1.5; // em relação ao tempo do jogo
-// ehIlha: nas ilhas dos biomas (versão 1.1.29), mais de longe, para caber a ilha inteira com o mar em volta
-export function enquadrarParteDeCasa(camera, x, ehIlha, segundosDesdeUltimoQuadro) {
-  posicaoDesejada.set(x, ehIlha ? 13 : 6.2, ehIlha ? 14.5 : 9.2);
-  alvoDesejado.set(x, ehIlha ? 0.4 : 0.9, ehIlha ? -1.2 : -1.7);
+export function enquadrarParteDeCasa(camera, x, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(x, 6.2, 9.2);
+  alvoDesejado.set(x, 0.9, -1.7);
   centroDaCurvaturaDesejado.set(x, 0);
   moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_EM_CASA);
 }

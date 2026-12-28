@@ -47,10 +47,8 @@ const RAIO_DO_ABRACO = 0.36; // metros: a volta da ponta em quem ele pega
 const ALTURA_DA_CINTURA = 0.58;
 const CORES_DO_TENTACULO = { costas: 0x6a2a40, barriga: 0xc07a7a, mancha: 0xd99a92, barbatana: 0x4a1c30 };
 const AMIGOS = [
-  // chega: segundo em que entra; de onde e até onde; assiste: onde ficam vendo o beijo; quem voa fica no alto
-  { id: 'lontra', chega: 6.3, de: [5, 0, 2], ate: [1.75, 0, -0.2], assiste: [1.95, 0, -0.9], tamanho: 1.1 },
+  // chega: segundo em que entra; de onde e até onde; assiste: onde ficam vendo o beijo
   { id: 'eremita', chega: 6.6, de: [-5, 0, -2], ate: [-1.15, 0, -2.2], assiste: [-1.85, 0, -2.4], tamanho: 1.1 },
-  { id: 'pelicano', chega: 6.4, de: [-5, 4, -3], ate: [-1, 2.4, -2.2], assiste: [-1.5, 2.1, -3.4], tamanho: 1.05, voa: true },
 ];
 
 const limitar = (valor) => Math.min(1, Math.max(0, valor));
@@ -126,7 +124,7 @@ function criarEstrela(opcoes) {
 export function criarCenasDeChegada(opcoes, efeitos) {
   const palco = new THREE.Group();
   palco.visible = false;
-  // Criados só quando a cena precisa (a do final tem o Kraken e os 5 amigos)
+  // Criados só quando a cena precisa (a do final tem o Kraken e os amigos)
   const pecas = {};
   const obterPeca = (nome, criar) => {
     if (!pecas[nome]) {
@@ -618,9 +616,9 @@ export function criarCenasDeChegada(opcoes, efeitos) {
         espernear(ela, 1);
       }
 
-      // Os amigos: chegam correndo ou voando, batem no tentáculo e depois comemoram
+      // Os amigos: chegam correndo, batem no tentáculo e depois comemoram
       amigos.forEach(({ modelo, partes }, i) => {
-        const { chega, de, ate, assiste, voa } = AMIGOS[i];
+        const { chega, de, ate, assiste } = AMIGOS[i];
         const andou = passar(tempo, chega, chega + 0.9);
         const abriu = passar(tempo, 13.6, 14.4); // abrem espaço para os dois chegarem na toalha
         modelo.visible = tempo > chega;
@@ -628,12 +626,12 @@ export function criarCenasDeChegada(opcoes, efeitos) {
         const golpe = pulsar(tempo, batida - 0.25, batida + 0.3);
         const x = de[0] + (ate[0] - de[0]) * andou + (assiste[0] - ate[0]) * abriu;
         const z = de[2] + (ate[2] - de[2]) * andou + (assiste[2] - ate[2]) * abriu;
-        const pulinho = voa ? Math.sin(tempo * 5 + i) * 0.12 : Math.abs(Math.sin(tempo * 13)) * 0.2 * (andou < 1 ? 1 : 0);
-        const y = de[1] + (ate[1] - de[1]) * andou + (assiste[1] - ate[1]) * abriu + pulinho + golpe * (voa ? 0.2 : 1.5);
+        const pulinho = Math.abs(Math.sin(tempo * 13)) * 0.2 * (andou < 1 ? 1 : 0);
+        const y = de[1] + (ate[1] - de[1]) * andou + (assiste[1] - ate[1]) * abriu + pulinho + golpe * 1.5;
         modelo.position.set((x + (0.4 - x) * golpe * 0.75), y, z + (-1.4 - z) * golpe * 0.75);
         const olhaParaOCasal = tempo > YOINK + 1.4;
         modelo.rotation.y = Math.atan2(((olhaParaOCasal ? 0 : 0.4) - x), (olhaParaOCasal ? 1.4 - 2.6 * abriu : andou < 1 ? 0 : -5) - z);
-        posarMorador(partes, { tempo: tempo + i, alegria: voa ? 1 : tempo > YOINK + 0.6 ? 1 : 0 });
+        posarMorador(partes, { tempo: tempo + i, alegria: tempo > YOINK + 0.6 ? 1 : 0 });
         if (naHora(chega + 0.05)) tocarEstrelaAparecendo(i % 3);
         if (naHora(batida)) {
           tocarTapa();
@@ -641,7 +639,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
           soltarFumaca(0.4, 1.6, -1.3, 0.55);
         }
       });
-      if (naHora(6.2)) efeitos.avisar('OS AMIGOS!');
+      if (naHora(6.2)) efeitos.avisar('O EREMITA!');
 
       // O último yoink
       if (naHora(YOINK - 1.2)) efeitos.avisar('JUNTOS!');

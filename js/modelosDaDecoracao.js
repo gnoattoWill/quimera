@@ -20,7 +20,7 @@ const BRANCO = 0xfff8ea;
 const AGUA = 0x5cc8f0;
 const SEM_RECUO = [0, 0, 0]; // folha sem contorno, igual dos dois lados
 
-export const PES_DO_VARAL = [[-2.5, -8.4], [2.9, -8.7]]; // dos dois lados da entrada da passagem
+export const PES_DO_VARAL = [[0.3, -8.4], [5.6, -8.7]]; // atrás da ostra
 const ALTURA_DO_VARAL = 2.5;
 
 // ---------- Telhados (em volta da ponta da parede da cabana) ----------
@@ -122,7 +122,7 @@ function montarGirassois(m, grupo) {
   montarCanteiro(m, grupo, [[-0.55, 0], [0, -0.08], [0.55, 0.02]], (pe, i) => criarFlor(m, pe, 0.8 + (i % 2) * 0.2, 0.26, 11, 0xffcb1f, 0x6a3c1a, -0.35));
 }
 
-// ---------- Varal (na entrada da passagem, alto: passa-se por baixo) ----------
+// ---------- Varal (no fundo da casa) ----------
 
 function criarCordas(m, grupo) {
   for (const [x, z] of PES_DO_VARAL) {

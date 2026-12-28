@@ -1,18 +1,19 @@
 // O correio de casa (versão 1.0.43, etapa R9): a garrafa com bilhete na praia e, depois do final
-// verdadeiro, o canto onde a macaquinha mora. O Pelicano, que também entrega, é dos moradores.
+// verdadeiro, o canto onde a macaquinha mora. Desde a versão 1.1.30 (pedido do dono: sem o Pelicano) a
+// garrafa fica lá depois de lida, para reler os bilhetes.
 // { grupo, arrumar(), lerSolidos(), listar(), atualizar(segundos) }, em volta do meio da ilha
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { contarBilhetesNovos, lerEntregador, viuOFinal } from './historia.js';
+import { contarBilhetesNovos, lerEntregador, listarBilhetesLidos, viuOFinal } from './historia.js';
 import { criarSinal, jaConversou } from './moradores.js';
 
 // ===== Valores para ajustar testando =====
-export const LUGAR_DA_GARRAFA = { x: -1.9, z: 0.1 }; // na parte Praia (ilhaDeCasa.js)
-export const LUGAR_DELA_EM_CASA = { x: -7.1, z: 0.1 }; // na parte Casa, ao lado da porta
+export const LUGAR_DA_GARRAFA = { x: 2.6, z: 0.5 };
+export const LUGAR_DELA_EM_CASA = { x: -2.9, z: 0.4 }; // na frente, ao lado da porta
 // ========================================
 
-const GARRAFA = { id: 'garrafa', nome: 'Garrafa', lugar: LUGAR_DA_GARRAFA };
+const GARRAFA = { id: 'garrafa', nome: 'Bilhetes', lugar: LUGAR_DA_GARRAFA };
 const MACAQUINHA = { id: 'macaquinha', nome: 'Macaquinha', lugar: LUGAR_DELA_EM_CASA };
 
 const criarVidro = () => criarPecaPorAneis([
@@ -44,13 +45,14 @@ export function criarCorreio(opcoes) {
     grupo,
     arrumar() {
       const temBilhete = contarBilhetesNovos() > 0;
-      const entregador = lerEntregador();
-      garrafa.visible = sinalDaGarrafa.visible = temBilhete && entregador === 'garrafa';
+      const eDela = lerEntregador() === 'macaquinha';
+      garrafa.visible = !eDela && (temBilhete || listarBilhetesLidos().length > 0);
+      sinalDaGarrafa.visible = !eDela && temBilhete;
       sinalDela.visible = viuOFinal() && (temBilhete || !jaConversou('macaquinha'));
     },
     lerSolidos: () => (viuOFinal() ? [{ ...LUGAR_DELA_EM_CASA, raio: 0.35, altura: 0.35, soBloqueia: true, ehCoqueiro: false }] : []),
     // Com quem dá para falar: [{ id, nome, lugar, temNovidade }]
-    listar: () => [...(garrafa.visible ? [{ ...GARRAFA, temNovidade: true }] : []), ...(viuOFinal() ? [{ ...MACAQUINHA, temNovidade: sinalDela.visible }] : [])],
+    listar: () => [...(garrafa.visible ? [{ ...GARRAFA, temNovidade: sinalDaGarrafa.visible }] : []), ...(viuOFinal() ? [{ ...MACAQUINHA, temNovidade: sinalDela.visible }] : [])],
     atualizar(segundos) {
       tempo += segundos;
       for (const sinal of [sinalDaGarrafa, sinalDela]) {

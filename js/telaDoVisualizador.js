@@ -66,9 +66,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     poses: POSES_DA_MOREIA_ILUSTRADA,
   },
   // Chefe do gelo (versão 1.0.37, etapa R5)
-  pelicano: mostrarMorador('pelicano', 'Pelicano'),
   eremita: mostrarMorador('eremita', 'Caranguejo-eremita'),
-  lontra: mostrarMorador('lontra', 'Lontra'),
   kraken: {
     nome: 'Kraken', criar: criarKrakenNoJogo, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
     poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,

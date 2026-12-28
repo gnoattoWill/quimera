@@ -1,4 +1,4 @@
-// As ilhas dos biomas, lado a lado no hub (versão 1.1.29, pedido do dono). À direita da casa, uma ilha pequena de cada bioma,
+// As ilhas dos biomas, lado a lado no hub (versão 1.1.29, pedido do dono). À direita da casa, uma ilha de cada bioma (no estilo da de casa desde a versão 1.1.30),
 // ligadas por pontes. A que ainda não foi liberada é só um vulto escuro, sem ponte e com um cadeado.
 // Aqui ficam os modelos; os desenhos são MAPAS_DA_FILA (mapasDoMundo.js) e a ordem, progressoDasIlhas.js. Quem as põe no chão
 // do hub, e faz a primeira ilha da partida subir ao norte da escolhida, é mapaDaArena.js.
@@ -18,7 +18,7 @@ import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 // ===== Valores para ajustar testando =====
 const COR_DO_VULTO = 0x34506a;
 const ESCURO_DO_CHAO = 0x71859c; // multiplica as cores do chão das bloqueadas
-const ALTURA_DO_CADEADO = 1.9;
+const ALTURA_DO_CADEADO = 1.3;
 const METROS_QUE_APARECEM = 26; // da câmera, para os lados: as outras não são desenhadas
 const SEGUNDOS_BALANCANDO = 0.5;
 const PALETA_DO_NAVIO = { areia: 0xb7ab84, grama: 0x7d7a5a, gramaClara: 0x8a8765, rocha: 0x6d6a5c };
@@ -36,7 +36,7 @@ function criarCadeado(opcoes) {
   const furo = new THREE.Mesh(criarFuroDoCadeado(), obterMaterial(0x4a2a14, opcoes));
   furo.position.z = 0.2;
   cadeado.add(furo);
-  cadeado.scale.setScalar(1.8);
+  cadeado.scale.setScalar(1.25);
   return cadeado;
 }
 
@@ -52,8 +52,8 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     modelo.sortear(i + 1, false, MAPAS_DA_FILA[id]);
     if (id === 'navio') {
       const navio = criarNavioAfundado(1, BIOMA_DO_CEMITERIO.paleta, opcoes);
-      navio.scale.setScalar(0.5);
-      navio.position.set(2.7, 0.3, -3.2);
+      navio.scale.setScalar(0.62);
+      navio.position.set(3.3, 0.35, -4.6);
       modelo.grupo.add(navio);
     }
     const ponte = criarPonte(opcoes);

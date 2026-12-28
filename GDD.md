@@ -512,6 +512,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.30 Hub sem Praia e Praça, sem Lontra e Pelicano (versão 1.1.30, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Hub:** Casa → Tropical → Vulcânica → Gelo → Abismo → Navio. O jogo abre na **Casa**, que ficou com a cabana, a ostra das melhorias, a garrafa dos bilhetes, o "Toque para começar" e, depois do final, a macaquinha.
+- **Ilhas da fila no estilo da casa:** câmera perto, chão xadrez, trilha e coqueiros ou pedras no fundo, nas cores do bioma. Têm 7 blocos de largura e pontes de 2.
+- **Saíram a Lontra e o Pelicano** de tudo: hub, gaiolas, cenas de chegada, créditos e conquistas, com os modelos. Só o Caranguejo-eremita ainda fica preso (com a Moreia), e é ele quem ajuda no final verdadeiro.
+- **Decoração:** só pelo **Arrumar** do menu. Os enfeites que estavam na parte da Casa continuam nela; os da Praia e da Praça voltam para guardados.
+- **Bilhetes:** a garrafa fica lá depois de lida, e tocar nela relê os antigos. Depois do final, é a macaquinha que entrega e relê.
+- **Editor:** um desenho da casa feito antes desta versão é descartado, porque a ilha era maior.
+- Código: `PARTES_DO_HUB` em `js/ilhaDeCasa.js`, `MAPAS_DA_FILA` em `js/mapasDoMundo.js`, `levarParaUmaParte` em `js/gradeDosEnfeites.js`.
+
 ### 9.1.29 Fila de ilhas no hub (versão 1.1.29, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Hub:** à direita da Praça, 5 ilhas lado a lado, ligadas por pontes: **Tropical** (Tamarutaca), **Vulcânica** (Moreia), **Gelo** (Foca-leopardo), **Abismo** (Tamboril) e **Navio** (Kraken). Desliza-se até elas como nas partes da casa; a câmera fica mais longe. A barra de baixo mostra 3 partes por vez.
 - **Desbloqueio:** começa só com a Tropical. Vencer o chefe de uma libera a próxima. A bloqueada fica escura, sem ponte e com um cadeado. As completas podem ser repetidas e ganham um ✓ no texto de cima.

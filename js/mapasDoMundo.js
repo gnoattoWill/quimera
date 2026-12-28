@@ -14,22 +14,22 @@
 // Quem lê as letras é gradeDeBlocos.js; quem desenha, pisoDeBlocos.js; quem junta as partes, mapaDaArena.js.
 export const MAPAS = {
   casa: {
-    canto: [-9, -5],
+    canto: [-4, -5],
     blocos: [
-      '....aaaaaaaaaaa....',
-      '..aaaaaaaaaaaaaaa..',
-      '.aagggggggggggggaa.',
-      'aagggggggggggggggaa',
-      'aggggggggggggggggga',
-      'agggttgggggggggggga',
-      'agggttttttttttttttt',
-      'aagggggggggggggggaa',
-      '.aagggggggggggggaa.',
-      '..aaaaaaaaaaaaaaa..',
-      '....aaaaaaaaaaa....',
+      '..aaaaa..',
+      '.aaaaaaa.',
+      'aagggggaa',
+      'aggggggga',
+      'aggggggga',
+      'aggtgggga',
+      'agttttttt',
+      'aagggggaa',
+      'aagggggaa',
+      '.aaaaaaa.',
+      '..aaaaa..',
     ],
-    pedras: [[-14.4, -1.8, 0.8, 1.1, -14.4], [-6.3, -5, 0.7, 0.9, -6.3], [4.5, -4.6, 0.8, 1.1, 4.5], [12.4, -5.6, 0.9, 1.3, 12.4]],
-    coqueiros: [[-13.6, -4.6, 0.6], [-12.4, -7, 2.4], [-5.4, -6.8, 1.4], [-3.9, -7.9, 3.6], [3.9, -7.7, 5.2], [5.2, -7, 0.4], [13.4, -7.2, 0.2], [15, -4.6, 2.2]],
+    pedras: [[-5.3, -2.2, 0.8, 1.1, -14.4], [5.2, -4.4, 0.8, 1.1, 4.5]],
+    coqueiros: [[-5.6, -5.4, 0.6], [-4.2, -7.4, 2.4], [6.2, -6.4, 5.2], [6.6, -3, 0.4]],
     enfeitaSoAAreia: true, // conchas e pedrinhas só na beira: a grama é das decorações
   },
   chefe: {
@@ -153,22 +153,28 @@ export const MAPAS = {
   },
 };
 
-// As ilhas pequenas do hub, uma de cada bioma (versão 1.1.29; filaDeIlhas.js). Todas com a mesma forma: a do mar é uma só
+// As ilhas do hub, uma de cada bioma (versão 1.1.29; filaDeIlhas.js). Desde a versão 1.1.30, no estilo da ilha de casa: o
+// gramado (ou o chão do bioma) com a trilha, e os coqueiros no fundo. Todas com a mesma forma: a do mar é uma só
 const BLOCOS_DA_FILA = [
-  '.ata.',
-  'agtga',
-  'agtga',
-  'agtga',
-  'ttttt',
-  '.aaa.',
+  '..aaa..',
+  '.aataa.',
+  'aagtgaa',
+  'aggtgga',
+  'aggtgga',
+  'aggtgga',
+  'ttttttt',
+  'aagggaa',
+  'aagggaa',
+  '.aaaaa.',
+  '..aaa..',
 ];
-const criarMapaDaFila = (pecas) => ({ canto: [-2, -3], blocos: BLOCOS_DA_FILA, ...pecas });
+const criarMapaDaFila = (pecas) => ({ canto: [-3, -5], blocos: BLOCOS_DA_FILA, ...pecas });
 export const MAPAS_DA_FILA = {
-  tropical: criarMapaDaFila({ coqueiros: [[-3.4, -3.2, 0.6], [3.7, -2.4, 2.6]], pedras: [[3.2, -0.6, 0.7, 0.9, 1]] }),
-  vulcanica: criarMapaDaFila({ coqueiros: [[-3.4, -2.8, 0.4]], pedras: [[3.4, -2.8, 0.9, 1.5, 1], [3.7, -0.6, 0.6, 0.8, 2]] }),
-  gelo: criarMapaDaFila({ coqueiros: [[3.5, -2.9, 0.4]], pedras: [[-3.4, -2.8, 0.9, 1.4, 1], [-3.7, -0.7, 0.6, 0.8, 2]] }),
-  abismo: criarMapaDaFila({ coqueiros: [[-3.5, -3, 0.4]], plantas: [[3.3, -2.9, 0.8, 1.3, 0], [3.7, -0.7, 0.6, 0.9, 1]] }),
-  navio: criarMapaDaFila({ pedras: [[-3.4, -2.8, 0.8, 1.1, 1]] }),
+  tropical: criarMapaDaFila({ coqueiros: [[-5, -4.6, 0.6], [-3.6, -6.8, 2.4], [3.7, -6.9, 5.2], [5.2, -5, 0.4]], pedras: [[-3.9, -3.4, 0.7, 0.9, 1], [4.3, -3.2, 0.8, 1.1, 2]] }),
+  vulcanica: criarMapaDaFila({ coqueiros: [[-4.6, -5.2, 0.4], [3.6, -6.9, 2]], pedras: [[-3.6, -3.2, 0.8, 1.1, 1], [4.6, -4.6, 1, 1.7, 2], [3.6, -2.4, 0.6, 0.8, 3]] }),
+  gelo: criarMapaDaFila({ coqueiros: [[4.6, -5.2, 0.4], [-3.4, -6.9, 2]], pedras: [[-4.7, -4.6, 1, 1.6, 1], [-3.6, -2.6, 0.6, 0.8, 2], [3.8, -3, 0.7, 0.9, 3]] }),
+  abismo: criarMapaDaFila({ coqueiros: [[-4.4, -5.4, 0.4]], pedras: [[4.7, -5.4, 0.8, 1.2, 1]], plantas: [[3.7, -3.6, 0.8, 1.3, 0], [-3.7, -2.8, 0.6, 0.9, 1], [-3.2, -6.8, 0.7, 1.1, 1]] }),
+  navio: criarMapaDaFila({ pedras: [[-4.6, -4.6, 0.9, 1.3, 1], [-3.6, -2.8, 0.6, 0.7, 2]] }),
   // Da casa ou da ilha da esquerda até esta
-  ponte: { canto: [-6, 0], blocos: ['pppp', 'pppp'] },
+  ponte: { canto: [-7, 0], blocos: ['pppp', 'pppp'] },
 };

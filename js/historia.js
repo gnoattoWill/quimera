@@ -3,7 +3,6 @@
 // cenas são cenasDeChegada.js, a garrafa e ela em casa são correio.js e o papel é telaDeBilhetes.js.
 // No save: personagem.historia = { chegadas, finalVisto, novos: [ids], lidos: [ids] }
 import { obterSaveAtual, salvarAgora } from './save.js';
-import { acharMorador, foiSolto } from './moradores.js';
 
 export const CHEGADAS_ATE_O_FINAL = 5;
 
@@ -62,9 +61,9 @@ const BILHETES = [
   { id: 'sempre16', quando: 'sempre', texto: 'Este bilhete não tem nada importante. Só queria escrever para você.' },
 
   { id: 'casa1', quando: 'casa', texto: 'Fui arrumar a cabana. Achei três cascas de banana embaixo da cama. TRÊS.' },
-  { id: 'casa2', quando: 'casa', texto: 'O Pelicano me contou a história da ilha. Cochilei no ano quarenta. Ele também.' },
+  { id: 'casa2', quando: 'casa', texto: 'A ostra me contou a história da ilha. Cochilei no ano quarenta. Ela também.' },
   { id: 'casa3', quando: 'casa', texto: 'Vou montar o piquenique na última ilha. Quem chegar por último lava a toalha!' },
-  { id: 'casa4', quando: 'casa', texto: 'A Lontra aprendeu a imitar o seu ronco. Está idêntico. Socorro.' },
+  { id: 'casa4', quando: 'casa', texto: 'O eco da cabana aprendeu a imitar o seu ronco. Está idêntico. Socorro.' },
   { id: 'casa5', quando: 'casa', texto: 'Já reparou como o mar ficou quieto? Ou é o Kraken com vergonha, ou é hora da soneca.' },
   { id: 'casa6', quando: 'casa', texto: 'Obrigada por ter vindo. Por todas as vezes.' },
 ];
@@ -99,8 +98,5 @@ export function marcarBilheteLido(id) {
   if (!historia.lidos.includes(id)) historia.lidos.push(id);
   salvarAgora();
 }
-// Quem entrega: a garrafa na praia, o Pelicano depois de solto e ela mesma depois do final
-export function lerEntregador() {
-  if (viuOFinal()) return 'macaquinha';
-  return foiSolto(acharMorador('pelicano')) ? 'pelicano' : 'garrafa';
-}
+// Quem entrega: a garrafa da praia, e ela mesma depois do final
+export const lerEntregador = () => (viuOFinal() ? 'macaquinha' : 'garrafa');
