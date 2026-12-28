@@ -241,3 +241,4 @@
   - [x] **Versão 1.1.30:** hub sem Praia e Praça, ilhas da fila no estilo da casa, sem Lontra e Pelicano (GDD 9.1.30).
   - [x] **Versão 1.1.31:** zoom no pulo, golpe de mergulho e o Bochechudo na mão soltando um jato (GDD 9.1.31).
   - [x] **Versão 1.1.32:** a cena da ilha nova sendo liberada (a ponte sobe e a ilha ganha cor), e sem cadeado (GDD 9.1.32).
+  - [x] **Versão 1.1.33:** botão de excluir dados salvos nas Configurações (GDD 9.1.33).

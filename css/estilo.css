@@ -88,6 +88,7 @@ html, body {
 }
 
 /* Botões: área de toque de pelo menos 48px */
+#confirmacaoDeExcluir button,
 #confirmacaoDeVoltar button {
   pointer-events: auto;
   min-height: 48px;
@@ -101,6 +102,8 @@ html, body {
   background: rgba(52, 26, 10, 0.7);
 }
 
+#confirmacaoDeExcluir { z-index: 7; } /* por cima da barra aberta */
+#confirmacaoDeExcluir,
 #confirmacaoDeVoltar {
   position: fixed;
   inset: 0;
@@ -121,7 +124,8 @@ html, body {
   text-align: center;
 }
 
-#confirmacaoDeVoltar #botaoConfirmarVoltar {
+#confirmacaoDeVoltar #botaoConfirmarVoltar,
+#confirmacaoDeExcluir #botaoConfirmarExcluir {
   color: #fff;
   background: #a04a14;
 }
@@ -571,6 +575,17 @@ html, body {
 }
 #botoesDeQualidade button:first-child { border-left-width: 3px; }
 #botoesDeQualidade button.escolhida { background: #ffd23a; color: var(--corDoContornoDaMadeira); }
+#painelDaBarraDoMenu .dicaDoPainel + .subtituloDoPainel { margin-top: 12px; }
+#botaoExcluirDados {
+  width: 100%;
+  min-height: 48px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ff8a6a, #e0543a);
+  color: #fff;
+  font: 900 15px sans-serif;
+  text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
+}
 
 /* Caixas (desistir): painel de madeira com cantos arredondados */
 .caixaDeConfirmacao {
@@ -582,6 +597,7 @@ html, body {
   text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
   font-weight: bold;
 }
+#confirmacaoDeExcluir button,
 #confirmacaoDeVoltar button,
 .botaoPrincipal {
   border: 3px solid var(--corDoContornoDaMadeira);
@@ -592,7 +608,8 @@ html, body {
   text-shadow: none;
   box-shadow: 0 4px 0 var(--corDoContornoDaMadeira);
 }
-#confirmacaoDeVoltar #botaoConfirmarVoltar { background: linear-gradient(180deg, #ff8a6a, #e0543a); color: #fff; text-shadow: 0 2px 0 var(--corDoContornoDaMadeira); }
+#confirmacaoDeVoltar #botaoConfirmarVoltar,
+#confirmacaoDeExcluir #botaoConfirmarExcluir { background: linear-gradient(180deg, #ff8a6a, #e0543a); color: #fff; text-shadow: 0 2px 0 var(--corDoContornoDaMadeira); }
 
 /* Tela de início: as moedas e as conchas numa tabuinha; a dica pisca com as mesmas letras */
 #saldoDoBloqueio {

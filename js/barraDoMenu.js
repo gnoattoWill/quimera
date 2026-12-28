@@ -10,6 +10,7 @@
 // Testes (versão 1.1.11) também abre dentro da barra: o que aparece nele é de salaDeTestes.js.
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
+import { excluirSave } from './save.js';
 
 const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
@@ -101,6 +102,16 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, mo
     for (const botao of botoesDasOpcoes) botao.classList.remove('escolhida');
     acordar();
   }
+
+  // Excluir dados salvos (versão 1.1.33): sempre pergunta antes. O tópico continua aberto por trás, e o jogo, parado
+  const confirmacaoDeExcluir = document.getElementById('confirmacaoDeExcluir');
+  document.getElementById('botaoExcluirDados').addEventListener('click', () => {
+    confirmacaoDeExcluir.hidden = false;
+  });
+  document.getElementById('botaoConfirmarExcluir').addEventListener('click', excluirSave);
+  document.getElementById('botaoCancelarExcluir').addEventListener('click', () => {
+    confirmacaoDeExcluir.hidden = true;
+  });
 
   // Qualidade gráfica: três botões, o escolhido marcado
   function montarConfiguracoes() {
