@@ -73,10 +73,6 @@ export const BIOMA_VULCANICO = {
     gramaClara: 0x4a4044,
     rocha: 0x4e4448, // as pedras ficam escuras
     basalto: 0x26222a, // as colunas no lugar dos coqueiros: pedra preta
-    lava: 0xffc23a,
-    brilhoDaLava: 0xff7a10,
-    bordaDaLava: 0xc8401a,
-    brilhoDaBorda: 0x701800,
   },
 };
 

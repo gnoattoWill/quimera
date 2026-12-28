@@ -199,7 +199,7 @@ export function criarArena() {
   modelosPorTipo.navio = [modeloDoNavio];
   // Os 3 lugares de ilha. modelo, grupo e objetos: os do modelo vestido (vestirIlha)
   const GRUPO_VAZIO = new THREE.Group();
-  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
+  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
   // A casa tem um modelo só dela, comprido (versão 1.0.53); até a 1.0.52 era a 1ª ilha tropical
   const modeloDeCasa = criarModelo('casa');
   modelosPorTipo.casa = [modeloDeCasa];
@@ -291,7 +291,7 @@ export function criarArena() {
     modelo.sortear?.(mapa ? SEMENTE_DOS_MAPAS : sementesPedidas.shift() ?? Math.floor(Math.random() * 2 ** 32), ehDoChefe, mapa);
     completarObjetos(modelo, tipo);
     const temLama = tipo === 'lama';
-    Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, ehVulcanica: tipo === 'vulcanica', vizinhas: undefined });
+    Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, vizinhas: undefined });
   }
   // O id do desenho desta ilha, ou null: sorteada (versão 1.1.13; mapasDoDono.js). Nas ondas, um dos desenhos do tema,
   // de preferência um que não esteja à vista
@@ -313,7 +313,7 @@ export function criarArena() {
     ilha.grupo.visible = false;
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
-    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehVulcanica: false, ehHub: false, ehFinal: false });
+    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehHub: false, ehFinal: false });
   }
   function levarMacaquinhaParaCasa() {
     if (!viuOFinal()) return;
@@ -652,14 +652,12 @@ export function criarArena() {
       const ilha = ilhaAtual();
       return ilha.temLama ? ilha.modelo.pocasLocais.map(([x, z, raio]) => ({ x: ilha.x + x, z: ilha.z + z, raio })) : [];
     },
-    lerCaminhosDaLava: () => ilhaAtual().modelo.caminhosDaLava || [], // as rachaduras, em volta do meio (chaoQuente.js)
-    // Armadilhas (versão 1.1.8, armadilhas.js) da ilha onde se luta. eventos: { ferir(x, z), atacar(tipo) }
-    atualizarArmadilhas(segundos, posicaoDoJogador, estaLigada, eventos) {
+    // Armadilhas (versão 1.1.8, armadilhas.js) da ilha onde se luta. eventos: { ferir(x, z), ferirBicho(mob, x, z), atacar(tipo) }
+    atualizarArmadilhas(segundos, posicaoDoJogador, bichos, estaLigada, eventos) {
       const { x, z, modelo } = ilhaAtual();
-      modelo?.armadilhas?.atualizar(segundos, posicaoDoJogador.x - x, posicaoDoJogador.y, posicaoDoJogador.z - z, estaLigada, eventos, x, z);
+      modelo?.armadilhas?.atualizar(segundos, posicaoDoJogador, bichos, estaLigada, eventos, x, z);
     },
     pedirSementes: (...sementes) => sementesPedidas.push(...sementes), // só para testes
-    estaNaIlhaVulcanica: () => ilhaAtual().ehVulcanica, // escolhe o chefe e liga o chão quente (versão 1.0.33)
     // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas dos outros)
     lerBuracosDaIlha() {
       const ilha = ilhaAtual();

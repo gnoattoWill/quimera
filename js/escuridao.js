@@ -1,7 +1,7 @@
 // Escuridão do Abismo (versão 1.0.47, etapa R12; ROGUELITE.md 4.7): tudo fica escuro, menos o que
 // está dentro de um círculo de luz. Não são luzes de verdade (cada uma pesaria na placa de vídeo):
 // é uma conta no fim do shader de todo material curvado (curvatura.js), com até 16 círculos no chão.
-// - quem tem brilho próprio (olhos, dentes, tiros, lava) nunca escurece: o perigo sempre aparece;
+// - quem tem brilho próprio (olhos, dentes, tiros) nunca escurece: o perigo sempre aparece;
 // - material sem luz (contorno, marcas de aviso no chão) também não passa por aqui.
 // A cada quadro: pedirLuz(...) de quem quiser iluminar e, no cenário, atualizarEscuridao(...).
 import * as THREE from 'three';

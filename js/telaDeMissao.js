@@ -93,7 +93,7 @@ import {
   tocarBolhaEstourando, tocarMordida, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
-  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada, tocarJatoDeAgua, tocarChoque,
+  tocarRoncoDoBuraco, tocarFogo, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada, tocarJatoDeAgua, tocarChoque,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
@@ -101,7 +101,6 @@ import {
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
-import { criarChaoQuente } from './chaoQuente.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { pedirLuz } from './escuridao.js';
 import { FICHA_DO_TAMBORIL } from './tamboril.js';
@@ -186,10 +185,9 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 // Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
 // pontos da barra (30) que cada acerto tira; 6 vezes maior na versão 1.1.4.
 const GOLPES_DO_ACERTO_DO_CHEFE = 12; // versão 1.1.23, pedido do dono: a metade (24)
-// Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
-const GOLPES_DO_CHAO_QUENTE = 6; // (era 1)
 const GOLPES_DA_ARMADILHA = 6; // versão 1.1.8 (armadilhas.js)
-const SONS_DAS_ARMADILHAS = { espinhos: tocarEspinhos, fogo: tocarChaoQueimando, geloFino: tocarSplash, anemona: tocarChoque };
+const DANO_DA_ARMADILHA_NO_BICHO = 12; // versão 1.1.38, pedido do dono: um terço da vida dele
+const SONS_DAS_ARMADILHAS = { espinhos: tocarEspinhos, fogo: tocarFogo, geloFino: tocarSplash, anemona: tocarChoque };
 // Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
 const GOLPES_DO_PROJETIL = 6; // dos bichos e do mar (era 1)
 // Tiros que acertam juntos contam como um só, o mais forte (versão 1.1.2, pedido do dono)
@@ -201,7 +199,7 @@ const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega
 const LUZ_DA_APRESENTACAO = 3; // metros
 // Chefes que não saem em toda partida: o da ilha secreta e o que divide a Tropical com a Tamarutaca (versão 1.1.7)
 const FICHAS_DE_ALGUMAS_PARTIDAS = { abismo: FICHA_DO_TAMBORIL, lama: FICHA_DO_CROCODILO };
-const PULINHO_NO_CHAO_QUENTE = 0.12; // de 0 a 1: a força do pulo de dor
+const PULINHO_NA_ARMADILHA = 0.12; // de 0 a 1: a força do pulo de dor
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
 // Pontuação (versão 1.0.7, GDD 8.4)
@@ -821,10 +819,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
       novoMapa.chefes.forEach(ligarEventosDoChefe);
       novoMapa.chefe = novoMapa.chefeTropical;
-      novoMapa.chaoQuente = criarChaoQuente(novoMapa.cena, {
-        aoQueimar: tocarChaoQueimando,
-        ferir: (x, z) => contextoDosInimigos.ferirJogador(1, x, z, 0.08, undefined, false, PULINHO_NO_CHAO_QUENTE, false, GOLPES_DO_CHAO_QUENTE),
-      });
     }
     // Pedras e coqueiros destrutíveis (versão 1.0.18): cada golpe faz poeira e o baque; o 3º quebra
     const objetos = novoMapa.objetosDestrutiveis;
@@ -943,7 +937,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         gaiola, passeio, partirDeCasa, telaDoVendedor, lerQuarto: () => quarto,
         abertura, encontro, comecarEncontro, salaDeTestes,
         lerIlha: () => ({ numeroDaIlha, passo: mapa.lerPassoDoTema(), premio: mapa.lerPremioDaIlha(), ondaJaComecou, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
-        chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, lerTempoDaPartida: () => segundosDaPartida,
+        chefes: mapa.chefes, lerTempoDaPartida: () => segundosDaPartida,
       };
     }
   }
@@ -1318,7 +1312,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoParaOChefe = -1;
     contextoDosInimigos.chefeEstaLutando = false;
     mapa.chefes?.forEach(esconderChefe);
-    mapa.chaoQuente?.apagar();
     mapa.projeteis?.limpar();
     ataqueDoMar.parar();
     cegueira.acabar();
@@ -1858,20 +1851,20 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   const eventosDasArmadilhas = {
     atacar: (tipo) => SONS_DAS_ARMADILHAS[tipo](),
-    ferir: (x, z) => contextoDosInimigos.ferirJogador(1, x, z, 0.08, undefined, false, PULINHO_NO_CHAO_QUENTE, false, GOLPES_DA_ARMADILHA),
+    ferir: (x, z) => contextoDosInimigos.ferirJogador(1, x, z, 0.08, undefined, false, PULINHO_NA_ARMADILHA, false, GOLPES_DA_ARMADILHA),
+    ferirBicho: (mob, x, z) => {
+      const distancia = Math.hypot(mob.x - x, mob.z - z) || 1;
+      mob.receberGolpe(1, (mob.x - x) / distancia, (mob.z - z) / distancia, 0, DANO_DA_ARMADILHA_NO_BICHO);
+    },
   };
 
   function atualizarOndas(segundos) {
-    // Chão quente (versão 1.0.33): só na ilha vulcânica, durante a onda e o chefe
-    const chaoEstaLigado = numeroDaIlha > 0 && mapa.estaNaIlhaVulcanica() && ((etapaDaIlha === 'onda' && ondaJaComecou) || (etapaDaIlha === 'chefe' && !mapa.chefe.foiDerrotado));
-    const jogadorEstaNoAr = estaNoAr(jogador.modelo.position);
-    mapa.chaoQuente?.atualizar(segundos, jogador.modelo.position, jogadorEstaNoAr, chaoEstaLigado, etapaDaIlha === 'chefe', mapa.lerCentroDaIlha(), mapa.lerCaminhosDaLava?.());
     // Armadilhas (versão 1.1.8): só com a onda valendo
-    mapa.atualizarArmadilhas?.(segundos, jogador.modelo.position, tempoDesmaiado < 0 && ((etapaDaIlha === 'onda' && ondaJaComecou) || etapaDaIlha === 'testes'), eventosDasArmadilhas);
-    // O mar ataca durante a onda (versão 1.0.50); na vulcânica, só com o chão frio
+    mapa.atualizarArmadilhas?.(segundos, jogador.modelo.position, mapa.mobsDoMapa.mobs, tempoDesmaiado < 0 && ((etapaDaIlha === 'onda' && ondaJaComecou) || etapaDaIlha === 'testes'), eventosDasArmadilhas);
+    // O mar ataca durante a onda (versão 1.0.50)
     if (mapa.projeteis) {
       const estaNaOnda = etapaDaIlha === 'onda' && ondaJaComecou && tempoDesmaiado < 0;
-      ataqueDoMar.atualizar(segundos, mapa.projeteis, jogador.modelo.position, mapa.lerCentroDaIlha(), numeroDaIlha, estaNaOnda, !chaoEstaLigado || mapa.chaoQuente.lerFase() === 'frio');
+      ataqueDoMar.atualizar(segundos, mapa.projeteis, jogador.modelo.position, mapa.lerCentroDaIlha(), numeroDaIlha, estaNaOnda);
     }
     if (tempoParaOChefe > 0) {
       tempoParaOChefe -= segundos;
@@ -2275,7 +2268,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoAteAOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
     mapa.chefes?.forEach(esconderChefe);
-    mapa.chaoQuente?.apagar();
     mapa.projeteis?.limpar();
     barraDoChefe.esconder();
     pararPoseNoAr(jogador);
@@ -2564,7 +2556,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         tempoDaUltimaPartida.hidden = false;
       }
       mapa?.chefes?.forEach(esconderChefe);
-      mapa?.chaoQuente?.apagar();
       barraDoChefe.esconder();
       telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();

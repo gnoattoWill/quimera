@@ -1,23 +1,24 @@
 // Armadilhas das ilhas de onda (versão 1.1.8, pedido do dono: "faça obstáculos e armadilhas gerados
 // proceduralmente"). O lugar é sorteado (sorteioDaIlha.js), e cada tema tem a sua:
 // - tropical: ESPINHOS que sobem de uma placa, meio segundo depois de pisada (versão 1.1.14, pedido do dono);
-// - vulcânica: BLOCO DE FOGO, uma pedra (sólida) que cospe fogo para um lado;
+// - vulcânica: BLOCO DE FOGO, uma pedra (sólida) que cospe fogo para um lado (fogo.js);
 // - gelo: GELO FINO, que racha quando pisam e vira um buraco por uns segundos;
 // - abismo: ANÊMONA que dá choque em volta.
-// Todas avisam antes, e no chão aparece a área que vai machucar. Quem pula escapa. Só machucam o macaquinho, uma vez a
-// cada ataque; só ligam durante a onda (telaDeMissao.js) e, ao fim dela, se recolhem.
+// Todas avisam antes, e no chão aparece a área que vai machucar. Quem pula escapa. Machucam o macaquinho e, desde a
+// versão 1.1.38 (pedido do dono), os bichos: cada um, uma vez a cada ataque. Só ligam durante a onda (telaDeMissao.js) e, ao fim dela, se recolhem.
 // Cada modelo de ilha tem as dele, no máximo que pode sair; o sorteio só as muda de lugar.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelChanfrado, anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
+import { criarFogo } from './fogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { MAXIMO_DE_ARMADILHAS } from './sorteioDaIlha.js';
 
 // ===== Valores para ajustar testando =====
 // Segundos parada, avisando e machucando. alturaSegura: com os pés acima disto, não acerta (metros)
 const TEMPOS = {
-  espinhos: { aviso: 0.5, ativa: 1.1, alturaSegura: 0.55 }, // parada até alguém pisar
+  espinhos: { aviso: 0.5, ativa: 1.1, alturaSegura: 0.55 }, // parada até alguém (ou um bicho) pisar
   fogo: { parada: 2.6, aviso: 1, ativa: 1.4, alturaSegura: 0.95 },
   geloFino: { aviso: 0.8, ativa: 3.2, alturaSegura: 0.12 }, // parada até alguém pisar
   anemona: { parada: 2.6, aviso: 1, ativa: 0.6, alturaSegura: 0.6 },
@@ -33,7 +34,7 @@ const RAIO_DO_CHOQUE = 1.55;
 const ENTRE_QUEDAS_NO_BURACO = 1.1; // segundos: quem fica em cima do buraco leva de novo
 const CORES = {
   placa: 0xb98a55, espinho: 0xe9e4d8, furo: 0x4a3524,
-  bloco: 0x5d5056, boca: 0x160a0c, brasa: 0xffa02a, brilhoDaBrasa: 0xd04a00, fogo: 0xff6a1a, brilhoDoFogo: 0xc83200, miolo: 0xffe06a, brilhoDoMiolo: 0xd08a10,
+  bloco: 0x5d5056, boca: 0x160a0c, brasa: 0xffa02a, brilhoDaBrasa: 0xd04a00,
   gelo: 0xc9f0ff, rachadura: 0x3f86b8, agua: 0x17476e,
   anemona: 0xb14ad8, tentaculo: 0xff7ad0, brilhoDoTentaculo: 0x7a1c58, ponta: 0xfff27a, brilhoDaPonta: 0xb08a10, raio: 0xe8ff9a, brilhoDoRaio: 0x9ab020,
   perigo: 0xff3a1a,
@@ -90,30 +91,21 @@ const MONTADORES = {
     const luzDaBoca = new THREE.Group();
     adicionarPecaComContorno(luzDaBoca, 'armadilha-luzDaBoca', () => criarDisco(0.26, 0.03)().rotateX(Math.PI / 2), brasa, opcoes, 0);
     luzDaBoca.position.set(0, 0.45, 0.76);
-    // O fogo tem 1 m de comprimento e é esticado até onde chega
-    const criarLabareda = (raio) => () => criarTuboPorCaminho([0, 0.15, 0.35, 0.55, 0.75, 0.9, 1].map((z, i) => [Math.sin(i * 2) * 0.05, Math.cos(i * 2.6) * 0.04, z, raio * [0.45, 0.75, 1, 0.92, 1, 0.6, 0.05][i]]), { lados: 7, lado: [1, 0, 0] });
-    const fogo = new THREE.Group();
-    adicionarPecaComContorno(fogo, 'armadilha-fogo', criarLabareda(0.42), obterMaterial(CORES.fogo, opcoes, { brilho: CORES.brilhoDoFogo }), opcoes, 0);
-    // O miolo é outra chama, na frente da maior para não sumir dentro dela
-    adicionarPecaComContorno(fogo, 'armadilha-miolo', () => criarLabareda(0.26)().translate(0, 0.2, 0), obterMaterial(CORES.miolo, opcoes, { brilho: CORES.brilhoDoMiolo }), opcoes, 0);
-    fogo.position.set(0, 0.45, DO_MEIO_ATE_A_BOCA);
-    fogo.traverse((peca) => { peca.frustumCulled = false; });
-    grupo.add(juntarPecasParadas(bloco), luzDaBoca, fogo);
+    const fogo = criarFogo(0.45);
+    fogo.grupo.position.set(0, 0.45, DO_MEIO_ATE_A_BOCA);
+    grupo.add(juntarPecasParadas(bloco), luzDaBoca, fogo.grupo);
     return {
       grupo,
       mostrar(fase, quanto, tempo, alcance) {
-        fogo.visible = fase === 'ativa';
-        const cresce = Math.min(1, quanto * 7, (1 - quanto) * 7);
-        const treme = 1 + Math.sin(tempo * 47) * 0.12;
-        if (fogo.visible) {
-          fogo.scale.set(treme, 1 + Math.cos(tempo * 53) * 0.12, Math.max(0.05, alcance * cresce));
-          fogo.rotation.z = Math.sin(tempo * 19) * 0.25;
-        }
+        if (fase === 'ativa') fogo.cuspir(quanto * TEMPOS.fogo.ativa, TEMPOS.fogo.ativa, alcance);
+        else if (fase === 'aviso') fogo.bufar(quanto * TEMPOS.fogo.aviso, quanto);
+        else fogo.apagar();
         luzDaBoca.visible = fase !== 'parada';
         luzDaBoca.scale.setScalar(fase === 'aviso' ? 0.3 + quanto * 0.8 + Math.sin(tempo * 40) * 0.12 : 1);
         bloco.scale.set(1, fase === 'aviso' ? 1 + Math.sin(tempo * 38) * 0.03 * quanto : 1, 1);
       },
-      acertou: (x, z, alcance) => Math.abs(x) < MEIA_LARGURA_DO_FOGO + FOLGA_DO_ACERTO && z > 0 && z < DO_MEIO_ATE_A_BOCA + alcance,
+      medirAlcance: (tempo, alcance) => fogo.medirAlcance(tempo, TEMPOS.fogo.ativa, alcance),
+      acertou: (x, z, alcance) => alcance > 0 && Math.abs(x) < MEIA_LARGURA_DO_FOGO + FOLGA_DO_ACERTO && z > 0 && z < DO_MEIO_ATE_A_BOCA + alcance,
       mancha: (alcance) => [MEIA_LARGURA_DO_FOGO * 2, alcance, DO_MEIO_ATE_A_BOCA + alcance / 2],
     };
   },
@@ -197,7 +189,7 @@ const MONTADORES = {
   },
 };
 
-// As armadilhas de um modelo de ilha (null: o tema não tem). eventos, em atualizar: { ferir(x, z), atacar(tipo) }
+// As armadilhas de um modelo de ilha (null: o tema não tem). eventos, em atualizar: { ferir(x, z), ferirBicho(mob, x, z), atacar(tipo) }
 export function criarArmadilhasDaIlha(tema, opcoes) {
   const tipo = ARMADILHA_DO_TEMA[tema];
   if (!tipo) return null;
@@ -212,7 +204,7 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
     mancha.visible = false;
     desenho.grupo.add(mancha);
     grupo.add(desenho.grupo);
-    return { desenho, mancha, materialDaMancha, x: 0, z: 0, giro: 0, alcance: 0, fase: 'parada', tempo: 0, espera: 0, estaEmUso: false };
+    return { desenho, mancha, materialDaMancha, x: 0, z: 0, giro: 0, alcance: 0, fase: 'parada', tempo: 0, espera: 0, estaEmUso: false, bichosFeridos: new Set() };
   });
   let relogio = 0;
 
@@ -220,6 +212,7 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
     armadilha.fase = fase;
     armadilha.tempo = 0;
     armadilha.espera = 0;
+    armadilha.bichosFeridos.clear();
   }
   function desenhar(armadilha) {
     const { desenho, mancha, materialDaMancha, fase, tempo, alcance } = armadilha;
@@ -227,6 +220,25 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
     desenho.mostrar(fase, quanto, relogio, alcance);
     mancha.visible = Boolean(desenho.mancha) && fase === 'aviso';
     if (mancha.visible) materialDaMancha.opacity = 0.16 + 0.2 * quanto + 0.1 * Math.sin(relogio * 22);
+  }
+
+  // Está em cima dela, ou no fogo dela? (x, y, z): os pés, com x e z a partir do meio da ilha
+  function estaNaArea(armadilha, x, y, z) {
+    if (y >= tempos.alturaSegura) return false;
+    const { desenho, giro, fase, tempo } = armadilha;
+    // Do ponto de vista dela: +z é a frente
+    const deX = x - armadilha.x;
+    const deZ = z - armadilha.z;
+    const alcance = fase === 'ativa' && desenho.medirAlcance ? desenho.medirAlcance(tempo, armadilha.alcance) : armadilha.alcance;
+    return desenho.acertou(deX * Math.cos(giro) - deZ * Math.sin(giro), deX * Math.sin(giro) + deZ * Math.cos(giro), alcance);
+  }
+  // O que está tonto (esperando ser pego), na mão, voando ou no meio do combo no ar não conta
+  const podeFerirBicho = (mob) => mob.podeSerAcertado && mob.modelo.visible && !mob.estaNocauteado && !mob.capturado && !mob.saltoGuiado && !mob.vooAteOAlvo && !mob.noComboNoAr;
+  const bichoEstaNaArea = (armadilha, mob, meioX, meioZ) => podeFerirBicho(mob) && estaNaArea(armadilha, mob.x - meioX, mob.modelo.position.y, mob.z - meioZ);
+  function foiPisada(armadilha, x, y, z, bichos, meioX, meioZ) {
+    if (y < ALTURA_DO_PASSO && estaNaArea(armadilha, x, y, z)) return true;
+    for (const mob of bichos) if (mob.modelo.position.y < ALTURA_DO_PASSO && bichoEstaNaArea(armadilha, mob, meioX, meioZ)) return true;
+    return false;
   }
 
   return {
@@ -261,31 +273,36 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
       if (tipo !== 'anemona') return;
       for (const { estaEmUso, x, z, fase } of armadilhas) if (estaEmUso) pedir(x, z, fase !== 'parada');
     },
-    // x, y, z: o macaquinho, a partir do meio da ilha, que está em (meioX, meioZ)
-    atualizar(segundos, x, y, z, estaLigada, eventos, meioX, meioZ) {
+    // jogador: onde está o macaquinho; bichos: os mobs do mapa; (meioX, meioZ): o meio da ilha
+    atualizar(segundos, jogador, bichos, estaLigada, eventos, meioX, meioZ) {
       relogio = (relogio + segundos) % 1000;
+      const x = jogador.x - meioX;
+      const z = jogador.z - meioZ;
+      const { y } = jogador;
       for (const armadilha of armadilhas) {
         if (!armadilha.estaEmUso) continue;
-        const { desenho, giro } = armadilha;
-        // Do ponto de vista dela: +z é a frente
-        const deX = x - armadilha.x;
-        const deZ = z - armadilha.z;
-        const deLado = deX * Math.cos(giro) - deZ * Math.sin(giro);
-        const aFrente = deX * Math.sin(giro) + deZ * Math.cos(giro);
-        const estaNaArea = y < tempos.alturaSegura && desenho.acertou(deLado, aFrente, armadilha.alcance);
         armadilha.tempo += segundos;
         if (armadilha.fase === 'parada') {
           // Só começa um ataque com a onda valendo
-          if (estaLigada && (tempos.parada ? armadilha.tempo >= tempos.parada : estaNaArea && y < ALTURA_DO_PASSO)) mudarFase(armadilha, 'aviso');
+          if (estaLigada && (tempos.parada ? armadilha.tempo >= tempos.parada : foiPisada(armadilha, x, y, z, bichos, meioX, meioZ))) mudarFase(armadilha, 'aviso');
           else if (!estaLigada && tempos.parada) armadilha.tempo = Math.min(armadilha.tempo, tempos.parada * 0.5);
         } else if (armadilha.fase === 'aviso' && armadilha.tempo >= tempos.aviso) {
           mudarFase(armadilha, estaLigada ? 'ativa' : 'parada');
           if (estaLigada) eventos.atacar(tipo);
         } else if (armadilha.fase === 'ativa' && armadilha.tempo >= tempos.ativa) mudarFase(armadilha, 'parada');
         armadilha.espera -= segundos;
-        if (armadilha.fase === 'ativa' && estaLigada && estaNaArea && armadilha.espera <= 0) {
-          armadilha.espera = tipo === 'geloFino' ? ENTRE_QUEDAS_NO_BURACO : Infinity; // uma vez por ataque
-          eventos.ferir(meioX + armadilha.x, meioZ + armadilha.z);
+        if (armadilha.fase === 'ativa' && estaLigada) {
+          const doMundoX = meioX + armadilha.x;
+          const doMundoZ = meioZ + armadilha.z;
+          if (armadilha.espera <= 0 && estaNaArea(armadilha, x, y, z)) {
+            armadilha.espera = tipo === 'geloFino' ? ENTRE_QUEDAS_NO_BURACO : Infinity; // uma vez por ataque
+            eventos.ferir(doMundoX, doMundoZ);
+          }
+          for (const mob of bichos) {
+            if (armadilha.bichosFeridos.has(mob) || !bichoEstaNaArea(armadilha, mob, meioX, meioZ)) continue;
+            armadilha.bichosFeridos.add(mob);
+            eventos.ferirBicho(mob, doMundoX, doMundoZ);
+          }
         }
         desenhar(armadilha);
       }
