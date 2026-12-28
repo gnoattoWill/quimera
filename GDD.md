@@ -512,6 +512,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Tapa:** cada toque com a mão vazia usa a outra mão. Tocando rápido, um braço ainda volta enquanto o outro bate. Dano, alcance e tempo não mudam.
+- **Tamarutaca:** com o macaquinho a até 3 m, o ataque dela é sempre o um-dois (pode repetir). Mais longe: investida, rajada ou chuva de socos, sem repetir o anterior.
+- **Coqueiro** (`js/coqueiro.js`): pintado e contornado como os bichos; tronco com anéis, folhas cortadas em dedos, cocos com carinha. Tamanho para bater, lugar e 3 golpes para quebrar não mudam.
+
 ### 9.2.2 Bichos grotescos, olhos em X e o polvo como saco (versão 1.2.2, pedidos do dono; vale mais que as seções abaixo onde discordar)
 
 - **Peixe, Cavalo-marinho e Polvo** ficaram grotescos como os chefes, mas **sem dentes**: olhos de fenda de tamanhos diferentes, sobrancelhas

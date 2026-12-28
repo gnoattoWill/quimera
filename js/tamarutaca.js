@@ -35,7 +35,7 @@ const VELOCIDADE_DE_VIRAR = 3.5; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 2.1; // metros do jogador (de centro a centro)
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.25; // segundos rondando antes do próximo ataque (era 0,45)
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.6; // (era 0,9)
-const DISTANCIA_DE_PERTO = 3; // metros: até aqui vale o um-dois; mais longe, a investida
+const DISTANCIA_DE_PERTO = 3; // metros: até aqui é sempre o um-dois; mais longe, a investida e os tiros
 // Um-dois
 const AVISO_DO_UM_DOIS = 0.55; // segundos
 const TEMPO_DE_CADA_SOCO = 0.3;
@@ -214,12 +214,14 @@ const ESTADO_RONDANDO = {
   },
 };
 
-// Escolhe o próximo ataque pela distância, sem repetir o anterior
+// Escolhe o próximo ataque pela distância. De perto, sempre o um-dois (versão 1.2.3, pedido do dono); de longe, a investida
+// ou os tiros, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  const opcoes = [ESTADO_RAJADA, ESTADO_CHUVA];
-  if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS);
-  else opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
-  const semRepetir = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
+  if (distancia <= DISTANCIA_DE_PERTO) {
+    chefe.ultimoAtaque = ESTADO_AVISO_DO_UM_DOIS;
+    return chefe.ultimoAtaque;
+  }
+  const semRepetir = [ESTADO_RAJADA, ESTADO_CHUVA, ESTADO_AVISO_DA_INVESTIDA].filter((estado) => estado !== chefe.ultimoAtaque);
   chefe.ultimoAtaque = semRepetir[Math.floor(Math.random() * semRepetir.length)];
   return chefe.ultimoAtaque;
 }

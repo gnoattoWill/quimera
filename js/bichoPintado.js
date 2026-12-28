@@ -240,6 +240,24 @@ export function registrarBichoPintado(nome, montar) { receitas.set(nome, montar)
 // Pinta todos antes de o jogo começar: chame na tela de carregamento, com as mesmas opções do mapa
 export function prepararBichosPintados(opcoes = {}) { for (const nome of receitas.keys()) criarModeloPintado(nome, opcoes); }
 
+// Um objeto do cenário que não se mexe, com o mesmo traço dos bichos (coqueiro.js, versão 1.2.3): malhas comuns, sem esqueleto.
+// montar(objeto): cria as juntas e as peças. Devolve o grupo
+export function criarObjetoPintado(nome, montar, opcoes = {}) {
+  if (!prontos.has(nome)) {
+    const objeto = new BichoPintado();
+    montar(objeto);
+    obterPronto(nome, objeto, 1);
+  }
+  const pronto = prontos.get(nome), { pele, folha } = obterMateriais(pronto, Boolean(opcoes.usarCurvatura)), grupo = new THREE.Group();
+  for (const [geometria, material] of [[pronto.formas.pele, pele], [pronto.formas.folha, folha]]) if (geometria) grupo.add(new THREE.Mesh(geometria, opcoes.materialUnico ?? material));
+  if (TEM_CONTORNO && !opcoes.materialUnico) {
+    const contorno = new THREE.Mesh(pronto.formas.casco, obterMaterialDoContorno(opcoes));
+    contorno.userData.ehContorno = true;
+    grupo.add(contorno);
+  }
+  return grupo;
+}
+
 // opcoes: { usarCurvatura, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
 export function criarModeloPintado(nome, opcoes = {}) {
   const bicho = new BichoPintado();
