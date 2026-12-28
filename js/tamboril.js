@@ -1,9 +1,7 @@
 // Tamboril, chefe do Abismo (versão 1.0.47, etapa R12; ROGUELITE.md 4.7).
-// Peixe do fundo do mar que é quase só boca: queixo enorme para a frente, dentes de agulha, olhos
-// leitosos e uma luz pendurada na testa. Grotesco (seção 4): gengiva solta, pelancas no papo, um peixe
-// meio engolido e, como nos tamboris de verdade, peixinhos parasitas grudados na barriga.
-// Olhos e dentes têm brilho próprio: são só eles que se veem no escuro (escuridao.js).
-// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
+// Uma bola roxa que é quase só boca, com uma BANANA acesa pendurada na testa. Na 2ª fase a banana abre um olho e ele se
+// levanta em tentáculos (versão 1.2.7, pedido do dono: os chefes abissais). No escuro só se vê o que a banana ilumina
+// (escuridao.js). Modelo: chefesIlustrados/tamborilAbissal.js. Olha para +z.
 //
 // A luta (os tiros são os de projeteis.js e somem quando ele leva um bicho):
 // - ISCA: apaga a luz, foge para o escuro e acende de novo, baixinha, da cor dos cogumelos. Chegou
@@ -15,7 +13,7 @@
 // - CARROSSEL DE LUZES (fase 3): rodas que giram para um lado e para o outro (golpesDaFaseFinal.js).
 
 import * as THREE from 'three';
-import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
+import { criarTamborilAbissal, criarBananaFalsa, estaPiscandoAcesa, posarTamboril } from './chefesIlustrados/tamborilAbissal.js';
 import { pedirLuz, pedirApagao, pedirEscuridao, FORCA_DO_APAGAO } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -69,66 +67,28 @@ const TEMPO_PISCANDO = 0.8; // o aviso
 const RAIO_DO_APAGAO = 5.4; // metros do jogador
 const VELOCIDADE_DAS_LUZES = 0.8;
 const VELOCIDADE_NO_ESCURO = 8;
+const ALTURA_DAS_BANANAS = 2.9; // metros: a da testa dele, na 2ª fase
 const TIROS_DE_CADA_LUZ_FALSA = 4;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
-// Levou um bicho
 // ========================================
 
 // ---------- Pose ----------
 // passo/corrida: arrastando-se; recuo: puxa o corpo para trás; achatado: rente ao chão; empinado: ergue
 // a frente; boca: aberta; apagada: a luz da testa; pisca: a luz pisca; isca: a haste desce à frente;
-// olhosFechados; mais as da base (chefes.js).
+// olhosFechados; transformacao: a cara da 2ª fase (chefes.js); mais as da base. Quem a põe no corpo é tamborilAbissal.js.
 export const POSE_ZERADA_DO_TAMBORIL = {
-  passo: 0, corrida: 0, recuo: 0, achatado: 0, empinado: 0, boca: 0, apagada: 0, pisca: 0, isca: 0, olhosFechados: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0,
+  passo: 0, corrida: 0, recuo: 0, achatado: 0, empinado: 0, boca: 0, apagada: 0, pisca: 0, isca: 0, olhosFechados: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0, transformacao: 0,
 };
-const PISCADAS_POR_SEGUNDO = 7;
-
-export function posarTamboril(partes, pose, tempo = 0) {
-  const { corpo, mandibula, rabo, haste, acesa, apagada, nadadeiras, palpebras } = partes;
-  const respiro = Math.sin(tempo * 2.1);
-  const tremida = Math.sin(tempo * 58) * 0.03 * Math.max(pose.tremor, pose.furia);
-  const risada = Math.sin(tempo * 26) * 0.05 * pose.riso;
-  const remada = Math.sin(pose.passo) * pose.corrida;
-
-  corpo.position.y = respiro * 0.015 - pose.achatado * 0.12 + pose.empinado * 0.16 + Math.abs(remada) * 0.07 + risada;
-  corpo.position.z = -pose.recuo * 0.4;
-  corpo.rotation.set(
-    -pose.empinado * 0.34 - pose.furia * 0.28 - pose.provocacao * 0.1 - pose.recuo * 0.1 + pose.achatado * 0.07 + tremida,
-    remada * 0.1 + Math.sin(tempo * 11) * 0.3 * pose.tonta,
-    remada * 0.08 + tremida + Math.sin(tempo * 7) * 0.1 * pose.tonta,
-  );
-  rabo.rotation.set(pose.empinado * 0.25 + pose.furia * 0.2, -remada * 0.5 + Math.sin(tempo * 1.9) * 0.14 + Math.sin(tempo * 13) * 0.4 * pose.tonta, 0);
-  // A boca nunca fecha de todo: os dentes não deixam
-  const abertura = Math.max(pose.boca, pose.furia, pose.riso * (0.4 + 0.25 * Math.sin(tempo * 26)), pose.tonta * 0.6);
-  mandibula.rotation.x = 0.14 + 0.03 * respiro + abertura * 0.55;
-
-  // A haste balança atrasada, um pedaço depois do outro; na isca, desce até perto do chão
-  haste.forEach((pedaco, i) => {
-    const balanco = Math.sin(tempo * 2.3 - i * 0.9) * 0.07 + Math.sin(tempo * 15 - i) * 0.12 * pose.tonta;
-    const paraFrente = [0.3, 0.55, 0.6][i] + pose.isca * [0.75, 0.25, 0.3][i] - pose.achatado * 0.25 - pose.recuo * 0.25 + pose.furia * -0.2;
-    pedaco.rotation.set(paraFrente + balanco * 0.6 - Math.abs(remada) * 0.05, 0, balanco);
-  });
-  const estaAcesa = pose.apagada < 0.5 && !(pose.pisca > 0.5 && Math.sin(tempo * PISCADAS_POR_SEGUNDO * Math.PI * 2) < 0);
-  acesa.visible = estaAcesa;
-  apagada.visible = !estaAcesa;
-  for (const palpebra of palpebras) palpebra.visible = pose.olhosFechados > 0.5;
-
-  nadadeiras.forEach((nadadeira, i) => {
-    const lado = i === 0 ? -1 : 1;
-    const passada = Math.sin(pose.passo + (i ? Math.PI : 0)) * pose.corrida;
-    nadadeira.rotation.set(-passada * 0.5 + pose.empinado * 0.3 + pose.furia * 0.3, lado * (pose.achatado * 0.7 - pose.recuo * 0.3) * 0.8, lado * (Math.max(0, passada) * 0.35 + pose.furia * 0.3 + pose.empinado * 0.25 + pose.provocacao * 0.2 * (1 + respiro)));
-  });
-}
 
 // ---------- As luzes falsas do Apagão ----------
 
-function criarExtrasDoTamboril(cena, opcoes, partes) {
+function criarExtrasDoTamboril(cena, opcoes) {
   const falsas = [];
   for (let i = 0; i < LUZES_DO_APAGAO - 1; i++) {
-    const { grupo: lampada, acesa, apagada } = criarLuzFalsa(partes); // igualzinha à da testa dele
+    const { grupo: lampada, acesa, abrirOlho } = criarBananaFalsa(opcoes); // igualzinha à da testa dele
     lampada.visible = false;
     cena.add(lampada);
-    falsas.push({ lampada, acesa, apagada, x: 0, z: 0 });
+    falsas.push({ lampada, acesa, abrirOlho, x: 0, z: 0 });
   }
   return { falsas, estaoAcesas: false, estaoPiscando: false, lugarDaLuz: new THREE.Vector3() };
 }
@@ -151,12 +111,12 @@ function atualizarExtrasDoTamboril(chefe, segundos) {
   }
   if (chefe.estado.nome === 'furia') pedirLuz(chefe.x, chefe.z, 3); // furioso: ele aparece
   if (!extras.estaoAcesas) return;
-  const estaoAcesas = !extras.estaoPiscando || Math.sin(chefe.tempoVivo * PISCADAS_POR_SEGUNDO * Math.PI * 2) >= 0;
+  const estaoAcesas = !extras.estaoPiscando || estaPiscandoAcesa(chefe.tempoVivo);
   extras.falsas.forEach((falsa, i) => {
-    falsa.lampada.position.set(falsa.x + Math.sin(chefe.tempoVivo * 2.3 + i) * 0.08, 1.9 + Math.sin(chefe.tempoVivo * 2.1 + i * 2) * 0.1, falsa.z);
-    falsa.lampada.rotation.set(1.2, 0, Math.sin(chefe.tempoVivo * 2.3 + i) * 0.15);
+    falsa.lampada.position.set(falsa.x + Math.sin(chefe.tempoVivo * 2.3 + i) * 0.08, ALTURA_DAS_BANANAS + Math.sin(chefe.tempoVivo * 2.1 + i * 2) * 0.1, falsa.z);
+    falsa.lampada.rotation.set(0, 0, Math.sin(chefe.tempoVivo * 2.3 + i) * 0.15);
     falsa.acesa.visible = estaoAcesas;
-    falsa.apagada.visible = !estaoAcesas;
+    falsa.abrirOlho(chefe.pose.transformacao);
     if (estaoAcesas) pedirLuz(falsa.x, falsa.z, RAIO_DA_LUZ_FALSA, 0.7);
   });
 }
@@ -472,9 +432,8 @@ const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
 export const FICHA_DO_TAMBORIL = {
   nome: 'TAMBORIL',
   ehMasculino: true,
-  criarModelo: criarTamborilNoJogo,
+  criarModelo: criarTamborilAbissal,
   posar: posarTamboril,
-  vestir: vestirTamboril,
   criarExtras: criarExtrasDoTamboril,
   atualizarExtras: atualizarExtrasDoTamboril,
   esconderExtras: esconderExtrasDoTamboril,
@@ -492,7 +451,7 @@ export const FICHA_DO_TAMBORIL = {
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
-    semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },
+    junta: (partes) => partes.corpo, olhos: (partes) => partes.olhosVivos, raioDoOlho: 0.2, giro: 0.7, boca: [0, -0.1, 1.3], galo: { lugar: [0.42, 0.88, 0.1], raio: 0.17 },
   },
   poseZerada: POSE_ZERADA_DO_TAMBORIL,
 };
@@ -504,7 +463,6 @@ export function posarTamborilNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  vestirTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 export const POSES_DO_TAMBORIL_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },
@@ -516,6 +474,7 @@ export const POSES_DO_TAMBORIL_NO_VISUALIZADOR = [
   { nome: 'Aviso: mordida', valores: { boca: 1, recuo: 1, pisca: 1, tremor: 1 } },
   { nome: 'Aviso: apagão', valores: { empinado: 1, boca: 1, pisca: 1, tremor: 1 } },
   { nome: 'Rindo (acertou)', valores: { riso: 1 } },
-  { nome: 'Fúria (fase 2)', valores: { furia: 1 } },
+  { nome: 'Fúria (fase 2)', valores: { furia: 1, transformacao: 1 } },
+  { nome: 'Da 2ª fase em diante', valores: { transformacao: 1 } },
   { nome: 'Sem vida (luz apagada)', valores: { tonta: 1, apagada: 1 } },
 ];

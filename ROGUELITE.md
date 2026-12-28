@@ -45,6 +45,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 ## 4. Chefes: regras gerais
 - São **criaturas do mar malignas**. Não viram personagens. Desde a versão 1.2.6 (pedido do dono) chefes e bichos **podem ser sobrenaturais** (rosto no fogo de um poço, escafandro vazio que anda); antes não podiam.
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
+- **Visual abissal** (versão 1.2.7, pedido do dono; GDD 9.2.7; vale mais que a linha de cima): Tamarutaca, Moreia, Foca-leopardo e Tamboril têm modelos novos, com contorno preto, e o corpo se transforma na passagem para a 2ª fase.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bichos no mapa** (versão 1.2.6, pedido do dono; GDD 9.2.6): **três por ilha**, só dela: um que solta um jato de água, um que sopra bolhas de um lado ao outro e um que voa e gira soltando gotas de tinta que cegam por 3 segundos. O Kraken cospe os três do navio.

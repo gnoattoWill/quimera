@@ -1,6 +1,6 @@
 // Moreia, chefe da ilha Vulcânica (versão 1.0.33, etapa R3; ROGUELITE.md 4.3).
 // Enguia comprida que vive nos 5 BURACOS da rocha (ilhas.js). Aqui fica a LUTA; o modelo e as poses
-// (visual Ilustrado, versão 1.0.67) ficam em chefesIlustrados/moreiaNoJogo.js. Olha para +z.
+// (versão 1.2.7) ficam em chefesIlustrados/moreiaAbissal.js. Na 2ª fase saem duas moreias menores ao lado dela. Olha para +z.
 //
 // Onde ela está: chefe.x e chefe.z acompanham a CABEÇA (é nela que o tapa bate). No bote a cabeça
 // vai longe e o corpo fica esticado até o buraco, "alcance" metros atrás dela.
@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { criarMoreiaIlustrada, criarRaboIlustrado, curvarRabo, posarMoreia, vestirMoreia, POSE_ZERADA_DA_MOREIA } from './chefesIlustrados/moreiaNoJogo.js';
+import { criarMoreiaAbissal, criarRaboDaMoreia, curvarRabo, posarMoreia, vestirMoreia, POSE_ZERADA_DA_MOREIA } from './chefesIlustrados/moreiaAbissal.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
@@ -73,7 +73,8 @@ const COR_DO_CLARAO = 0xff8a20;
 // ---------- Rabo, avisos dos buracos e a marca da rabada ----------
 
 function criarExtrasDaMoreia(cena, opcoes, partes) {
-  const rabo = criarRaboIlustrado(partes); // com a mesma pele do corpo
+  const rabo = criarRaboDaMoreia(opcoes); // com a mesma pele do corpo
+  partes.rabo = rabo;
   rabo.grupo.visible = false;
   cena.add(rabo.grupo);
   // Marca no chão: até onde o rabo alcança
@@ -544,7 +545,7 @@ const ESTADO_VULCOES = criarVulcoesDoCovil({
 export const FICHA_DA_MOREIA = {
   nome: 'MOREIA',
   viveEmBuracos: true,
-  criarModelo: criarMoreiaIlustrada,
+  criarModelo: criarMoreiaAbissal,
   posar: posarMoreia,
   vestir: vestirMoreia,
   criarExtras: criarExtrasDaMoreia,
@@ -558,7 +559,7 @@ export const FICHA_DA_MOREIA = {
   estadoDaApresentacao: ESTADO_APRESENTANDO_A_MOREIA,
   estadoDaFuria: ESTADO_FURIA_DA_MOREIA,
   cara: {
-    semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.03, 0.33, -0.2], raio: 0.12 },
+    junta: (partes) => partes.cabeca, presa: (partes) => partes.ossoDaCabeca, olhos: (partes) => partes.olhosVivos.slice(0, 2), raioDoOlho: 0.16, giro: 0.7, boca: [0, 0, 1.3], galo: { lugar: [0.2, 0.56, -0.1], raio: 0.14 },
   },
   golpes: [criarGolpe('Bote', 'bote'), criarGolpe('Rabada', 'rabada'), criarGolpe('Caçada', 'cacada'), criarGolpe('Flor de brasas', 'flor'), criarGolpe('Vulcões do covil', 'vulcoes')],
   largarGolpe: cancelarAtaque,
