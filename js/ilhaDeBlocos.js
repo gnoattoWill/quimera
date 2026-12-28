@@ -52,9 +52,10 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   }
 
   // Todas as peças que podem sair. Cada sólido é o mesmo a vida toda; o sorteio muda os números dele
+  const temChaoEm = (x, z) => modelo.grade.temEm(x, z); // tema e temChaoEm: para a cratera de quando ele quebra (crateras.js)
   const criarSolido = (peca, dados) => {
     grupo.add(peca);
-    return { x: 0, z: 0, raio: 1, altura: 1, raioDoTopo: 0, ehCoqueiro: false, estaFora: true, modelo: peca, ...dados };
+    return { x: 0, z: 0, raio: 1, altura: 1, raioDoTopo: 0, ehCoqueiro: false, estaFora: true, modelo: peca, tema: tipo, temChaoEm, ...dados };
   };
   const criarPedra = () => criarSolido(criarPedraDoTema(paleta, opcoes, tipo), { golpesParaQuebrar: temLama ? GOLPES_NA_PEDRA_DA_LAMA : undefined, coresDosPedacos: [paleta.rocha] });
   const criarAlto = () => {

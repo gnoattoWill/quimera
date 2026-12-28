@@ -188,11 +188,12 @@ export function criarModeloDoNavio(paleta, opcoes) {
 
   // ---------- Mastro, barris e caixotes (quebram): só no miolo ----------
   const solidosLocais = [];
+  const modeloTemChao = (x, z) => modelo.grade.temEm(x, z); // para a cratera de quando um quebra (crateras.js)
   const criarSolido = (dados, montar) => {
     const modelo = new THREE.Group();
     montar(modelo);
     grupo.add(modelo);
-    const solido = { x: 0, z: 0, ehCoqueiro: false, estaFora: false, modelo, coresDosPedacos: [paleta.madeira], ...dados };
+    const solido = { x: 0, z: 0, ehCoqueiro: false, estaFora: false, modelo, tema: 'navio', temChaoEm: (x, z) => modeloTemChao(x, z), coresDosPedacos: [paleta.madeira], ...dados };
     solidosLocais.push(solido);
     return solido;
   };

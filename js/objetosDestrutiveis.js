@@ -5,11 +5,13 @@
 // - Cada pedra e cada coqueiro das ilhas (ilhas.js) vira um "objeto": um alvo dos golpes como os
 //   mobs ({ x, z, raio, modelo, podeSerAcertado, receberGolpe }), com ehObjeto = true.
 // - Cada golpe faz o objeto tremer; no 3º ele some e solta pedaços que voam e caem.
+// - No lugar dele fica uma cratera (versão 1.2.4, crateras.js).
 // - Quem tira o sólido do chão (terreno.js) é o arquipélago (mapaDaArena.js), pelo aoQuebrarNoMapa.
 // Plantas do Abismo (versão 1.0.47, etapa R12): não quebram; cada golpe as acende por alguns segundos.
 // Os pedaços são poucos e reaproveitados (nada de objetos novos durante o jogo).
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
+import { criarCrateras } from './crateras.js';
 
 // ===== Valores para ajustar testando =====
 const GOLPES_PARA_QUEBRAR = 3;
@@ -38,6 +40,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     cena.add(malha);
     pedacos.push({ malha, tempo: 0, velocidadeX: 0, velocidadeY: 0, velocidadeZ: 0, giro: 0, tamanho: 1, chao: 0 });
   }
+  const crateras = criarCrateras(opcoes);
   let proximoPedaco = 0;
   const objetos = [];
 
@@ -92,12 +95,14 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
       objeto.golpesLevados = 0;
       objeto.tremor = 0;
       objeto.tempoAcesa = 0;
+      crateras.tapar(objeto);
       objeto.modelo.visible = !estaFora;
       objeto.modelo.rotation.set(0, objeto.anguloOriginal, 0);
     },
 
     // A cada quadro: o tremor de quem levou golpe e os pedaços voando
     atualizar(segundos) {
+      crateras.atualizar(segundos);
       for (const objeto of objetos) {
         if (objeto.tempoAcesa > 0) objeto.tempoAcesa = Math.max(0, objeto.tempoAcesa - segundos);
         if (objeto.tremor <= 0) continue;
@@ -158,6 +163,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     objeto.podeSerAcertado = false;
     objeto.modelo.visible = false;
     soltarPedacos(objeto, frenteX, frenteZ);
+    crateras.abrir(objeto);
     controle.aoQuebrarNoMapa?.(objeto);
     controle.aoQuebrar?.(objeto);
   }
