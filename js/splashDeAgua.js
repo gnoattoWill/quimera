@@ -235,22 +235,23 @@ export function criarEspirrosDeAgua() {
     return { grupo, uniforms, coroa: grupo.children[1] };
   });
   let proximo = 0;
+  let luzDaIlha = LUZ_BRANCA;
   const esconderTudo = () => splashes.forEach(({ grupo }) => { grupo.visible = false; });
   return {
     colocarNaCena(cena, corDaEspuma = LUZ_BRANCA) {
       esconderTudo();
-      for (const { grupo, uniforms } of splashes) {
-        cena.add(grupo);
-        uniforms.luzDaIlha.value = corDaEspuma; // a mesma cor, não uma cópia: acompanha a troca de bioma
-      }
+      luzDaIlha = corDaEspuma; // a mesma cor, não uma cópia: acompanha a troca de bioma
+      for (const { grupo } of splashes) cena.add(grupo);
     },
-    emitir(x, y, z, tamanho = 1) {
+    // ehGolpe: a água do jogador, sempre clara (no Abismo, a do mar é escura)
+    emitir(x, y, z, tamanho = 1, ehGolpe = false) {
       const { grupo, uniforms, coroa } = splashes[proximo];
       proximo = (proximo + 1) % QUANTIDADE;
       grupo.position.set(x, y, z);
       grupo.visible = coroa.visible = true;
       uniforms.idade.value = 0;
       uniforms.tamanho.value = tamanho;
+      uniforms.luzDaIlha.value = ehGolpe ? LUZ_BRANCA : luzDaIlha;
       uniforms.sorte.value = Math.random();
     },
     atualizar(segundos) {

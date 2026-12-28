@@ -1,7 +1,7 @@
 // O GOLPE ESPALHADO (versão 1.1.37, pedido do dono: "um giro rápido que espalha o golpe que o mob capturado atacava" e "o golpe
 // de mergulho também tem que refletir o golpe do mob"). O golpe do bicho da mão, para todos os lados:
 //                     giro (o 5º golpe do combo)            mergulho
-// - peixe             o jato dá voltas com ele              jatos curtos em volta
+// - peixe             o jato dá voltas com ele              um splash em volta (versão 1.1.44)
 // - cavalo-marinho    uma roda de bolhas                    bolhas que saltam do chão
 // - polvo             espiral de gotas de tinta             uma poça de tinta que espirra em volta
 // combate.js diz a hora e acerta quem está perto; aqui, quem está mais longe. Cada inimigo leva o dano uma vez só por golpe
@@ -15,7 +15,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 // ===== Valores para ajustar testando =====
 const JATO_DO_GIRO = 4.2; // metros, da boca
 const DO_QUEIXO_AO_FOCINHO = 0.3; // metros: a água sai da ponta da boca do peixe
-const JATOS_DO_MERGULHO = { quantidade: 8, comprimento: 3.4, doMeio: 0.7, duracao: 0.38 };
+const SPLASH_DO_MERGULHO = { tamanho: 2, alcance: 4.1, abrindo: 0.25 }; // 1 = o de um mob; metros; segundos até o alcance todo
 const MEIA_LARGURA_DO_JATO = 0.45; // metros, somados ao raio do inimigo
 const TEMPO_CRESCENDO = 0.07; // segundos
 const TEMPO_ACABANDO = 0.1;
@@ -46,13 +46,12 @@ function criarGeometriaDaPoca() {
   return new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2);
 }
 
-// acoes: { lerCombate() e lerMapa() (mudam a cada partida), listarAlvos(), tocarJato(), tocarBolha() }
+// acoes: { lerCombate() e lerMapa() (mudam a cada partida), listarAlvos(), tocarJato(), tocarBolha(), espirrar(x, y, z, tamanho) }
 export function criarGolpeEspalhado(jogador, acoes) {
   let golpeDeAgora = null; // o que já começou a espalhar
   let gotasQueSairam = 0;
   let anguloAnterior = 0;
   const mergulhoDoPeixe = { tempo: -1, golpe: null, x: 0, y: 0, z: 0 };
-  const donosDosJatos = Array.from({ length: JATOS_DO_MERGULHO.quantidade }, () => ({})); // jatoDeAgua.js guarda um jato para cada dono
   const poca = new THREE.Mesh(criarGeometriaDaPoca(), criarMaterialDeMancha(0x35189a, 0.8));
   poca.frustumCulled = false;
   poca.renderOrder = 1;
@@ -93,8 +92,12 @@ export function criarGolpeEspalhado(jogador, acoes) {
     const { ehGiro } = golpe.passo;
     const tiros = TIROS[mob.idDoTipo];
     if (!tiros) {
-      acoes.tocarJato();
-      if (!ehGiro) Object.assign(mergulhoDoPeixe, { tempo: 0, golpe }, { x: jogador.modelo.position.x, y: jogador.modelo.position.y, z: jogador.modelo.position.z });
+      if (ehGiro) acoes.tocarJato();
+      else {
+        const { x, y, z } = jogador.modelo.position;
+        Object.assign(mergulhoDoPeixe, { tempo: 0, golpe, x, y, z });
+        acoes.espirrar(x, y, z, SPLASH_DO_MERGULHO.tamanho); // o som é o da batida no chão (telaDeMissao.js)
+      }
       return;
     }
     acoes.tocarBolha();
@@ -128,26 +131,23 @@ export function criarGolpeEspalhado(jogador, acoes) {
     mob.bafo = 1;
   }
 
+  // A água se abre do lugar onde ele caiu e molha quem ela alcança; atrás de uma pedra, ninguém se molha
   function atualizarMergulhoDoPeixe(segundos) {
-    const mergulho = mergulhoDoPeixe;
-    if (mergulho.tempo < 0) return;
-    const { jatos } = acoes.lerMapa();
-    const { quantidade, comprimento, doMeio, duracao } = JATOS_DO_MERGULHO;
-    if (!jatos || mergulho.tempo >= duracao) {
-      mergulho.tempo = -1;
-      return;
+    const { golpe, x, y, z } = mergulhoDoPeixe;
+    if (mergulhoDoPeixe.tempo < 0) return;
+    mergulhoDoPeixe.tempo += segundos;
+    const quanto = Math.min(1, mergulhoDoPeixe.tempo / SPLASH_DO_MERGULHO.abrindo);
+    for (const alvo of acoes.listarAlvos()) {
+      if (!podeAcertar(alvo) || !estaNaAlturaDoGolpe(alvo, y)) continue;
+      const distancia = Math.hypot(alvo.x - x, alvo.z - z);
+      const ateOCorpo = distancia - (alvo.raio || 0);
+      if (ateOCorpo > SPLASH_DO_MERGULHO.alcance * quanto) continue;
+      const direcaoX = distancia ? (alvo.x - x) / distancia : Math.sin(golpe.angulo);
+      const direcaoZ = distancia ? (alvo.z - z) / distancia : Math.cos(golpe.angulo);
+      if (ateOCorpo > 0 && medirAteOSolido(x, z, direcaoX, direcaoZ, ateOCorpo, y) < ateOCorpo) continue;
+      acertarUmaVez(acoes.lerCombate(), golpe, alvo, direcaoX, direcaoZ);
     }
-    const antes = mergulho.tempo;
-    mergulho.tempo += segundos;
-    for (let i = 0; i < quantidade; i++) {
-      const angulo = mergulho.golpe.angulo + (i / quantidade) * UMA_VOLTA;
-      const x = mergulho.x + Math.sin(angulo) * doMeio;
-      const z = mergulho.z + Math.cos(angulo) * doMeio;
-      const ateOnde = medirAteOSolido(x, z, Math.sin(angulo), Math.cos(angulo), comprimento, mergulho.y) * Math.min(1, 0.25 + antes / TEMPO_CRESCENDO);
-      jatos.mostrar(donosDosJatos[i], x, mergulho.y - 0.2, z, angulo, ateOnde, Math.max(0.01, Math.min(1, (duracao - antes) / TEMPO_ACABANDO)), antes);
-      molhar(mergulho.golpe, x, z, angulo, ateOnde, mergulho.y);
-      if (antes < TEMPO_CRESCENDO && mergulho.tempo >= TEMPO_CRESCENDO) jatos.espirrar(x + Math.sin(angulo) * ateOnde, mergulho.y + 0.1, z + Math.cos(angulo) * ateOnde);
-    }
+    if (quanto >= 1) mergulhoDoPeixe.tempo = -1;
   }
 
   function atualizarPoca(segundos) {
@@ -161,10 +161,10 @@ export function criarGolpeEspalhado(jogador, acoes) {
   }
 
   return {
-    // A cada quadro, depois do combate e antes dos bichos
-    atualizar(segundos) {
+    // A cada quadro, depois do combate e antes dos bichos. segundosDeVerdade: sem a câmera lenta, como o desenho do splash
+    atualizar(segundos, segundosDeVerdade) {
       const { golpe, mobPego } = acoes.lerCombate();
-      atualizarMergulhoDoPeixe(segundos);
+      atualizarMergulhoDoPeixe(segundosDeVerdade);
       atualizarPoca(segundos);
       if (!golpe?.acertados || !mobPego) return;
       const { mob } = mobPego;
