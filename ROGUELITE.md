@@ -82,6 +82,7 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Rajada de socos** | tiros | leva as duas luvas para trás e treme | soca varrendo de um lado para o outro; um soco, uma onda de choque |
 | **Chuva de socos** | tiros | agacha e olha para o céu | soca para cima e as ondas caem em volta do jogador, cada uma numa sombra que cresce |
 
+- **Escolha** (versão 1.2.3, pedido do dono): com o jogador a até 3 m, sempre o um-dois; mais longe, investida, rajada ou chuva, sem repetir o anterior.
 - **O tapa tira só 3** (versão 1.1.37, pedido do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
 - **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3; a chuva, 14, 20 e 26.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.

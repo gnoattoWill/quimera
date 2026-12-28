@@ -12,16 +12,15 @@
 // Forma, textura e materiais são criados uma vez por tipo e divididos entre todos os bichos iguais.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
-import { obterMaterialDoContorno } from './personagem.js';
+import { obterMaterialDoContorno, MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { porCaraGrotesca } from './caraGrotesca.js';
 
 // ===== Valores para ajustar testando (valem para todos) =====
-export const REALISMO = 0.2; // 0: desenho chapado; 1: pele realista, cheia de detalhes (era o nível 4, "Ilustrado")
 const TEM_CONTORNO = true; // o contorno preto do macaquinho
 const ESPESSURA_DO_CONTORNO = 0.016; // metros
 const SATURACAO = 1.25;
 const TAMANHO_DA_TEXTURA = 256; // pixels de cada lado; 512 fica mais nítido e pesa 4 vezes mais
-const LUZ_PROPRIA = 0.2; // a cor continua viva na sombra
+const LUZ_DAS_FOLHAS = 0.2; // nadadeiras e folhas: a cor continua viva na sombra. A pele recebe a luz como o cenário (versão 1.2.3)
 // =============================================================
 const LADO_DO_PAPEL = 512; // as células são medidas neste papel, qualquer que seja o tamanho da textura
 const MARGEM = 2 * LADO_DO_PAPEL / TAMANHO_DA_TEXTURA; // a tinta de uma célula não vaza na outra
@@ -32,12 +31,9 @@ export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const limitar = (valor, minimo = 0, maximo = 1) => Math.min(maximo, Math.max(minimo, valor));
 export const misturar = (a, b, fracao) => a + (b - a) * fracao;
 export const suave = (de, ate, valor) => { const p = limitar((valor - de) / (ate - de)); return p * p * (3 - 2 * p); };
-export const morro = (valor, meio, largura) => Math.exp(-(((valor - meio) / largura) ** 2)); // 1 no meio, some para os lados
 export const mudar = (cor, alvo, quanto) => { for (let i = 0; i < 3; i++) cor[i] += (alvo[i] - cor[i]) * quanto; };
-export const vezes = (cor, quanto) => { cor[0] *= quanto; cor[1] *= quanto; cor[2] *= quanto; };
-export const tom = (doDesenho, doRealista, realismo) => [0, 1, 2].map((i) => misturar(doDesenho[i], doRealista[i], realismo));
-// Mancha irregular: passa do limiar (0 a 1), pinta. No desenho, a beira é seca
-export const mancha = (valor, limiar, realismo) => { const macio = misturar(0.015, 0.16, realismo); return suave(limiar - macio, limiar + macio, valor); };
+// Mancha irregular: passa do limiar (0 a 1), pinta. macio: a largura da beira
+export const mancha = (valor, limiar, macio) => suave(limiar - macio, limiar + macio, valor);
 
 const sortear = (x, y, z = 0) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
 function ruido(x, y, z) {
@@ -50,19 +46,6 @@ function ruido(x, y, z) {
 // Nuvem de 0 a 1 no ponto p; escala maior: manchas menores
 export const nuvem = (p, escala, semente = 0) => ruido(p[0] * escala + semente, p[1] * escala + 7, p[2] * escala + 3) * 0.6
   + ruido(p[0] * escala * 2.1 + semente, p[1] * escala * 2.1, p[2] * escala * 2.1) * 0.27 + ruido(p[0] * escala * 4.4, p[1] * escala * 4.4 + semente, p[2] * escala * 4.4) * 0.13;
-// Bolinhas espalhadas: { d: distância até a mais perto, sorte: 0 a 1, de cada bolinha }. O mesmo objeto sempre
-const bolinhaMaisPerto = { d: 9, sorte: 0 };
-// num papel (x, y); volta: de quantas em quantas colunas ele se repete (para não ter emenda)
-export function bolinhas(x, y, volta = 0, bagunca = 0.7) {
-  const [i, j] = [Math.floor(x), Math.floor(y)];
-  bolinhaMaisPerto.d = 9;
-  for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) {
-    const coluna = volta ? ((a % volta) + volta) % volta : a;
-    const distancia = Math.hypot(a + 0.5 + (sortear(coluna, b, 5) - 0.5) * bagunca - x, b + 0.5 + (sortear(coluna, b, 9) - 0.5) * bagunca - y);
-    if (distancia < bolinhaMaisPerto.d) { bolinhaMaisPerto.d = distancia; bolinhaMaisPerto.sorte = sortear(coluna, b, 13); }
-  }
-  return bolinhaMaisPerto;
-}
 
 // ---------- Superfícies ----------
 // Curva macia que passa por todos os pontos da lista
@@ -211,11 +194,6 @@ function criarTextura(pixels) {
 }
 
 // ---------- O que é dividido entre os bichos iguais ----------
-let doisTons = null; // luz e sombra, sem brilho
-function obterDoisTons() {
-  if (!doisTons) { doisTons = new THREE.DataTexture(new Uint8Array([150, 255]), 2, 1, THREE.RedFormat); doisTons.needsUpdate = true; }
-  return doisTons;
-}
 const receitas = new Map(); // nome → a função que monta o bicho
 const prontos = new Map(); // nome → { formas, textura, materiais: { true, false } }, com e sem a curvatura do mundo
 function obterPronto(nome, bicho, escala) {
@@ -225,12 +203,12 @@ function obterPronto(nome, bicho, escala) {
 function obterMateriais(pronto, usarCurvatura) {
   const criarMaterial = (extras) => {
     const material = new THREE.MeshToonMaterial({
-      map: pronto.textura, gradientMap: obterDoisTons(), emissive: 0xffffff, emissiveMap: pronto.textura, emissiveIntensity: LUZ_PROPRIA, ...extras,
+      map: pronto.textura, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, ...extras,
     });
     material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; // no Abismo ele escurece como os outros (escuridao.js)
     return usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
   };
-  pronto.materiais[usarCurvatura] ??= { pele: criarMaterial({}), folha: criarMaterial({ alphaTest: 0.45, side: THREE.DoubleSide }) };
+  pronto.materiais[usarCurvatura] ??= { pele: criarMaterial({}), folha: criarMaterial({ alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: pronto.textura, emissiveIntensity: LUZ_DAS_FOLHAS }) };
   return pronto.materiais[usarCurvatura];
 }
 
@@ -239,6 +217,24 @@ export function registrarBichoPintado(nome, montar) { receitas.set(nome, montar)
 
 // Pinta todos antes de o jogo começar: chame na tela de carregamento, com as mesmas opções do mapa
 export function prepararBichosPintados(opcoes = {}) { for (const nome of receitas.keys()) criarModeloPintado(nome, opcoes); }
+
+// Um objeto do cenário que não se mexe, com o mesmo traço dos bichos (coqueiro.js, versão 1.2.3): malhas comuns, sem esqueleto.
+// montar(objeto): cria as juntas e as peças. Devolve o grupo
+export function criarObjetoPintado(nome, montar, opcoes = {}) {
+  if (!prontos.has(nome)) {
+    const objeto = new BichoPintado();
+    montar(objeto);
+    obterPronto(nome, objeto, 1);
+  }
+  const pronto = prontos.get(nome), { pele, folha } = obterMateriais(pronto, Boolean(opcoes.usarCurvatura)), grupo = new THREE.Group();
+  for (const [geometria, material] of [[pronto.formas.pele, pele], [pronto.formas.folha, folha]]) if (geometria) grupo.add(new THREE.Mesh(geometria, opcoes.materialUnico ?? material));
+  if (TEM_CONTORNO && !opcoes.materialUnico) {
+    const contorno = new THREE.Mesh(pronto.formas.casco, obterMaterialDoContorno(opcoes));
+    contorno.userData.ehContorno = true;
+    grupo.add(contorno);
+  }
+  return grupo;
+}
 
 // opcoes: { usarCurvatura, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
 export function criarModeloPintado(nome, opcoes = {}) {

@@ -1,11 +1,12 @@
-// Peças das ilhas (versão 1.0.7): as medidas delas, as pedras, os coqueiros e as colunas.
+// Peças das ilhas (versão 1.0.7): as medidas delas, as pedras e as colunas (o coqueiro é coqueiro.js).
 // O chão é de blocos (pisoDeBlocos.js) em todas desde a versão 1.1.12; as ilhas são montadas em ilhaDeBlocos.js e
 // ilhaDeCasa.js, e as pontes, em ponteDeBlocos.js. Onde se pisa é terreno.js, e quem sobe, afunda e troca as ilhas é o
 // arquipélago (mapaDaArena.js).
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
+import { criarCoqueiro, ALTURA_DO_COQUEIRO } from './coqueiro.js';
 import { criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './plantasDoAbismo.js';
 
 // ===== Valores para ajustar testando =====
@@ -15,12 +16,7 @@ export const NIVEL_DO_MAR = -0.45; // metros (o topo da ilha fica no 0)
 // Perfil da ilha (do meio para fora): [raio, altura]. A praia desce até o mar e continua embaixo.
 const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
   [RAIO_DA_ILHA + 1.2, -0.6], [RAIO_DA_ILHA + 2.5, -1.4], [RAIO_DA_ILHA + 3.5, -7]];
-// Coqueiro (metros, antes da escala)
-const ALTURA_DO_COQUEIRO = 4.4;
-const CURVA_DO_COQUEIRO = 0.35; // quanto o topo do tronco sai para o lado
-const RAIO_DO_TRONCO = 0.24;
-const RAIO_DO_TRONCO_NO_CHAO = 0.3; // o tronco, para quem anda (terreno.js)
-const QUANTIDADE_DE_FOLHAS = 7;
+const RAIO_DO_TRONCO_NO_CHAO = 0.3; // metros: o tronco do coqueiro, para quem anda (terreno.js)
 // Ilha vulcânica (versão 1.0.21)
 const ALTURAS_DAS_COLUNAS = [2.6, 2.0, 1.4]; // metros: as 3 colunas de basalto de cada grupo
 const RAIO_DA_COLUNA = 0.27;
@@ -48,34 +44,6 @@ const criarNeveDoBloco = () => criarPecaPorAneis([
   { y: 0.95, pontos: anelRedondo(7, 0.86, 0.8) },
   { y: 1, pontos: anelRedondo(7, 0.58, 0.54) },
 ], { fecharEmbaixo: false });
-// Tronco do coqueiro: anéis subindo e entortando para +x, com os gomos marcados
-const criarTroncoDoCoqueiro = () => {
-  const aneis = [];
-  const quantidadeDeAneis = 9;
-  for (let i = 0; i < quantidadeDeAneis; i++) {
-    const subida = i / (quantidadeDeAneis - 1);
-    const y = subida * ALTURA_DO_COQUEIRO;
-    const desvio = CURVA_DO_COQUEIRO * subida * subida;
-    const raio = RAIO_DO_TRONCO * (1.15 - 0.35 * subida) * (i % 2 ? 0.92 : 1.05); // gomos
-    aneis.push({ pontos: anelRedondo(6, raio, raio).map(([x, z]) => [x + desvio, y, z]) });
-  }
-  return criarPecaPorAneis3D(aneis);
-};
-
-// Coco: bolinha de 6 lados
-const criarCoco = () => criarPecaPorAneis([
-  { y: -0.15, pontos: [[0, 0]] },
-  { y: -0.06, pontos: anelRedondo(6, 0.15, 0.15) },
-  { y: 0.08, pontos: anelRedondo(6, 0.14, 0.14) },
-  { y: 0.15, pontos: [[0, 0]] },
-]);
-
-// Folha do coqueiro: comprida, saindo para +x e caindo na ponta (os pontos da borda)
-const PONTOS_DA_FOLHA = [
-  [0, 0, 0], [0.5, 0.08, 0.26], [1.1, -0.08, 0.32], [1.7, -0.48, 0.22], [2.2, -1.0, 0],
-  [1.7, -0.48, -0.22], [1.1, -0.08, -0.32], [0.5, 0.08, -0.26],
-];
-
 // Coluna de basalto: prisma de 6 lados com o topo cortado meio torto
 const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
   { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false).map(([x, z]) => [x, 0, z]) },
@@ -112,28 +80,6 @@ function criarGrupoDeColunas(paleta, opcoes) {
   return grupo;
 }
 
-export function criarCoqueiro(paleta, opcoes) {
-  const coqueiro = new THREE.Group();
-  adicionarPecaComContorno(coqueiro, 'troncoDoCoqueiro', criarTroncoDoCoqueiro, obterMaterial(paleta.troncoDoCoqueiro, opcoes), opcoes, CONTORNO_DO_CORPO);
-  const copa = new THREE.Group();
-  copa.position.set(CURVA_DO_COQUEIRO, ALTURA_DO_COQUEIRO - 0.05, 0);
-  coqueiro.add(copa);
-  const materialDaFolha = obterMaterial(paleta.folhaDoCoqueiro, opcoes);
-  for (let i = 0; i < QUANTIDADE_DE_FOLHAS; i++) {
-    const folha = new THREE.Group();
-    folha.rotation.y = (i / QUANTIDADE_DE_FOLHAS) * Math.PI * 2 + (i % 2) * 0.2;
-    folha.rotation.z = (i % 3) * 0.12 - 0.05; // umas mais caídas que as outras
-    adicionarFolhaComContorno(folha, 'folhaDoCoqueiro', PONTOS_DA_FOLHA, materialDaFolha, opcoes, 1.08, [0, -0.012, 0]);
-    copa.add(folha);
-  }
-  const materialDoCoco = obterMaterial(paleta.coco, opcoes);
-  for (let i = 0; i < 3; i++) {
-    const angulo = (i / 3) * Math.PI * 2 + 0.4;
-    adicionarPecaComContorno(copa, 'coco', criarCoco, materialDoCoco, opcoes, CONTORNO_DO_CORPO, Math.cos(angulo) * 0.2, -0.22, Math.sin(angulo) * 0.2);
-  }
-  return coqueiro;
-}
-
 // A pedra de cada tema, com 1 m de raio e de altura (bloco de gelo com neve no gelo)
 export function criarPedraDoTema(paleta, opcoes, tipo) {
   if (tipo !== 'gelo') return criarPedraSolta(paleta, opcoes);
@@ -149,7 +95,7 @@ export function criarAltoDaIlha(paleta, opcoes, tipo) {
   if (tipo === 'vulcanica' || tipo === 'gelo') {
     return { modelo: criarGrupoDeColunas(paleta, opcoes), raio: RAIO_DO_GRUPO_DE_COLUNAS, altura: ALTURAS_DAS_COLUNAS[0] - 0.15, raioDoTopo: RAIO_DA_COLUNA * 0.8, ehCoqueiro: false, coresDosPedacos: [paleta.basalto] };
   }
-  return { modelo: criarCoqueiro(paleta, opcoes), raio: RAIO_DO_TRONCO_NO_CHAO, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true };
+  return { modelo: criarCoqueiro(opcoes), raio: RAIO_DO_TRONCO_NO_CHAO, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true };
 }
 
 // Uma pedra com 1 m de raio e de altura (a ilha de casa, ilhaDeCasa.js)

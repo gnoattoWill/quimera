@@ -43,7 +43,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 ## 5. Monstros e chefes
 ### 5.1 Bichos ilustrados (versão 1.0.78, modelos do dono; vale mais que o resto da seção 5 onde discordar)
 - Os bichos do jogo são **três** (versão 1.1.36, pedido do dono): o **Peixe** (`js/peixeDesenho.js`, detalhes na 5.2; realismo 0,2 e 15 fileiras de escamas, olho no 0), o **Cavalo-marinho** (`js/cavaloMarinho.js`) e o **Polvo** (`js/polvo.js`). Os dois últimos são modelos do dono, com o kit `js/bichoPintado.js`: uma pele pintada que dobra nas juntas, folhas recortadas e casco preto. Triângulos, sem o contorno: 396, 642 e 976. O Cavalo-marinho tem `escala` 1,75, porque é fino e sumia perto do macaquinho.
-- **Cara grotesca** (versão 1.2.2, pedido do dono; `js/caraGrotesca.js`; vale mais que o que está em volta sobre olhos, coroa e triângulos): cada bicho tem uma receita `CARA` (cores e peças), montada com as peças duras dos chefes (`chefesIlustrados/grotesco.js`). Tudo vira **uma malha** presa às juntas, com **uma pintura**, mais o contorno. **Sem dentes.** Cada olho tem um osso vivo e um morto (o X); `partes.trocarOlhos(estaMorto)` troca. Triângulos, sem o contorno: Peixe 1528, Cavalo-marinho 1758 e Polvo 2696, em 4 ou 5 desenhos.
+- **Cara grotesca** (versão 1.2.2, pedido do dono; `js/caraGrotesca.js`; vale mais que o que está em volta sobre olhos, coroa e triângulos): cada bicho tem uma receita `CARA` (cores e peças), montada com as sobrancelhas, olhos e beiços dos chefes (`chefesIlustrados/grotesco.js`), cada peça de uma cor só (versão 1.2.3: sem cracas, verrugas, bolsas, baba e corda). Tudo vira **uma malha** presa às juntas, com **uma pintura**, mais o contorno. **Sem dentes.** Cada olho tem um osso vivo e um morto (o X); `partes.trocarOlhos(estaMorto)` troca. Triângulos, sem o contorno: Peixe 1132, Cavalo-marinho 1330 e Polvo 1648, em 4 ou 5 desenhos.
 - **Todo bicho diz como fica na mão** (`partes`): `pegada`, a junta que a mão segura, e `giroNaMao`, o giro que leva a cabeça dele para a ponta do golpe.
 - Caranguejo, Água-viva e Arraia, feitos com o mesmo kit, saíram na versão 1.0.80 (pedido do dono). O que está abaixo sobre eles é só histórico; o código está no histórico do git (versão 1.0.79).
 
@@ -74,7 +74,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 - **Ilhas de blocos** (versão 1.1.8; `js/pisoDeBlocos.js`): o chão das ilhas de luta é **uma malha só**, com a cor em cada ponto, montada com blocos de 2 m: areia, tapete do tema (grama, rocha, neve ou lodo) e praia. Quinas cortadas, beiras de leve onduladas, xadrez de dois tons. Cada bloco tem 4 pedaços por lado, para a curvatura do mundo dobrar. Desde a versão 1.1.12 vale para **tudo o que é chão**: casa, vendedor, macaquinha e pontes, na mesma grade. A ponte e a ilha são malhas separadas, mas cada bloco olha os vizinhos da outra: beira, quina e praia só aparecem onde é mar. **Trilha** é areia no meio do tapete, com as mesmas beiras. Nenhuma peça de chão é girada ou esticada.
 - **Armadilhas** (versão 1.1.8; `js/armadilhas.js`): placa com 9 furos e espinhos de 5 lados; bloco de pedra com olhos de brasa e boca, que cospe labaredas feitas num shader (`js/fogo.js`, um desenho por fogo); placa de gelo com riscos; anêmona com 7 tentáculos de pontas amarelas. O que se mexe é peça separada.
-- **Ilhas tropicais** (versão 1.0.7, `js/ilhas.js`): o chão é o das ilhas de blocos (acima); **pedras** de 7 lados com o topo achatado; **coqueiro** com tronco de anéis de 6 lados entortando para o lado (gomos alternando a grossura), **7 folhas-polígono** compridas que caem na ponta e 3 cocos de 6 lados. Todas as peças com contorno preto e toon de 2 tons; as 2 ilhas usam as mesmas geometrias e materiais.
+- **Ilhas tropicais** (versão 1.0.7, `js/ilhas.js`): o chão é o das ilhas de blocos (acima); **pedras** de 7 lados com o topo achatado; **coqueiro** (refeito na versão 1.2.3, `js/coqueiro.js`) com o kit dos bichos ilustrados (`criarObjetoPintado`, em `bichoPintado.js`): tronco de cor plana com um risco por anel e o pé gordo, 9 folhas dobradas no meio com as beiras recortadas pela pintura e 3 cocos lisos; 502 triângulos sem o contorno, 3 desenhos. Todas as peças com contorno preto e toon de 2 tons; as 2 ilhas usam as mesmas geometrias e materiais.
 
 - **Ilha vulcânica** (versão 1.0.21; `js/ilhas.js`, `js/vulcao.js`): o mesmo "bolo" da ilha tropical com cores escuras (`BIOMA_VULCANICO.paleta`). **Colunas de basalto:** 3 prismas de 6 lados (raio 0,27 m; 2,6, 2,0 e 1,4 m) com o topo cortado meio torto, preto, contorno grosso. **Vulcão do fundo:** cone de 9 lados em 5 anéis (base torta, boca larga e cratera afundada), escala 11, sem a curvatura do mundo (é posto direto no horizonte), com um disco e dois filetes de lava com brilho e 8 bolas de fumaça (icosaedros cinza transparentes, sem contorno) reaproveitadas.
 
@@ -93,6 +93,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **Hub** (versão 1.0.23; `js/hub.js`): **cabana** com parede de bambu (tambor de 8 lados, 1,3 m de raio, 1,35 m), **telhado de palha** em cone de 8 lados saindo para fora da parede e **porta** em folha escura arredondada em cima; **placa** de madeira (poste de 6 lados e tábua) com uma **seta clara** em folha apontando para a passagem. Contorno preto e toon de 2 tons.
 
 ## 6. Cor, traço e textura: anime de traço grosso
+- **Identidade visual** (versão 1.2.3, pedido do dono; vale para bichos e cenário novos e mais que o resto do guia onde discordar): **cores planas e poucos detalhes, só em certos lugares**. O corpo é liso, com duas ou três áreas de cor de beira seca; o detalhe fica num lugar por modelo (as folhas do coqueiro, as nadadeiras do peixe, a cara). Cores no tom do cenário, `MAPA_DE_SOMBRA_DE_2_TONS` e sem luz própria na pele, para o bicho parecer morar na ilha. Os chefes (6.1) continuam como estão.
 > Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.
 
 **Problema a evitar:** traços finos somem ou viram um risco fraco quando o jogo renderiza em baixa resolução. Todo traço precisa ter **pelo menos 2–3 pixels na resolução de renderização**.
@@ -159,7 +160,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 8. Orçamento de polígonos
 - Personagens: 300–800 triângulos.
-- Monstros pequenos: 150–500 triângulos; os ilustrados (5.1), até ~2700 com a cara grotesca (versão 1.2.2), em 4 ou 5 desenhos e no máximo 5 bichos por ilha.
+- Monstros pequenos: 150–500 triângulos; os ilustrados (5.1), até ~1700 com a cara grotesca (versão 1.2.3), em 4 ou 5 desenhos e no máximo 5 bichos por ilha.
 - Chefes: 800–2000 triângulos; desde a versão 1.0.46 (mais grotescos), ~3500 a ~6700. Um por vez na tela.
 
 ## 9. Visualizador
