@@ -450,6 +450,7 @@ const ESTADO_QUEBRANDO = {
       efeitos.tremer(0.55);
       const { direcaoX, direcaoZ } = conves.cortes[dados.pedaco];
       for (let i = -2; i <= 2; i++) efeitos.espirro(centroDaIlha.x + direcaoX * 7.5 + direcaoZ * i * 2.2, centroDaIlha.z + direcaoZ * 7.5 + direcaoX * i * 2.2, 1.6);
+      for (let i = -1; i <= 1; i++) efeitos.fumacaSubindo(centroDaIlha.x + direcaoX * 6 + direcaoZ * i * 4, centroDaIlha.z + direcaoZ * 6 + direcaoX * i * 4); // no convés não há cratera: ele cai
       // Quem ficou em cima é jogado de volta para o miolo
       if (conves.estaNoPedaco(dados.pedaco, posicaoDoJogador.x - centroDaIlha.x, posicaoDoJogador.z - centroDaIlha.z)) {
         chefe.contexto.ferirJogador(posicaoDoJogador.x + direcaoX, posicaoDoJogador.z + direcaoZ, FORCA_DA_QUEBRA);

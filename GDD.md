@@ -512,6 +512,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.4 Cratera e fumaça onde o terreno é destruído (versão 1.2.4, pedido do dono)
+- **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o chão fica com um buraco pintado, nas cores do tema, com borda revirada e rachaduras. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
+- **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken derruba um lado do convés, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
+
 ### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Tapa:** cada toque com a mão vazia usa a outra mão. Tocando rápido, um braço ainda volta enquanto o outro bate. Dano, alcance e tempo não mudam.
 - **Tamarutaca:** com o macaquinho a até 3 m, o ataque dela é sempre o um-dois (pode repetir). Mais longe: investida, rajada ou chuva de socos, sem repetir o anterior.

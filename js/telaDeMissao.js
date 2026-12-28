@@ -87,6 +87,7 @@ import { criarEditorDeMapas } from './editorDeMapas.js';
 import { lerFichaDoMapa } from './mapasDoDono.js';
 import { trazerParaOMarNaTela } from './marNaTela.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarBolasDeFogo } from './efeitosDeParticulas.js';
+import { criarFumacaSubindo } from './fumacaSubindo.js';
 import { criarEspirrosDeAgua } from './splashDeAgua.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import {
@@ -151,6 +152,7 @@ const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const TEMPO_PARA_A_ESCADINHA_VOLTAR = 1.5; // segundos sem golpear: o som do golpe volta à nota de baixo (versão 1.0.27)
 const ALTURA_DO_SOL_NO_PASSEIO = 1.25; // raios acima do mar (porDoSol.js): desce devagar até aqui
+const COR_DA_FUMACA_NO_TEMA = { vulcanica: 0x8c8084, abismo: 0x5a6090 }; // a das crateras; nos outros, clara
 const TAMANHO_DO_SOL_NA_CENA = 1.9; // vezes: bem grande atrás do beijo
 const DURACAO_DOS_CREDITOS = 16; // segundos (a mesma do subirCreditos, estilo.css)
 const TEMPO_PARA_PODER_PULAR = 0.4; // segundos: um toque de antes da cena não a pula
@@ -350,6 +352,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoAteOProximoPop = INTERVALO_ENTRE_OS_POPS;
     tocarBolhaEstourando();
   });
+  const fumacaSubindo = criarFumacaSubindo(); // sai das crateras (versão 1.2.4)
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
   const bolasDeFogo = criarBolasDeFogo(); // o bicho jogado explode ao chegar
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
@@ -835,6 +838,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       };
       objetos.aoQuebrar = (objeto) => {
         nuvensDeFumaca.emitir(objeto.x, 0.5, objeto.z, objeto.ehCoqueiro ? 1.2 : 1.6);
+        fumacaSubindo.emitir(objeto.x, 0, objeto.z, { tamanho: Math.min(1.15, Math.max(0.75, objeto.raio)), cor: COR_DA_FUMACA_NO_TEMA[objeto.solidoLocal.tema] });
         tremerCamera(0.15);
       };
     }
@@ -947,6 +951,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     ondasDeImpacto.colocarNaCena(mapa.cena);
     estouroDosTiros.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
+    fumacaSubindo.colocarNaCena(mapa.cena);
     bolasDeFogo.colocarNaCena(mapa.cena);
     espirrosDeAgua.colocarNaCena(mapa.cena, mapa.corDaEspuma);
     coracoes.colocarNaCena(mapa.cena);
@@ -1542,6 +1547,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     soltarBichos: soltarBichosDoChefe,
     efeitos: {
       poeira: (x, y, z, tamanho) => nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + y, z, tamanho),
+      fumacaSubindo: (x, z) => fumacaSubindo.emitir(x, NIVEL_DO_MAR, z, { tamanho: 1.3 }),
       ondaNoChao: (x, y, z) => ondasDeImpacto.emitir(x, obterAlturaDoChao(x, z) + y, z),
       tremer: (forca) => tremerCamera(forca),
       espirro: (x, z, tamanho) => espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, tamanho),
@@ -2208,6 +2214,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoAteOProximoPop -= segundos;
     estouroDosTiros.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
+    fumacaSubindo.atualizar(segundos);
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
     numerosDeDano.atualizar(segundos, camera);
@@ -2329,6 +2336,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     coracoes.atualizar(segundosDoQuadro, camera);
     espirrosDeAgua.atualizar(segundosDoQuadro);
     nuvensDeFumaca.atualizar(segundosDoQuadro);
+    fumacaSubindo.atualizar(segundosDoQuadro);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     if (encontro.fase === 'voltando' && encontro.tempo >= TEMPO_ESCURECENDO_AO_VOLTAR) {
       encontro.fase = null;
@@ -2567,6 +2575,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       ondasDeImpacto.esconderTudo();
       estouroDosTiros.esconderTudo();
       nuvensDeFumaca.esconderTudo();
+      fumacaSubindo.esconderTudo();
       bolasDeFogo.esconderTudo();
       espirrosDeAgua.esconderTudo();
       estrelinhasDoJogador.zerar();
