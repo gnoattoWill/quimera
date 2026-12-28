@@ -38,7 +38,7 @@ const NOMES_DA_ARMADILHA = { tropical: 'Espinhos', vulcanica: 'Fogo', gelo: 'Gel
 
 // Até onde se pinta: [primeira coluna, primeira linha, última coluna, última linha]
 const AREA_DA_ILHA = [-5, -5, 5, 5];
-const AREAS = { casa: [-9, -5, 9, 5], ponteReta: [-4, -12, 4, -3], ponteDaEsquerda: [-11, -12, 1, -3], ponteDaDireita: [-1, -12, 11, -3] };
+const AREAS = { casa: [-4, -5, 4, 5], ponteReta: [-4, -12, 4, -3], ponteDaEsquerda: [-11, -12, 1, -3], ponteDaDireita: [-1, -12, 11, -3] };
 
 // O que já está em cada mapa e não sai do lugar: [x, z, raio]. Embaixo sempre há chão, e nenhuma peça vai em cima
 const OCUPADOS = {
@@ -137,7 +137,7 @@ export function criarEditorDeMapas({ aoTestar }) {
   function estaPreso(coluna, linha) {
     if (ficha.parte === 'ponte') return false;
     if (Math.abs(coluna) <= 1 && (Math.abs(linha) <= 1 || Math.abs(linha) === 3 || Math.abs(linha) === 4)) return true;
-    if (id === 'casa' && linha === 1 && coluna >= -5 && coluna <= 9) return true;
+    if (id === 'casa' && linha === 1 && coluna >= -2 && coluna <= 4) return true;
     const [x, z] = [coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO];
     return (OCUPADOS[id] ?? []).some(([doX, doZ, raio]) => Math.hypot(Math.max(0, Math.abs(x - doX) - 1), Math.max(0, Math.abs(z - doZ) - 1)) < raio);
   }

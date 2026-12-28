@@ -11,8 +11,8 @@ import { medirQuedaDaCurvatura } from './curvatura.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
 
 // ===== Valores para ajustar testando =====
-const PARTE_DO_COMECO = PARTES_DO_HUB.findIndex(({ id }) => id === 'praia'); // no meio: um toque e a partida começa
-const VIZINHAS_NA_BARRA = 1; // de cada lado da parte de agora (versão 1.1.29: são 8 partes)
+const PARTE_DO_COMECO = 0; // a Casa: um toque e a partida começa
+const VIZINHAS_NA_BARRA = 1; // de cada lado da parte de agora (versão 1.1.29: são muitas partes)
 const METROS_POR_LARGURA_DA_TELA = 8; // quanto o mapa anda quando o dedo atravessa a tela
 const METROS_PARA_TROCAR = 1.7; // arrastou mais que isto: troca de parte
 const VELOCIDADE_ENTRE_PARTES = 1.9; // vezes a velocidade normal
@@ -109,7 +109,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, contarLibera
     arrumar,
     lerParte: () => PARTES_DO_HUB[indice],
     lerCentroDaCamera: () => PARTES_DO_HUB[indice].x + desvio,
-    // Partida nova: volta para a Praia, ou para a parte pedida (id)
+    // Partida nova: volta para a Casa, ou para a parte pedida (id)
     reiniciar(id = null) {
       indice = id ? PARTES_DO_HUB.findIndex((parte) => parte.id === id) : PARTE_DO_COMECO;
       desvio = 0;

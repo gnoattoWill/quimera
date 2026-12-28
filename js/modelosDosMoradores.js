@@ -1,51 +1,13 @@
-// Modelos dos 3 moradores do hub (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o
-// oposto dos chefes. Olhos grandes e baixos com brilho branco, bochechas rosadas, cores claras.
-// Pelicano (carteiro), Caranguejo-eremita (concha em caracol), Lontra (com uma
-// conchinha).
+// Os modelos dos moradores (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o oposto dos chefes. Olhos grandes
+// e baixos com brilho branco, bochechas rosadas, cores claras. Hoje, só o Caranguejo-eremita (concha em caracol).
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon. Olham para +z.
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
-import { achatarLugares, criarMontador, BRANCO, PRETO } from './montadorFofo.js';
-import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { anelRedondo } from './geometriaFacetada.js';
+import { achatarLugares, criarMontador, BRANCO } from './montadorFofo.js';
+import { criarJunta } from './personagem.js';
 
 // ---------- Um por um ----------
-
-function montarPelicano(m, corpo) {
-  const [pena, asa, bico] = [0xfdf8ee, 0xe6e4ea, 0xffa23c];
-  m.ovo(corpo, pena, [0, 0.5, 0], [0.32, 0.36, 0.34], { fino: 0.2 });
-  m.ovo(corpo, asa, [0, 0.42, -0.34], [0.13, 0.07, 0.16], { giro: [0.5, 0, 0] });
-  for (const lado of [-1, 1]) {
-    m.tubo(corpo, bico, [[lado * 0.12, 0.2, 0, 0.035], [lado * 0.12, 0.04, 0.02, 0.035]]);
-    m.ovo(corpo, bico, [lado * 0.12, 0.04, 0.09], [0.1, 0.04, 0.14], { lados: 7 });
-  }
-  // Bolsa de carteiro: a alça atravessa o peito
-  m.tubo(corpo, 0x8a5a34, [[-0.2, 0.78, 0.1, 0.025], [0, 0.58, 0.34, 0.025], [0.24, 0.42, 0.27, 0.025], [0.35, 0.36, 0.08, 0.025]], { lados: 4, lado: [0, 0, 1] });
-  m.ovo(corpo, 0xb57a48, [0.4, 0.3, 0.02], [0.08, 0.13, 0.16], { lados: 6 });
-  m.ovo(corpo, BRANCO, [0.42, 0.42, 0.02], [0.02, 0.07, 0.09], { lados: 5, contorno: 0.01 });
-  const asas = [-1, 1].map((lado) => {
-    const junta = criarJunta(lado * 0.27, 0.68, -0.02);
-    m.ovo(junta, asa, [lado * 0.05, -0.18, -0.04], [0.06, 0.24, 0.17], { giro: [0.2, 0, lado * 0.12] });
-    corpo.add(junta);
-    return junta;
-  });
-  const cabeca = criarJunta(0, 0.8, 0.06);
-  m.ovo(cabeca, pena, [0, 0.16, 0], [0.21, 0.21, 0.2]);
-  m.ovo(cabeca, bico, [0, 0.12, 0.38], [0.1, 0.045, 0.26], { lados: 8 });
-  m.ovo(cabeca, 0xffc46a, [0, 0.03, 0.31], [0.095, 0.11, 0.19], { lados: 8 }); // o papo
-  for (const lado of [-1, 1]) {
-    m.olho(cabeca, lado * 0.135, 0.2, 0.15, 0.055, lado * 0.6);
-    m.bochecha(cabeca, lado * 0.165, 0.1, 0.12, 0.04);
-  }
-  // Boné azul de carteiro
-  m.aneis(cabeca, 0x3f7fd0, [
-    { y: 0, pontos: anelRedondo(10, 0.18, 0.17) }, { y: 0.1, pontos: anelRedondo(10, 0.21, 0.2), luz: 1.05 }, { y: 0.13, pontos: anelRedondo(10, 0.13, 0.12), luz: 1.1 },
-  ], [0, 0.3, -0.02]);
-  m.ovo(cabeca, 0x2a4f8a, [0, 0.31, 0.17], [0.13, 0.018, 0.09], { lados: 8 });
-  m.ovo(cabeca, 0xffd84a, [0, 0.365, 0.17], [0.035, 0.035, 0.015], { lados: 6, contorno: 0.008 });
-  return { cabeca, asas };
-}
 
 function montarEremita(m, corpo) {
   const [pele, clara, concha] = [0xff8a5c, 0xffb58c, 0xf6d3a8];
@@ -82,37 +44,7 @@ function montarEremita(m, corpo) {
   return { cabeca, asas };
 }
 
-function montarLontra(m, corpo) {
-  const [pelo, claro] = [0xa8714a, 0xf4dcb8];
-  m.tubo(corpo, pelo, [[0, 0.2, -0.16, 0.12], [0, 0.08, -0.4, 0.09], [0.08, 0.1, -0.62, 0.05]], { lado: [1, 0, 0], contorno: CONTORNO_DO_CORPO });
-  m.ovo(corpo, pelo, [0, 0.4, 0], [0.27, 0.38, 0.25], { fino: 0.25 });
-  m.ovo(corpo, claro, [0, 0.36, 0.085], [0.2, 0.29, 0.18], { fino: 0.2, contorno: 0 });
-  for (const lado of [-1, 1]) m.ovo(corpo, pelo, [lado * 0.15, 0.05, 0.12], [0.1, 0.055, 0.16], { lados: 8 });
-  const asas = [-1, 1].map((lado) => { // os braços
-    const junta = criarJunta(lado * 0.2, 0.6, 0.06);
-    m.tubo(junta, pelo, [[0, 0, 0, 0.07], [lado * 0.05, -0.13, 0.08, 0.062], [-lado * 0.05, -0.18, 0.22, 0.055]], { lado: [1, 0, 0] });
-    corpo.add(junta);
-    return junta;
-  });
-  // A conchinha que ela carrega
-  m.aneis(corpo, 0xffd35c, [
-    { y: 0, pontos: anelRedondo(9, 0.05, 0.03) }, { y: 0.09, pontos: anelRedondo(9, 0.14, 0.05), luz: 1.05 }, { y: 0.17, pontos: anelRedondo(9, 0.1, 0.035), luz: 1.15 },
-  ], [0, 0.36, 0.31], CONTORNO_DOS_DETALHES);
-  const cabeca = criarJunta(0, 0.74, 0.02);
-  m.ovo(cabeca, pelo, [0, 0.17, 0], [0.28, 0.23, 0.24]);
-  m.ovo(cabeca, claro, [0, 0.1, 0.17], [0.15, 0.1, 0.1], { contorno: 0 });
-  m.ovo(cabeca, 0x3a2430, [0, 0.165, 0.265], [0.045, 0.032, 0.025], { contorno: 0, lados: 7 });
-  for (const lado of [-1, 1]) {
-    m.ovo(cabeca, pelo, [lado * 0.2, 0.36, -0.02], [0.065, 0.065, 0.04], { lados: 8 });
-    m.olho(cabeca, lado * 0.13, 0.2, 0.205, 0.062, lado * 0.35);
-    m.bochecha(cabeca, lado * 0.19, 0.11, 0.17);
-    for (const altura of [0.1, 0.07]) m.tubo(cabeca, PRETO, [[lado * 0.1, altura, 0.25, 0.006], [lado * 0.28, altura + (altura - 0.08) * 2, 0.22, 0.004]], { lados: 3, lado: [0, 1, 0], contorno: 0 });
-  }
-  m.tubo(cabeca, 0x3a2430, [[-0.05, 0.105, 0.262, 0.008], [0, 0.08, 0.272, 0.009], [0.05, 0.105, 0.262, 0.008]], { lados: 4, lado: [0, 1, 0], contorno: 0 });
-  return { cabeca, asas };
-}
-
-const MONTAGENS = { pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra };
+const MONTAGENS = { eremita: montarEremita };
 
 export function criarModeloDoMorador(id, opcoes = {}) {
   const modelo = new THREE.Group();

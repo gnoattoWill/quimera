@@ -42,7 +42,6 @@ import { PREMIO_DA_PRIMEIRA_ILHA, PREMIO_DO_CHEFE } from './premios.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
 import { criarBarracaDoVendedor, SOLIDOS_DA_BARRACA } from './ilhaDoVendedor.js';
-import { criarMoradoresDoHub } from './moradores.js';
 import { criarDecoracaoDoHub, criarModeloDaDecoracao } from './modelosDaDecoracao.js';
 import { criarArrumadorDeEnfeites } from './arrumadorDeEnfeites.js';
 import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
@@ -205,8 +204,6 @@ export function criarArena() {
   modelosPorTipo.casa = [modeloDeCasa];
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
   modeloDeCasa.grupo.add(enfeitesDoHub.grupo);
-  const moradores = criarMoradoresDoHub(OPCOES_DOS_MAPAS); // versão 1.0.41 (etapa R8)
-  enfeitesDoHub.grupo.add(moradores.grupo);
   const correio = criarCorreio(OPCOES_DOS_MAPAS); // a garrafa com bilhete (versão 1.0.43, etapa R9)
   enfeitesDoHub.grupo.add(correio.grupo);
   // A decoração comprada (versão 1.0.46, etapa R10)
@@ -552,8 +549,8 @@ export function criarArena() {
     ...(ilha.modelo.armadilhas?.lerSolidos() || []).map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })),
     ...(ehDoVendedor(ilha) ? SOLIDOS_DA_BARRACA.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     ...(ilha.ehFinal ? cantinhoDela.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
-    // A cabana e os moradores do hub (não quebram)
-    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos(), ...fila.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    // A cabana e o resto do hub (não quebram)
+    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos(), ...fila.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, grade: ilha.modelo.grade, cortes: ilha.modelo.cortes });
 
@@ -600,7 +597,6 @@ export function criarArena() {
     objetosDestrutiveis, // pedras e coqueiros que quebram (versão 1.0.18)
     avisos,
     lerFase: () => fase,
-    moradores, // em casa (versão 1.0.41)
     correio, // idem (versão 1.0.43)
     decoracao, // idem (versão 1.0.46)
     arrumador, // idem (versão 1.0.56)
@@ -718,7 +714,6 @@ export function criarArena() {
       pintarCeu('tropical', 1);
       // O hub (versão 1.0.23): o 1º lugar, com a cabana e a placa, e à direita as ilhas dos biomas (versão 1.1.29)
       ilhas[0].ehHub = true;
-      moradores.arrumar();
       correio.arrumar();
       mostrarDecoracaoDoSave();
       levarMacaquinhaParaCasa();

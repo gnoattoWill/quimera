@@ -10,11 +10,11 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarOstraDeCasa } from './ostra.js';
 
 // ===== Valores para ajustar testando =====
-// Desde a versão 1.0.77 a ilha tem 3 partes (ilhaDeCasa.js): Casa, Praia (com a ostra) e Praça
-export const LUGAR_DA_CABANA = { x: -9, z: -2.6 }; // na parte Casa
+// Desde a versão 1.1.30 a casa é uma parte só: tudo cabe na tela
+export const LUGAR_DA_CABANA = { x: -2, z: -2.6 };
 const TAMANHO_DA_CABANA = 1.5; // versão 1.0.53: maior, porque agora se entra nela
-export const LUGAR_DA_PLACA = { x: 16.4, z: -0.6 }; // na entrada da ponte para as ilhas dos biomas (versão 1.1.29)
-export const LUGAR_DA_OSTRA = { x: 2.2, z: -1.3 }; // versão 1.0.35: na parte Praia, à direita da trilha
+export const LUGAR_DA_PLACA = { x: 6.6, z: 0.4 }; // na entrada da ponte para as ilhas dos biomas (versão 1.1.29)
+export const LUGAR_DA_OSTRA = { x: 2.3, z: -1.3 }; // versão 1.0.35: à direita da cabana
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
 const ALTURA_DO_TELHADO = 1.55;

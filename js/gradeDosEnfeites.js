@@ -6,29 +6,28 @@
 // linhas (z; na parede, y, de baixo para cima). Um enfeite ocupa [largura, fundo] quadradinhos, e o
 // lugar dele é o canto: { coluna, linha, giro }, com giro de 0 a 3 (quartos de volta).
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerArrumados } from './decoracao.js';
-import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
+import { Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { acharBloco, lerMapa } from './gradeDeBlocos.js';
 import { obterMapa } from './mapasDoDono.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA } from './hub.js';
-import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
 import { PES_DO_VARAL } from './modelosDaDecoracao.js';
 
 const DO_MEIO_ATE_A_BEIRA = 6.6; // metros de grama onde se pode pôr enfeite
+const [COMECO_DE_CASA, FIM_DE_CASA] = [-2.4, 2.4]; // a parte reta (x); depois vêm as pontas redondas
 const CASA = LUGAR_DA_CABANA;
 
 // Onde não se põe nada. Círculos [x, z, raio] e retângulos [xMenor, xMaior, zMenor, zMaior].
-// Quem ainda não foi solto já tem o lugar guardado. As pedras e os coqueiros vêm do mapa da casa (lerCasa)
+// As pedras e os coqueiros vêm do mapa da casa (lerCasa)
 export const CIRCULOS_DA_ILHA = [
   [CASA.x, CASA.z, 2.5],
   [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
   [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1],
   [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
-  ...MORADORES.filter(({ lugar }) => lugar).map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
   ...PES_DO_VARAL.map(([x, z]) => [x, z, 0.3]),
 ];
 const RETANGULOS_DA_ILHA = [
-  [COMECO_DE_CASA - 1, FIM_DE_CASA + 1, Z_DA_TRILHA - 0.7, Z_DA_TRILHA + 0.7], // a trilha...
+  [-10, 10, Z_DA_TRILHA - 0.7, Z_DA_TRILHA + 0.7], // a trilha...
   [CASA.x - 0.9, CASA.x + 0.9, CASA.z, Z_DA_TRILHA], // ...até a porta
   // Na frente de quem se toca, para nada tapar
   [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
@@ -62,7 +61,7 @@ const naBeiraDaIlha = (x, z) => Math.hypot(x - limitar(x, COMECO_DE_CASA, FIM_DE
 // podeUsar(x, y do canto, camada): se o quadradinho existe para esta camada
 export const SUPERFICIES = {
   ilha: {
-    celula: 1, x: -16, y: -7, colunas: 32, linhas: 13, podeGirar: true,
+    celula: 1, x: -9, y: -7, colunas: 18, linhas: 13, podeGirar: true,
     podeUsar: (x, z) => !naBeiraDaIlha(x + 0.5, z + 0.5) && lerCasa().temChao(x + 0.5, z + 0.5) && !estaBloqueado(lerCasa().circulos, RETANGULOS_DA_ILHA, x, z, 1),
   },
   // Quarto maior desde a versão 1.0.62; os lugares guardados antes andam junto (decoracao.js)
@@ -160,28 +159,28 @@ function prepararArrumacao(montados) {
   }
   return arrumados;
 }
-// Versão 1.0.77: a ilha passou de 4 partes para 3, e cada enfeite foi junto com a parte dele. O que caiu
-// num lugar ocupado vai para o mais perto que estiver livre; sem nenhum perto, volta para guardado
-const COLUNAS_ANTES_DO_ZERO = 34; // a grade antiga começava em x = -34
+// Versão 1.1.30: a ilha tem só a parte da Casa. O que estava nela anda junto; o resto volta para guardado, e também o que
+// caiu num lugar ocupado sem nenhum livre por perto
 const DISTANCIA_PARA_ACOMODAR = 5; // metros
-function levarParaATresPartes(arrumados) {
+const METADE_DA_PARTE = 4.5;
+function levarParaUmaParte(arrumados, tinhaTresPartes) {
+  // Onde a grade começava e onde ficava a cabana: com as 3 partes e, até a versão 1.0.76, com as 4
+  const [comecoDeAntes, cabanaDeAntes] = tinhaTresPartes ? [-16, -9] : [-34, -27];
   const daIlha = Object.entries(arrumados).filter(([copia]) => SOLTOS.get(lerIdDaCopia(copia))?.superficie === 'ilha');
   for (const [copia] of daIlha) delete arrumados[copia];
   for (const [copia, lugar] of daIlha) {
-    const { id, tamanho } = SOLTOS.get(lerIdDaCopia(copia));
-    const xDeAntes = lugar.coluna + medirLados({ tamanho }, lugar.giro)[0] / 2 - COLUNAS_ANTES_DO_ZERO;
-    // Casa, Praça, Ostra (agora na Praia) e Praia: quantos metros cada uma andou
-    const andou = xDeAntes < -22.5 ? 18 : xDeAntes < -13.5 ? 27 : xDeAntes < -4.5 ? 9 : 0;
-    const novo = { ...lugar, coluna: lugar.coluna - COLUNAS_ANTES_DO_ZERO + andou - SUPERFICIES.ilha.x };
-    const centro = medirCentro(id, novo);
-    const achado = acharLugarLivre(id, centro.x, centro.y, lugar.giro, marcarLivres('ilha', SOLTOS.get(id).camada, arrumados), DISTANCIA_PARA_ACOMODAR);
+    const { id, tamanho, camada } = SOLTOS.get(lerIdDaCopia(copia));
+    const xDeAntes = comecoDeAntes + lugar.coluna + medirLados({ tamanho }, lugar.giro)[0] / 2;
+    if (Math.abs(xDeAntes - cabanaDeAntes) > METADE_DA_PARTE) continue;
+    const centro = medirCentro(id, { ...lugar, coluna: lugar.coluna + comecoDeAntes - cabanaDeAntes + CASA.x - SUPERFICIES.ilha.x });
+    const achado = acharLugarLivre(id, centro.x, centro.y, lugar.giro, marcarLivres('ilha', camada, arrumados), DISTANCIA_PARA_ACOMODAR);
     if (achado) arrumados[copia] = achado;
   }
 }
 // O que está à vista agora, do save. Um lugar que não vale mais (a grade mudou) volta para guardado
 export function lerArrumacao() {
   const validos = {};
-  for (const [copia, lugar] of Object.entries(lerArrumados(prepararArrumacao, levarParaATresPartes))) {
+  for (const [copia, lugar] of Object.entries(lerArrumados(prepararArrumacao, levarParaUmaParte))) {
     const solto = SOLTOS.get(lerIdDaCopia(copia));
     if (solto && cabeAqui(solto.id, lugar, marcarLivres(solto.superficie, solto.camada, validos))) validos[copia] = lugar;
   }

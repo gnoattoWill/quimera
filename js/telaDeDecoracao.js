@@ -1,5 +1,5 @@
 // Loja e arrumação da decoração (versão 1.0.46, etapa R10; GDD 9.0.45 e 9.0.56). Abre pelo "Arrumar" da barra do
-// menu, na ilha de casa e no quarto, e pelo "Decorar" da Lontra. Ocupa a parte de baixo da
+// menu, na ilha de casa e no quarto. Ocupa a parte de baixo da
 // tela; em cima se vê a casa, e o enfeite aparece na hora, mesmo antes de comprar (fechou sem comprar,
 // some). Os enfeites soltos se arrastam com o dedo (versão 1.0.56, arrumadorDeEnfeites.js); arrastar o
 // chão anda pela ilha. Na outra aba, as conquistas (marcos.js). O jogo espera enquanto ela está aberta.

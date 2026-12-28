@@ -20,7 +20,10 @@ const prontos = new Map(); // id -> o mapa completo, já conferido
 function lerDoAparelho() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CHAVE_DOS_MAPAS));
-    return guardado?.versao === VERSAO_DOS_MAPAS ? guardado.desenhos : {};
+    if (guardado?.versao !== VERSAO_DOS_MAPAS) return {};
+    // Um desenho da casa de antes da versão 1.1.30, com 3 partes, taparia a fila de ilhas
+    if (guardado.desenhos.casa?.canto[0] < MAPAS.casa.canto[0]) delete guardado.desenhos.casa;
+    return guardado.desenhos;
   } catch {
     return {}; // texto estragado: como se não houvesse nenhum
   }

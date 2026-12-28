@@ -11,7 +11,7 @@
 
 ## 2. A partida
 Desde a versão 1.1.29 (pedido do dono; GDD 9.1.29) **cada bioma é uma partida**, escolhida no hub.
-1. No hub, à direita da casa, ficam as ilhas lado a lado: **Tropical → Vulcânica → Gelo → Abismo → Navio**. Só a Tropical começa liberada; **completar uma libera a próxima**.
+1. No hub, à direita da Casa, ficam as ilhas lado a lado: **Tropical → Vulcânica → Gelo → Abismo → Navio**. Só a Tropical começa liberada; **completar uma libera a próxima**.
 2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 2 ondas cada**.
 3. Um caminho só leva à **ilha do chefe**. Vencido, volta ao hub, com a próxima ilha liberada.
 4. O **Navio** (Cemitério de navios) tem só o **Kraken**. Depois dele sobe a ilha final: o macaquinho anda até a macaquinha e a cena começa sozinha (GDD 9.1.0).
@@ -194,20 +194,20 @@ Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na
 Preços e prêmios: GDD 9.1.5. Os marcos (GDD 9.0.45) são só uma lista de conquistas: não pagam nada.
 
 ## 7. Hub
-Desde a versão 1.0.53 é uma ilha comprida, de 3 partes desde a 1.0.77 (Casa, Praia com a ostra e Praça; GDD 9.0.77), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
+Desde a versão 1.1.30 (pedido do dono; GDD 9.1.30) é a ilha da Casa, com a cabana, a ostra e a garrafa, e à direita a fila de ilhas dos biomas; percorre-se deslizando, e dá para entrar na casa (GDD 9.0.53).
 
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40) ou a andar pelas ilhas (versão 1.0.59; GDD 9.0.59).
 
 | Morador | Preso com | Função |
 |---|---|---|
-| **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Caranguejo-eremita** | Moreia (versão 1.1.29) | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
-| **Lontra** | Foca-leopardo | troca conchas por decoração, no botão Decorar (GDD 9.0.45) |
+
+O **Pelicano** e a **Lontra** saíram na versão 1.1.30 (pedido do dono). A decoração se compra no Arrumar do menu.
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
 ## 8. História dos macaquinhos
-- Depois de **toda partida**, ganhando ou perdendo, chega um bilhete novo da macaquinha: numa garrafa na praia de casa; depois de solto, pelo Pelicano.
+- Depois de **toda partida**, ganhando ou perdendo, chega um bilhete novo da macaquinha: numa garrafa em casa, que também guarda os lidos.
 - Cada chegada até ela tem uma cena diferente (o Kraken sempre volta): 1ª, o tentáculo a leva; 2ª, a onda gigante; 3ª, o piquenique roubado; 4ª, ela luta.
 - **Final verdadeiro na 5ª chegada:** o Kraken volta inteiro, os moradores ajudam e os dois dão juntos o último yoink. Créditos.
 - **Depois do final** ela mora na casa dele, deixa os bilhetes ali e, na ilha final, espera com um piquenique. Dá para jogar à vontade.
