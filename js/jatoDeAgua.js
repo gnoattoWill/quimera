@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, juntarGeometrias } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { criarMaterialDoTiro } from './tirosRealistas.js';
+import { criarMaterialDoTiro } from './pinturaDosTiros.js';
 import { obterSolidos } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -48,7 +48,7 @@ const criarPonta = () => juntarGeometrias([[0, 0, 0.05, 0.27], [0.24, 0.05, 0, 0
 export function criarJatosDeAgua(cena, eventos) {
   const agua = criarAgua();
   const ponta = criarPonta();
-  const materialDaEspuma = criarMaterialDoTiro('espuma'); // realistas desde a versão 1.1.39 (tirosRealistas.js)
+  const materialDaEspuma = criarMaterialDoTiro('espuma'); // pinturaDosTiros.js
   const pecas = [[agua, criarMaterialDoTiro('jorro', { funda: CORES.funda, clara: CORES.clara, contorno: CORES.contorno })]];
   const pecasDaPonta = [[ponta, materialDaEspuma]];
   const geometriaDaMancha = new THREE.PlaneGeometry(0.5, 1, 1, PEDACOS).rotateX(-Math.PI / 2).translate(0, 0, 0.5);

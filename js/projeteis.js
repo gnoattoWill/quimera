@@ -2,7 +2,7 @@
 // combinem com a temática"). Um sistema só, usado pelos chefes e por alguns bichos: muitos tiros
 // bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
 // Regras (ROGUELITE.md, 4.0):
-// - cada tipo tem forma e cor próprias, um desenho realista (versão 1.1.39, tirosRealistas.js) e uma mancha no chão embaixo dele;
+// - cada tipo tem forma e cor próprias, um desenho no meio-termo entre o realista e o do jogo (pinturaDosTiros.js) e uma mancha no chão embaixo dele;
 // - os dos bichos e do mar tiram 1 da barra, e os dos chefes, 2 (o golpe do chefe tira 4);
 // - pedras, coqueiros seguram os tiros;
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
@@ -14,7 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
-import { CORES_DA_LAMA, CORES_DO_NANQUIM, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './tirosRealistas.js';
+import { CORES_DA_LAMA, CORES_DO_NANQUIM, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
 import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -37,7 +37,7 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
 // cega: quem leva fica no escuro (cegueira.js)
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
-// partes: as peças do tiro, [forma, jeito, cores] (tirosRealistas.js); criar e obterMaterial: as dos que têm arquivo próprio
+// partes: as peças do tiro, [forma, jeito, cores] (pinturaDosTiros.js); criar e obterMaterial: as dos que têm arquivo próprio
 // ehBolha (meio: quanto o meio dela tampa): flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
@@ -128,7 +128,7 @@ export function criarProjeteis(cena, eventos) {
   };
   for (const nome in TIPOS) {
     const tipo = TIPOS[nome];
-    // Um número por tiro, igual em todas as peças do tipo (tirosRealistas.js)
+    // Um número por tiro, igual em todas as peças do tipo (pinturaDosTiros.js)
     const sorte = new THREE.InstancedBufferAttribute(new Float32Array(MAXIMO_POR_TIPO), 1).setUsage(THREE.DynamicDrawUsage);
     const criarParte = ([geometria, jeito, cores]) => {
       geometria.setAttribute('sorteDoTiro', sorte);

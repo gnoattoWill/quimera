@@ -588,6 +588,7 @@ export function criarArena() {
 
   return {
     cena,
+    corDaEspuma: agua.corDaEspuma, // a do bioma de agora (splashDeAgua.js)
     arena, // o chão para terreno.js (definirTerreno)
     obstaculos: [], // os sólidos ficam em terreno.js
     limite: 100000, // as ilhas vão para o norte sem fim: quem segura é terreno.js

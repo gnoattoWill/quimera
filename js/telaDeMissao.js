@@ -86,7 +86,8 @@ import { criarSalaDeTestes } from './salaDeTestes.js';
 import { criarEditorDeMapas } from './editorDeMapas.js';
 import { lerFichaDoMapa } from './mapasDoDono.js';
 import { trazerParaOMarNaTela } from './marNaTela.js';
-import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
+import { criarOndasDeImpacto, criarNuvensDeFumaca, criarBolasDeFogo } from './efeitosDeParticulas.js';
+import { criarEspirrosDeAgua } from './splashDeAgua.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import {
   tocarTapa, tocarQuiqueNaConcha, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao,
@@ -933,6 +934,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
+        espirrosDeAgua,
         mapa, jogador, camera, lerCombate: () => combate, contextoDosInimigos,
         gaiola, passeio, partirDeCasa, telaDoVendedor, lerQuarto: () => quarto,
         abertura, encontro, comecarEncontro, salaDeTestes,
@@ -947,7 +949,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     estouroDosTiros.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     bolasDeFogo.colocarNaCena(mapa.cena);
-    espirrosDeAgua.colocarNaCena(mapa.cena);
+    espirrosDeAgua.colocarNaCena(mapa.cena, mapa.corDaEspuma);
     coracoes.colocarNaCena(mapa.cena);
   }
 

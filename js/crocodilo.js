@@ -17,7 +17,7 @@ import { obterMaterial, adicionarPecaComContorno } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, criarGotaQueCai, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { CORES_DA_LAMA } from './tirosRealistas.js';
+import { CORES_DA_LAMA } from './pinturaDosTiros.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
