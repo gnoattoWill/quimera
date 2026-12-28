@@ -5,16 +5,30 @@
 // - Chefe: SILHUETA até ser vencido; aí abre a ficha.
 // No save: personagem.catalogo = { conhecidos: [ids], capturas: { id: n }, chefes: { NOME: { vezes, melhorTempo } } }
 // conhecidos: os bichos apresentados antes de o catálogo existir (a ficha já vem aberta).
+import { LISTA_DE_BICHOS } from './bichosDasIlhas.js';
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 const COMBO_NA_MAO = 'Bata 4 vezes e, no 5º toque, gire: ';
 const JOGADO = 'Acerta um inimigo e quica em mais um.';
-export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: COMBO_NA_MAO + 'o jato dá a volta inteira. No mergulho, saem jatos para todos os lados.', jogado: JOGADO },
-  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: COMBO_NA_MAO + 'uma roda de bolhas se abre. No mergulho, as bolhas saltam do chão.', jogado: JOGADO },
-  { id: 'polvo', nome: 'Polvo', contra: 'Ergue os tentáculos e gira soltando gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos.', naMao: COMBO_NA_MAO + 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.', jogado: JOGADO },
-];
+const TEXTOS_DO_GOLPE = {
+  jato: {
+    contra: ', e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.',
+    naMao: 'o jato dá a volta inteira. No mergulho, a água espirra em volta.',
+  },
+  bolhas: {
+    contra: ', e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.',
+    naMao: 'uma roda de bolhas se abre. No mergulho, as bolhas saltam do chão.',
+  },
+  tinta: {
+    contra: ', e solta gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos. Tonto, ele cai no chão.',
+    naMao: 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.',
+  },
+};
+// Os das ilhas (bichosDasIlhas.js). As capturas dos de antes (peixe, cavaloMarinho, polvo) continuam no save e nos marcos
+export const BICHOS_DO_CATALOGO = LISTA_DE_BICHOS.map(({ id, nome, golpe, aviso }) => ({
+  id, nome, contra: aviso + TEXTOS_DO_GOLPE[golpe].contra, naMao: COMBO_NA_MAO + TEXTOS_DO_GOLPE[golpe].naMao, jogado: JOGADO,
+}));
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]
 export const CHEFES_DO_CATALOGO = [

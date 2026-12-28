@@ -43,11 +43,11 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.7 (pedido do dono; GDD 9.1.7).
 
 ## 4. Chefes: regras gerais
-- São **criaturas do mar malignas**, nunca sobrenaturais (sem maldição, fumaça mágica ou possessão). Não viram personagens.
+- São **criaturas do mar malignas**. Não viram personagens. Desde a versão 1.2.6 (pedido do dono) chefes e bichos **podem ser sobrenaturais** (rosto no fogo de um poço, escafandro vazio que anda); antes não podiam.
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bichos no mapa** (versão 1.1.36, pedido do dono; GDD 9.1.36): o **Peixe**, com um jato de água; o **Cavalo-marinho**, com bolhas de um lado ao outro; e, desde a Vulcânica, o **Polvo**, que gira soltando gotas de tinta que cegam por 3 segundos. O Kraken cospe os três.
+- **Bichos no mapa** (versão 1.2.6, pedido do dono; GDD 9.2.6): **três por ilha**, só dela: um que solta um jato de água, um que sopra bolhas de um lado ao outro e um que voa e gira soltando gotas de tinta que cegam por 3 segundos. O Kraken cospe os três do navio.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.

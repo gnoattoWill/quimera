@@ -167,6 +167,7 @@ export function criarProjeteis(cena, eventos) {
     tiro.tamanho = 1;
     tiro.golpe = null; // os do jogador (golpeEspalhado.js)
     tiro.subida = 0;
+    tiro.desce = false; // de um bicho que voa: desce até a altura de sempre
     if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
@@ -207,8 +208,8 @@ export function criarProjeteis(cena, eventos) {
       }
       return true;
     }
-    if (grupo.tipo.ehDoJogador) mudarAltura(tiro, segundos);
-    else tiro.angulo += tiro.curva * segundos;
+    if (grupo.tipo.ehDoJogador || tiro.desce) mudarAltura(tiro, segundos);
+    if (!grupo.tipo.ehDoJogador) tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;

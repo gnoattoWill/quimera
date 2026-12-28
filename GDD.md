@@ -512,6 +512,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.6 Quinze bichos novos, três por ilha (versão 1.2.6, etapa 1 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
+| Ilha | Solta o jato | Sopra bolhas | Voa e solta tinta |
+|---|---|---|---|
+| Tropical | Peixe de pé | Pepino-mil-dedos | Sem-cara |
+| Vulcânica | Poço aceso | Pinça-de-antena | Lua-que-vê |
+| Gelo | Três-pontas | Sete-olhos | Pelicano |
+| Abismo | Enguia barbuda | Pedra que anda | Polvinho orelhudo |
+| Navio (cuspidos pelo Kraken) | Escafandro vazio | Barril trancado | Capa amarela |
+
+- Em cada ilha aparecem **só os três dela**, desde a primeira onda. Peixe, Cavalo-marinho e Polvo ficam no código, fora das ondas; as capturas antigas deles continuam no save e nos marcos.
+- **Golpes, por enquanto:** os três de antes (jato, bolhas e tinta que cega), contra o jogador e na mão dele. Vida e dano iguais aos de antes.
+- **Os que voam** ficam no ar pela pose, com uma sombra no chão, na altura em que o tapa pega. Tontos, na mão ou no combo no ar, descem. A tinta sai do corpo deles e desce até a altura dos outros tiros.
+- **Memória:** só os bichos da ilha escolhida são montados, um tipo por quadro enquanto ela sobe. Ao trocar de ilha, os da anterior saem da placa de vídeo; o que está na mão do jogador fica.
+- **Catálogo:** 15 páginas de bicho. **Sala de testes:** os bichos em grupos por ilha, e o botão do golpe é o do bicho escolhido.
+- Código: `js/bichosDasIlhas.js` (quem é de qual ilha, nome, golpe e altura), `js/bichosAbissais/` (modelos do dono), `trocarTipos` em `js/mobs.js`.
+
 ### 9.2.4 Cratera e fumaça onde o terreno é destruído (versão 1.2.4, pedido do dono)
 - **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o **bloco do chão** onde ele estava vira um buraco pintado, nas cores do tema, com terra revirada e rachaduras. Desde a versão 1.2.5 (pedido do dono) ela cobre só esse bloco e nada passa para os vizinhos; dois objetos do mesmo bloco dividem uma. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
 - **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken derruba um lado do convés, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
