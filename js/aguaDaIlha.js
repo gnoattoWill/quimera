@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
-import { obterRuido } from './texturaDeRuido.js';
+import { obterRuido, DEGRAU } from './texturaDeRuido.js';
 import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -84,6 +84,7 @@ export function criarAguaDaIlha() {
       .replace(
         '#include <common>',
         `#include <common>
+        ${DEGRAU}
         varying vec2 pontoDaAgua;
         uniform float tempoDaAgua;
         uniform sampler2D ruido;
@@ -165,34 +166,43 @@ export function criarAguaDaIlha() {
         vec3 grande = texture2D( ruido, pontoDaAgua * 0.021 + vec2( t * 0.006, t * 0.009 ) ).rgb;
         vec3 media = texture2D( ruido, pontoDaAgua * 0.067 + vec2( -t * 0.017, t * 0.012 ) ).rgb;
         vec3 pequena = texture2D( ruido, pontoDaAgua * 0.19 + vec2( t * 0.031, -t * 0.024 ) ).rgb;
-        vec2 inclina = ( grande.gb - 0.5 ) * 0.5 + ( media.gb - 0.5 ) * 0.75 + ( pequena.gb - 0.5 ) * 0.55;
+        vec2 inclina = ( grande.gb - 0.5 ) * 0.5 + ( media.gb - 0.5 ) * 0.75 + ( pequena.gb - 0.5 ) * 0.55 * REALISMO;
         vec3 normalDaAgua = normalize( vec3( inclina.x, 1.0, inclina.y ) );
         vec3 olho = normalize( cameraPosition - vec3( pontoDaAgua.x, 0.0, pontoDaAgua.y ) );
-        // Funda aos poucos, com a beira das faixas torta
+        // Faixas de fundura, com a beira torta: nítidas no desenho, um degradê no realista
         float perto = min( costa, medida.y + 1.5 ) + ( grande.r - 0.5 ) * 5.0;
-        vec3 cor = mix( corDoRaso, corDoMeio, smoothstep( 0.6, 5.0, perto ) );
-        cor = mix( cor, corDoFundo, smoothstep( 4.5, 13.0, perto ) );
+        vec3 cor = mix( corDoRaso, corDoMeio, degrau( 0.6, 5.0, perto ) );
+        cor = mix( cor, corDoFundo, degrau( 4.5, 13.0, perto ) );
         // A onda de frente para a luz clareia, a de costas escurece
-        cor *= 0.93 + dot( normalDaAgua.xz, vec2( -0.75, 0.55 ) ) * 1.1 + ( media.r - 0.5 ) * 0.3;
-        // No raso, a luz do sol dança na areia do fundo
+        float luz = dot( normalDaAgua.xz, vec2( -0.75, 0.55 ) ) * 1.1 + ( media.r - 0.5 ) * 0.3;
+        float luzEmFaixas = ( degrau( 0.02, 0.2, luz ) + degrau( -0.2, -0.02, luz ) - 1.0 ) * 0.09;
+        cor *= mix( 1.0, 0.94, REALISMO ) + mix( luzEmFaixas, luz, REALISMO * REALISMO );
+        // A luz do sol dança em linhas na areia do fundo
         float raso = 1.0 - smoothstep( 0.5, 6.0, perto );
         float danca = abs( texture2D( ruido, pontoDaAgua * 0.1 + inclina * 0.12 + vec2( t * 0.013, 0.0 ) ).r - texture2D( ruido, pontoDaAgua * 0.1 + 0.37 - vec2( 0.0, t * 0.015 ) ).r );
-        cor += corDaLuz * ( 1.0 - smoothstep( 0.0, 0.05, danca ) ) * ( 0.05 + 0.3 * raso );
+        float linha = 1.0 - degrau( 0.0, 0.05, danca );
+        cor = mix( cor, corDaLuz, linha * ( 1.0 - REALISMO ) * ( 0.22 + 0.33 * raso ) );
+        cor += corDaLuz * linha * REALISMO * ( 0.05 + 0.3 * raso );
         // O céu refletido, mais forte olhando de lado, e o sol faiscando
         float espelho = pow( 1.0 - max( 0.0, dot( normalDaAgua, olho ) ), 4.0 );
-        cor = mix( cor, corDaLuz, min( 0.42, espelho * 0.5 ) );
+        cor = mix( cor, corDaLuz, min( 0.42, espelho * 0.5 ) * REALISMO );
         vec3 reflexo = reflect( -olho, normalDaAgua );
-        cor += corDaLuz * smoothstep( 0.965, 1.0, dot( reflexo, normalize( vec3( -0.5, 0.62, -0.6 ) ) ) ) * 0.6;
-        // Espuma na areia: ondas que chegam à praia e se desmancham em renda
+        float faisca = degrau( 0.965, 1.0, dot( reflexo, normalize( vec3( -0.5, 0.62, -0.6 ) ) ) );
+        cor = mix( cor, corDaLuz, faisca * mix( 0.6, 0.0, REALISMO ) );
+        cor += corDaLuz * faisca * 0.6 * REALISMO;
+        // Espuma na areia: ondas que chegam à praia; no realista elas se desmancham em renda
         if ( costa < 4.0 ) {
           float renda = pequena.r * 0.5 + texture2D( ruido, pontoDaAgua * 0.43 - vec2( t * 0.02 ) ).r * 0.5;
+          renda = mix( media.r, renda, 0.25 + 0.75 * REALISMO );
           float vai = t * 0.22 + ( grande.r - 0.5 ) * 1.6;
-          float espuma = 1.0 - smoothstep( 0.1, 0.5, costa + ( renda - 0.5 ) * 1.4 - 0.18 * sin( t * 1.4 ) );
+          float espuma = 1.0 - degrau( 0.1, 0.5, costa + ( renda - 0.5 ) * 1.4 - 0.18 * sin( t * 1.4 ) );
           for ( float i = 0.0; i < 2.0; i++ ) {
             float chegada = fract( vai + i * 0.5 );
             float daOnda = costa - 2.9 * ( 1.0 - chegada ); // de longe para a areia; atrás dela fica o rastro
-            float crista = smoothstep( -0.12, 0.0, daOnda ) * ( 1.0 - smoothstep( 0.0, 0.25 + 0.9 * chegada, daOnda ) );
-            espuma = max( espuma, crista * smoothstep( 0.62 - 0.3 * crista, 0.78 - 0.3 * crista, renda + 0.1 ) * smoothstep( 0.0, 0.35, chegada ) );
+            float largura = mix( 0.12 + 0.3 * chegada, 0.25 + 0.9 * chegada, REALISMO );
+            float crista = degrau( -0.12, 0.0, daOnda ) * ( 1.0 - degrau( 0.0, largura * mix( 2.0, 1.0, REALISMO ), daOnda ) );
+            float furos = degrau( 0.62 - 0.3 * crista, 0.78 - 0.3 * crista, renda + mix( 0.06, 0.1, REALISMO ) );
+            espuma = max( espuma, crista * furos * smoothstep( 0.0, 0.35, chegada ) );
           }
           cor = mix( cor, corDaEspuma, clamp( espuma, 0.0, 1.0 ) * 0.94 );
         }

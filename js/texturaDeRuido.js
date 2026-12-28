@@ -46,3 +46,13 @@ function criarRuido() {
 
 let ruido = null; // uma para o jogo todo
 export const obterRuido = () => (ruido ??= criarRuido());
+
+// Quanto a água e as nuvens são realistas: 0 = desenho de faixas e bordas nítidas, 1 = tudo macio e cheio de detalhes
+export const REALISMO = Number(globalThis.REALISMO ?? 0.5);
+// Para os shaders: um degrau entre a e b, que fica mais nítido quanto mais "desenho" for o estilo (nunca serrilhado)
+export const DEGRAU = `
+  const float REALISMO = ${REALISMO.toFixed(3)};
+  float degrau( float a, float b, float valor ) {
+    float metade = max( ( b - a ) * 0.5 * ${(0.05 + 0.95 * REALISMO ** 1.6).toFixed(3)}, fwidth( valor ) * 0.7 );
+    return smoothstep( ( a + b ) * 0.5 - metade, ( a + b ) * 0.5 + metade, valor );
+  }`;

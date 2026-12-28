@@ -4,7 +4,7 @@
 // criado durante o jogo.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
-import { obterRuido } from './texturaDeRuido.js';
+import { obterRuido, DEGRAU, REALISMO } from './texturaDeRuido.js';
 
 // ===== Valores para ajustar testando =====
 const QUANTIDADE = 10; // ao mesmo tempo
@@ -22,6 +22,8 @@ const COMUM = `
   uniform float sorte;`;
 // Azul claro na luz, turquesa escuro na sombra e quase branca onde ferve
 const CORES = `
+  ${DEGRAU}
+  const vec3 CONTORNO = vec3( 0.02, 0.28, 0.55 );
   const vec3 AGUA_ESCURA = vec3( 0.02, 0.22, 0.42 );
   const vec3 AGUA_CLARA = vec3( 0.3, 0.74, 0.9 );
   const vec3 ESPUMA = vec3( 0.93, 0.98, 1.0 );
@@ -39,9 +41,7 @@ const VERTICE_DA_COROA = `
     float quanto = clamp( idade / ${VIDA_DA_COROA.toFixed(2)}, 0.0, 1.0 );
     float abertura = 1.0 - ( 1.0 - quanto ) * ( 1.0 - quanto );
     float volta = uv.x * 6.2832;
-    // Umas pontas mais altas que as outras
-    float ponta = texture2D( ruido, vec2( uv.x * 3.0, sorte ) ).r * 0.6 + texture2D( ruido, vec2( uv.x * 9.0, sorte + 0.4 ) ).r * 0.4;
-    float altura = 1.15 * sin( 3.1416 * min( 1.0, pow( quanto, 0.62 ) ) ) * ( 0.55 + 0.95 * smoothstep( 0.3, 0.7, ponta ) );
+    float altura = 1.75 * sin( 3.1416 * min( 1.0, pow( quanto, 0.62 ) ) );
     float raio = 0.28 + 0.62 * abertura + uv.y * uv.y * ( 0.12 + 0.62 * abertura );
     vec3 ponto = vec3( sin( volta ) * raio, uv.y * altura, cos( volta ) * raio ) * tamanho;
     paraFora = normalize( vec3( sin( volta ), 0.35 - uv.y * 0.9, cos( volta ) ) );
@@ -61,22 +61,34 @@ const PINTURA_DA_COROA = `
     float quanto = clamp( idade / ${VIDA_DA_COROA.toFixed(2)}, 0.0, 1.0 );
     vec3 mancha = texture2D( ruido, vec2( lugar.x * 4.0, lugar.y * 0.4 - idade * 0.5 ) + sorte ).rgb;
     float fina = texture2D( ruido, vec2( lugar.x * 11.0, lugar.y * 0.55 - idade * 0.8 ) - sorte ).r;
+    fina = mix( mancha.r, fina, REALISMO );
+    // A coroa tem línguas de água de ponta redonda, umas mais altas que as outras
+    float quantas = 9.0;
+    float torto = lugar.x * quantas + ( mancha.g - 0.5 ) * 0.5 * REALISMO;
+    float qualLingua = mod( floor( torto ), quantas );
+    float doMeio = fract( torto ) * 2.0 - 1.0;
+    float comprida = 0.45 + 0.55 * fract( sin( qualLingua * 17.3 + sorte * 41.0 ) * 437.58 );
+    float beirada = 0.3 + ( comprida - 0.3 ) * sqrt( max( 0.0, 1.0 - doMeio * doMeio ) );
     // Rasga de cima para baixo
-    float inteira = 1.1 - lugar.y * lugar.y * 0.85 - quanto * quanto * 0.8 + ( mancha.r * 0.45 + fina * 0.55 - 0.5 ) * 2.1;
-    float tampa = smoothstep( 0.18, 0.34, inteira );
+    float inteira = 0.26 + ( beirada - lugar.y ) * 1.6 - quanto * quanto * 0.45 * REALISMO + ( mancha.r * 0.45 + fina * 0.55 - 0.5 ) * mix( 0.12, 1.5, REALISMO ) * lugar.y;
+    float tampa = degrau( 0.18, 0.34, inteira );
     if ( tampa < 0.02 ) discard;
     vec3 olho = normalize( cameraPosition - pontoDaCoroa );
-    vec3 normal = normalize( paraFora + vec3( mancha.g - 0.5, fina - 0.5, mancha.b - 0.5 ) * 1.5 );
+    vec3 normal = normalize( paraFora + vec3( mancha.g - 0.5, fina - 0.5, mancha.b - 0.5 ) * mix( 0.5, 1.5, REALISMO ) );
     normal *= sign( dot( normal, olho ) );
     float beira = 1.0 - max( 0.0, dot( normal, olho ) );
-    vec3 cor = mix( AGUA_ESCURA, AGUA_CLARA, clamp( 0.45 + normal.y * 0.35 + ( mancha.r - 0.5 ) * 1.2 + beira * 0.3, 0.0, 1.0 ) );
+    float claridade = clamp( 0.45 + normal.y * 0.35 + ( mancha.r - 0.5 ) * 1.2 + beira * 0.3, 0.0, 1.0 );
+    float emFaixas = 0.5 + 0.28 * degrau( 0.35, 0.6, claridade ) + 0.22 * degrau( 0.6, 0.85, claridade );
+    vec3 cor = mix( AGUA_ESCURA, AGUA_CLARA, mix( emFaixas, claridade, REALISMO ) );
     // Ferve nas beiradas do rasgo e no pé
-    float ferve = max( 1.0 - smoothstep( 0.3, 0.52, inteira ), smoothstep( 0.52, 0.66, fina * 0.7 + mancha.r * 0.3 + quanto * 0.12 ) );
-    ferve = max( ferve, 1.0 - smoothstep( 0.02, 0.2, lugar.y ) );
+    float ferve = max( 1.0 - degrau( 0.3, mix( 0.62, 0.52, REALISMO ), inteira ), degrau( 0.52, 0.66, fina * 0.7 + mancha.r * 0.3 + quanto * 0.12 ) );
+    ferve = max( ferve, 1.0 - degrau( 0.02, 0.2, lugar.y ) );
     cor = mix( cor, ESPUMA, ferve * 0.92 );
-    float sol = smoothstep( 0.88, 0.97, dot( reflect( -olho, normal ), DO_SOL ) );
+    // O traço azul do desenho, que some no realista
+    cor = mix( cor, CONTORNO, ( 1.0 - degrau( 0.27, 0.36, inteira ) ) * ( 1.0 - REALISMO ) );
+    float sol = degrau( 0.88, 0.97, dot( reflect( -olho, normal ), DO_SOL ) );
     cor = mix( cor, vec3( 1.0 ), sol );
-    gl_FragColor = vec4( cor, tampa * max( mix( 0.62, 0.95, max( ferve, beira ) ), sol ) * ( 1.0 - smoothstep( 0.8, 1.0, quanto ) ) );
+    gl_FragColor = vec4( cor, tampa * mix( 0.94, max( mix( 0.62, 0.95, max( ferve, beira ) ), sol ), REALISMO ) * ( 1.0 - smoothstep( 0.8, 1.0, quanto ) ) );
     #include <colorspace_fragment>
   }`;
 
@@ -104,13 +116,14 @@ const VERTICE_DAS_GOTAS = `
     vec3 sai = paraOnde * mix( 0.7, 2.3, sorteio.y ) + vec3( 0.0, mix( 3.4, 7.6, sorteio.z * ( 1.0 - sorteio.y * 0.4 ) ), 0.0 );
     vec3 ponto = paraOnde * 0.35 * tamanho + ( sai * tempo - vec3( 0.0, ${(GRAVIDADE / 2).toFixed(1)} * tempo * tempo, 0.0 ) ) * forca;
     vec3 rapidez = sai - vec3( 0.0, ${GRAVIDADE.toFixed(1)} * tempo, 0.0 );
-    float raio = mix( 0.025, 0.085, sorteio.x * sorteio.x ) * forca * step( 0.0, tempo ) * step( 0.0, ponto.y );
+    float raio = mix( 0.025, 0.085, sorteio.x * sorteio.x ) * ${(2.1 - 1.1 * REALISMO).toFixed(2)} * forca * step( 0.0, tempo ) * step( 0.0, ponto.y );
+    raio *= step( fract( ordem * 23.0 * 1.618 ), ${(0.3 + 0.7 * REALISMO).toFixed(2)} ); // no desenho, menos gotas e maiores
     some = 1.0;
     if ( ehNevoa > 0.5 ) {
       float quanto = clamp( idade / 0.95, 0.0, 1.0 );
       float freia = 1.0 - ( 1.0 - quanto ) * ( 1.0 - quanto );
       ponto = ( paraOnde * ( 0.15 + 0.75 * freia * sorteio.y ) + vec3( 0.0, 0.2 + ( 0.5 + 0.7 * sorteio.z ) * freia - 0.5 * quanto * quanto, 0.0 ) ) * tamanho;
-      raio = ( 0.26 + 0.42 * freia ) * tamanho;
+      raio = ( 0.26 + 0.42 * freia ) * ${(0.3 + 0.7 * REALISMO).toFixed(2)} * tamanho;
       some = smoothstep( 0.0, 0.12, quanto ) * ( 1.0 - quanto );
     }
     vec4 noMundo = modelMatrix * vec4( ponto, 1.0 );
@@ -138,14 +151,15 @@ const PINTURA_DAS_GOTAS = `
     if ( longe > 1.0 ) discard;
     if ( nevoa > 0.5 ) {
       float grumos = texture2D( ruido, lugar * 0.3 + qual * 7.0 + vec2( 0.0, -idade * 0.25 ) ).r;
-      float corpo = ( 1.0 - longe ) + ( grumos - 0.5 ) * 2.4;
-      gl_FragColor = vec4( mix( vec3( 0.55, 0.82, 0.95 ), ESPUMA, clamp( corpo + lugar.y * 0.3, 0.0, 1.0 ) ), smoothstep( 0.2, 1.1, corpo ) * smoothstep( 1.0, 0.6, longe ) * some * 0.85 );
+      float corpo = ( 1.0 - longe ) + ( grumos - 0.5 ) * mix( 0.9, 2.4, REALISMO );
+      float some2 = mix( smoothstep( 0.0, 0.25, some ), some, REALISMO );
+      gl_FragColor = vec4( mix( vec3( 0.55, 0.82, 0.95 ), ESPUMA, degrau( 0.0, 1.0, corpo + lugar.y * 0.3 ) ), degrau( 0.2, 1.1, corpo ) * smoothstep( 1.0, 0.6, longe ) * some2 * 0.85 );
     } else {
       // Uma bolinha de vidro: o fundo claro embaixo, a beirada escura e o sol em cima
       vec3 normal = vec3( lugar, sqrt( 1.0 - longe ) );
-      vec3 cor = mix( AGUA_CLARA, vec3( 0.8, 0.97, 1.0 ), smoothstep( 0.1, -0.7, lugar.y ) );
-      cor = mix( cor, AGUA_ESCURA, smoothstep( 0.45, 0.95, longe ) * 0.85 );
-      cor = mix( cor, vec3( 1.0 ), smoothstep( 0.86, 0.94, dot( normal, normalize( vec3( -0.4, 0.5, 0.75 ) ) ) ) );
+      vec3 cor = mix( AGUA_CLARA, vec3( 0.8, 0.97, 1.0 ), ( 1.0 - degrau( -0.7, 0.1, lugar.y ) ) );
+      cor = mix( cor, mix( CONTORNO, AGUA_ESCURA, REALISMO ), degrau( 0.45, 0.95, longe ) * 0.85 );
+      cor = mix( cor, vec3( 1.0 ), degrau( 0.86, 0.94, dot( normal, normalize( vec3( -0.4, 0.5, 0.75 ) ) ) ) );
       gl_FragColor = vec4( cor, 0.93 );
     }
     #include <colorspace_fragment>
@@ -174,7 +188,7 @@ const PINTURA_DOS_ANEIS = `
     float longe = length( lugar ) + ( mancha.r - 0.5 ) * 0.35;
     // O remendo de espuma, que abre e vai furando
     float frente = 0.35 + 1.25 * abertura;
-    float espuma = smoothstep( frente, frente - 0.25, longe ) * smoothstep( 0.1 + quanto * 0.75, 0.4 + quanto * 0.75, mancha.r * 0.45 + fina * 0.55 + smoothstep( frente - 0.6, frente - 0.1, longe ) * 0.32 );
+    float espuma = ( 1.0 - degrau( frente - 0.25, frente, longe ) ) * degrau( 0.1 + quanto * 0.75, 0.4 + quanto * 0.75, mancha.r * 0.45 + fina * 0.55 + smoothstep( frente - 0.6, frente - 0.1, longe ) * 0.32 );
     // Dois anéis de onda, claros de um lado e escuros do outro
     float onda = 0.0;
     for ( float i = 0.0; i < 2.0; i++ ) {
