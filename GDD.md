@@ -512,6 +512,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.35 De frente no hub, e Casa sem "Toque para começar" (versão 1.1.35, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **De frente:** parado no hub, o macaquinho se vira para a tela. Correndo, olha para onde vai.
+- **Casa:** saiu o "Toque para começar", e tocar no vazio não faz nada. A partida começa só nas ilhas, no "Toque para jogar". A tela de início continua com a frase dela.
+
 ### 9.1.34 A macaquinha no fim de cada ilha (versão 1.1.34, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Encontro em toda ilha:** na **primeira vitória** contra o chefe de cada ilha do hub, a ilha da macaquinha sobe do mar. Ele atravessa, a encontra, e o Kraken a leva para a próxima. Um toque pula a cena.
 
