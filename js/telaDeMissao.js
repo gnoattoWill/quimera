@@ -62,7 +62,7 @@ import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
-  criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarQuartoAoArrumar, enquadrarIlhaAoArrumar, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarQuartoAoArrumar, enquadrarIlhaAoArrumar, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
 } from './camera.js';
 import {
@@ -127,7 +127,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular, estaNaAlturaDoGolpe,
+  tentarPular, tentarMergulhar, estaNaAlturaDoGolpe,
 } from './combate.js';
 import {
   atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
@@ -138,6 +138,7 @@ import {
 } from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
 import { criarBolhasDoJogador } from './bolhasDoJogador.js';
+import { criarJatoDoJogador } from './jatoDoJogador.js';
 import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
@@ -239,6 +240,8 @@ const VIDA_NO_ENCONTRO_RARO = 0.5; // da de um chefe daquela ilha: ainda falta o
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
+const ESPIRROS_DO_MERGULHO = { quantidade: 7, raio: 1.6, tamanho: 0.6 }; // metros
+const TREMOR_DO_MERGULHO = 0.18; // sem acertar ninguém
 const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 3º golpe do combo
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
@@ -1787,6 +1790,26 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tocarBolha: () => tocarBolhaSoprada(),
   });
 
+  // O jato do Bochechudo na mão (versão 1.1.31)
+  const jatoDoJogador = criarJatoDoJogador(jogador, {
+    lerCombate: () => combate,
+    lerMapa: () => mapa,
+    listarAlvos: () => inimigosDaIlha,
+    tocarJato: () => tocarJatoDeAgua(),
+  });
+
+  // O mergulho chegou ao chão (versão 1.1.31): a água abre em volta
+  function espalharAguaDoMergulho() {
+    const { x, y, z } = jogador.modelo.position;
+    ondasDeImpacto.emitir(x, y, z);
+    for (let i = 0; i < ESPIRROS_DO_MERGULHO.quantidade; i++) {
+      const angulo = (i / ESPIRROS_DO_MERGULHO.quantidade) * Math.PI * 2;
+      espirrosDeAgua.emitir(x + Math.sin(angulo) * ESPIRROS_DO_MERGULHO.raio, y + 0.05, z + Math.cos(angulo) * ESPIRROS_DO_MERGULHO.raio, ESPIRROS_DO_MERGULHO.tamanho);
+    }
+    tocarSplash(true);
+    tremerCamera(TREMOR_DO_MERGULHO);
+  }
+
   const arremessos = criarArremessos({
     baterForte: darGolpeDoBichoJogado,
     listarAlvos: () => inimigosDaIlha,
@@ -2222,6 +2245,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (ehGolpeFinal) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL);
     };
     combate.aoSoltarBolha = bolhasDoJogador.soltar;
+    combate.aoSoltarJato = jatoDoJogador.soltar;
+    combate.mirarJato = jatoDoJogador.mirar;
+    combate.aoMergulhar = comboNoAr.mergulhar;
+    combate.aoBaterNoChao = espalharAguaDoMergulho;
     combate.aoGolpeFinal = comboNoAr.jogarNoChao;
     combate.aoLancar = comboNoAr.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
@@ -2681,6 +2708,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
       bolhasDoJogador.atualizar();
+      jatoDoJogador.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
@@ -2707,6 +2735,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       // Versão 1.0.58 (pedido do dono): no golpe que acaba a fase (a câmera lenta), quanto mais perto o jogador, mais zoom
       const estaApanhando = alvo?.ehChefe && foiOFimDaFase && tempoDeCameraLenta > 0;
+      const { position: ondeEleEsta } = jogador.modelo;
+      suavizarZoomDoPulo(tempoDesmaiado < 0 ? ondeEleEsta.y - obterAlturaDoChao(ondeEleEsta.x, ondeEleEsta.z, ondeEleEsta.y) : 0, segundosDoQuadro);
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
@@ -2774,9 +2804,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaApresentando(apresentacao)) return;
-      // Para baixo com o bicho na mão: joga o bicho no inimigo (versão 1.0.29)
+      // Para baixo com o bicho na mão: no ar, mergulha (versão 1.1.31); no chão, joga o bicho no inimigo (versão 1.0.29)
       if (nomeDaDirecao === 'baixo') {
-        if (!estaComemorando(comemoracao)) jogarBichoNoInimigo();
+        if (estaComemorando(comemoracao)) return;
+        if (estaNoAr(jogador.modelo.position)) tentarMergulhar(combate, jogador);
+        else jogarBichoNoInimigo();
         return;
       }
       if (nomeDaDirecao !== 'cima') return;

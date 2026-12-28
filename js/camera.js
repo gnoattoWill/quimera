@@ -71,6 +71,19 @@ function suavizarZoom(segundosDesdeUltimoQuadro) {
   return zoomAtual;
 }
 
+// O pulo (versão 1.1.31, pedido do dono: "faça dar zoom quando pula"): conforme ele sobe, a câmera chega perto, e volta
+// devagar quando ele pousa. Com um chefe ou alguém na mira chega menos, para o outro não sair da tela
+const ALTURA_DO_ZOOM_DO_PULO = [0.5, 2.3]; // metros do chão: começa e está cheio
+const APROXIMACAO_NO_PULO = { sozinho: 0.34, comAlvo: 0.22 }; // fração da distância
+const PARA_ELE_NO_PULO = 0.6; // 1: com alguém na mira, olharia só para ele
+const RAPIDEZ_DO_ZOOM_DO_PULO = { chegando: 9, voltando: 3.5 }; // por segundo
+let zoomDoPulo = 0; // 0 a 1
+export function suavizarZoomDoPulo(alturaDoChao, segundosDesdeUltimoQuadro) {
+  const pedido = THREE.MathUtils.smoothstep(alturaDoChao, ...ALTURA_DO_ZOOM_DO_PULO);
+  const rapidez = pedido > zoomDoPulo ? RAPIDEZ_DO_ZOOM_DO_PULO.chegando : RAPIDEZ_DO_ZOOM_DO_PULO.voltando;
+  zoomDoPulo += (pedido - zoomDoPulo) * (1 - Math.exp(-rapidez * segundosDesdeUltimoQuadro));
+}
+
 // Na próxima vez, a câmera vai direto para o enquadramento, sem viajar (ex.: ao entrar
 // num mapa diferente, onde não faz sentido deslizar do lugar anterior)
 export function pularCameraParaOEnquadramento() {
@@ -85,7 +98,7 @@ export function comecarTransicaoDeCamera() {
 
 // Enquadramento de jogo seguindo o jogador
 export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
-  const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
+  const distancia = suavizarZoom(segundosDesdeUltimoQuadro) * (1 - APROXIMACAO_NO_PULO.sozinho * zoomDoPulo);
   // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
   posicaoDesejada.set(
     posicaoDoJogador.x,
@@ -290,13 +303,15 @@ const alvoPerto = new THREE.Vector3();
 // estaApanhando: o golpe que acaba a fase do chefe (câmera lenta)
 export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, raioDoAlvo, estaApanhando, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
-  const meioX = (posicaoDoJogador.x + alvoX) / 2;
-  const meioZ = (posicaoDoJogador.z + alvoZ) / 2;
+  // No pulo ela olha mais para ele do que para o meio dos dois: senão, mais perto, ele sairia por baixo
+  const paraOAlvo = 0.5 * (1 - PARA_ELE_NO_PULO * zoomDoPulo);
+  const meioX = posicaoDoJogador.x + (alvoX - posicaoDoJogador.x) * paraOAlvo;
+  const meioZ = posicaoDoJogador.z + (alvoZ - posicaoDoJogador.z) * paraOAlvo;
   const folga = FOLGA_NAS_BORDAS_NA_MIRA + raioDoAlvo;
   const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + folga) / MEIA_LARGURA_VISIVEL;
   const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + folga) / MEIA_PROFUNDIDADE_VISIVEL;
   const afastamentoParaCaber = Math.min(AFASTAMENTO_MAXIMO_DA_MIRA, Math.max(afastamentoPelosLados, afastamentoPelaFrente));
-  const afastamento = Math.max(distancia, afastamentoParaCaber);
+  const afastamento = Math.max(distancia, afastamentoParaCaber) * (1 - APROXIMACAO_NO_PULO.comAlvo * zoomDoPulo);
   posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
   const ateOCorpo = Math.hypot(alvoX - posicaoDoJogador.x, alvoZ - posicaoDoJogador.z) - raioDoAlvo;

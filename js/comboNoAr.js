@@ -51,6 +51,18 @@ export function criarComboNoAr(jogador, acoes) {
     segurarNoAr(posicao, altura);
   }
 
+  // Solta os bichos para o chão, com força
+  function jogarNoChao() {
+    const combo = acoes.lerCombate().comboNoAr;
+    if (!combo) return;
+    const { mobs } = combo;
+    combo.mobs = [];
+    for (const mob of mobs) {
+      largar(mob, QUEDA_DO_GOLPE_FINAL);
+      caindoComForca.push(mob);
+    }
+  }
+
   return {
     // alvos: quem o golpe acertou. Os bichos sobem; o chefe e os tentáculos, não
     comecar(alvos) {
@@ -64,16 +76,11 @@ export function criarComboNoAr(jogador, acoes) {
       segurarNoAr(jogador.modelo.position, deOnde);
       acoes.aoSubir();
     },
-    // O golpe final vai acertar: solta os bichos para o chão
-    jogarNoChao() {
-      const combo = acoes.lerCombate().comboNoAr;
-      if (!combo) return;
-      const { mobs } = combo;
-      combo.mobs = [];
-      for (const mob of mobs) {
-        largar(mob, QUEDA_DO_GOLPE_FINAL);
-        caindoComForca.push(mob);
-      }
+    jogarNoChao, // o golpe final vai acertar
+    // O mergulho (versão 1.1.31): os bichos caem na frente dele, e o combo acaba
+    mergulhar() {
+      jogarNoChao();
+      acoes.lerCombate().comboNoAr = null;
     },
     // A cada quadro, depois do combate e antes dos bichos
     atualizar(segundos) {

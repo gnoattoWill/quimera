@@ -449,6 +449,7 @@ export function aplicarPoseDoCombo(partes, pose, recuo, extensao, lado = 0) {
   if (!partes) return;
   if (pose === 'cima') aplicarPoseDeCimaParaBaixo(partes, recuo, extensao);
   else if (pose === 'subir') aplicarPoseDeBaixoParaCima(partes, recuo, extensao);
+  else if (pose === 'mergulho') aplicarPoseDeMergulho(partes, recuo, extensao);
   else if (pose === 'bolha') aplicarPoseDeSoltarBolha(partes, lado, recuo, extensao);
   else aplicarPoseDoCorte(partes, pose === 'volta' ? 1 : -1, recuo, extensao);
   limitarDobraDosCotovelos(partes);
@@ -537,6 +538,39 @@ function aplicarPoseDeBaixoParaCima(partes, recuo, extensao) {
     misturar(partes.tronco.rotation, 'x', -0.25, extensao);
     misturar(partes.tronco.rotation, 'y', 0, extensao);
     misturar(partes.cabeca.rotation, 'x', -0.25, extensao);
+  }
+}
+
+// Mergulho (versão 1.1.31): encolhe com o bicho por cima da cabeça e desce de cabeça, esticado, com ele na frente
+function aplicarPoseDeMergulho(partes, recuo, extensao) {
+  if (recuo > 0) {
+    misturar(partes.quadril.rotation, 'x', -0.25, recuo);
+    misturar(partes.ombroDireito.rotation, 'x', -2.9, recuo);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -2.7, recuo);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.9, recuo);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.9, recuo);
+    misturar(partes.tronco.rotation, 'x', 0.1, recuo);
+    misturar(partes.tronco.rotation, 'y', 0, recuo);
+    misturar(partes.pernaEsquerda.rotation, 'x', -1.5, recuo);
+    misturar(partes.pernaDireita.rotation, 'x', -1.3, recuo);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 1.9, recuo);
+    misturar(partes.joelhoDireito.rotation, 'x', 1.9, recuo);
+  }
+  if (extensao > 0) {
+    misturar(partes.quadril.rotation, 'x', 2.1, extensao);
+    partes.quadril.position.y += 0.35 * extensao; // a cabeça não entra no chão
+    misturar(partes.tronco.rotation, 'x', 0, extensao);
+    misturar(partes.tronco.rotation, 'y', 0, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.7, extensao);
+    misturar(partes.ombroDireito.rotation, 'x', -2.8, extensao);
+    misturar(partes.ombroDireito.rotation, 'z', 0.1, extensao);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -2.8, extensao);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.1, extensao);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.3, extensao);
+    misturar(partes.pernaEsquerda.rotation, 'x', 0.15, extensao);
+    misturar(partes.pernaDireita.rotation, 'x', 0.35, extensao);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.3, extensao);
+    misturar(partes.joelhoDireito.rotation, 'x', 0.7, extensao);
   }
 }
 
