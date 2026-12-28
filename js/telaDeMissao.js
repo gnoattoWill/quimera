@@ -132,15 +132,11 @@ import {
   tentarPular, tentarMergulhar, estaNaAlturaDoGolpe,
 } from './combate.js';
 import {
-  atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
-  soltarMobPego,
+  atualizarMobPego, capturarMob, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
+  soltarMobPego, acharBichoParaTrocar, trocarBicho,
 } from './mobPego.js';
-import {
-  acharBichoParaTrocar, trocarBicho, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
-} from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
-import { criarBolhasDoJogador } from './bolhasDoJogador.js';
-import { criarJatoDoJogador } from './jatoDoJogador.js';
+import { criarGolpeEspalhado } from './golpeEspalhado.js';
 import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
@@ -178,9 +174,6 @@ const DISTANCIA_DO_BICHO_JOGADO_NO_MAR = 4; // metros para fora da beira (bicho 
 const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Bicho jogado (versão 1.0.29: deslizar para baixo, vai no inimigo)
-// Bicho de roupa (versão 1.0.72)
-const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
-const TAMANHO_DO_PUF = 0.38;
 // Dano (versão 1.1.4, pedido do dono: tudo 6 vezes maior), em pontos de vida
 const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // meio mob (GOLPES_PARA_DERROTAR_MOB): eles têm o dobro da vida desde a versão 1.1.5
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
@@ -243,7 +236,6 @@ const VIDA_NO_ENCONTRO_RARO = 0.5; // da de um chefe daquela ilha: ainda falta o
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
-const ESPIRROS_DO_MERGULHO = { quantidade: 7, raio: 1.6, tamanho: 0.6 }; // metros
 const TREMOR_DO_MERGULHO = 0.18; // sem acertar ninguém
 const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 3º golpe do combo
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
@@ -514,14 +506,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       soltarBichosDoChefe(quantidade, null, tipo);
     },
     porBichoNaMao: porBichoDeTesteNaMao,
-    vestirBicho: vestirBichoDeTeste,
     // A ilha da macaquinha com a cena pedida (versão 1.0.77); o save está guardado de lado
     verFinal(qualCena) {
       irParaIlhaDeTeste('final');
       porJogadorEm(0, 7, Math.PI);
       comecarEncontro(qualCena);
     },
-    tirarRoupa,
     jogarBichosNoMar() {
       for (const mob of mapa.mobsDoMapa.mobs) {
         if (!mob.modelo.visible || mob.capturado || mob.saltoGuiado || mapa.mobsDoMapa.estaGuardado(mob)) continue;
@@ -610,15 +600,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoAteAOnda = -1;
     ondaJaComecou = true;
   }
-  function vestirBichoDeTeste() {
-    tirarRoupa();
-    garantirBichos(1, salaDeTestes.bicho);
-    const [bicho] = pegarGuardados(mapa.mobsDoMapa, salaDeTestes.bicho, 1);
-    bicho.serPego();
-    const { x, y, z } = jogador.modelo.position;
-    bicho.posicionarPego(x + 0.8, y + 0.4, z, jogador.anguloDoCorpo);
-    vestirBicho(combate, bicho);
-  }
   function porBichoDeTesteNaMao() {
     const { mobPego } = combate;
     if (mobPego) {
@@ -627,10 +608,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     garantirBichos(1, salaDeTestes.bicho);
     pegarBichoGuardado(salaDeTestes.bicho);
-  }
-  function tirarRoupa() {
-    const vestido = despirBicho(combate, avisosDaRoupa);
-    if (vestido) mapa.mobsDoMapa.guardarMob(vestido.mob);
   }
   // Faltou bicho guardado: cria mais na hora
   function garantirBichos(quantidade, tipo) {
@@ -768,10 +745,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes >= GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
       tocarTapa();
     };
-    // Tapa (versão 1.0.34): deixa tonto sem dano: sem número
-    mob.aoLevarTapa = () => {
-      tocarTapa();
-    };
     // Capturar (só o nocauteado, pelo tapa; versão 1.0.12) conta como derrotar para a onda;
     // perdido (o jogador apanhou), volta a contar. Jogado no mar, some (aoMorrer).
     // (O derrotado pelo bicho não vira mais o bicho novo desde a versão 1.0.12: fica nocauteado.)
@@ -842,8 +815,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
-        acertarComBolha: (tiro) => bolhasDoJogador.acertarComBolha(tiro),
-        acharPerseguido: (tiro) => bolhasDoJogador.acharPerseguido(tiro),
+        acertarComTiro: (tiro) => golpeEspalhado.acertarComTiro(tiro),
       });
       novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, OPCOES_DOS_MAPAS, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
@@ -1394,7 +1366,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function fecharLojaDoVendedor() {
     mapa.lerVendedor().falar(false);
     document.body.classList.remove('naLoja');
-    vestirNaIlha(); // o que só estava à mostra some
     if (tempoParaAIlhaSubir > 0) tempoParaAIlhaSubir = ESPERA_DEPOIS_DA_LOJA;
   }
   // O jogo espera; ele, o bicho da mão e o vendedor se mexem
@@ -1405,11 +1376,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.lerVendedor().atualizar(segundos, ONDE_SE_COMPRA.x, ONDE_SE_COMPRA.z);
     const { x, y, distancia } = ENQUADRE_DO_VENDEDOR;
     enquadrarNaLoja(camera, centro.x + x, y, centro.z + LUGAR_DA_BARRACA.z, distancia, 0, segundos);
-  }
-  // Monta o corpo de novo, com o bicho vestido (ou sem ele)
-  function vestirNaIlha() {
-    vestirJogador(jogador);
-    religarMobPego(combate, jogador);
   }
   // Um bicho aparece já na mão (o do vendedor e o da sala de testes)
   function pegarBichoGuardado(tipo = 'peixe') {
@@ -1614,8 +1580,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
     };
-    // Tapa (versão 1.0.34): só o estalo
-    chefe.eventos.aoLevarTapa = () => tocarTapa();
     // O golpe que acaba uma fase: câmera lenta
     chefe.eventos.aoAcabarFase = () => {
       comecarCameraLenta(DURACAO_DA_CAMERA_LENTA, true);
@@ -1840,30 +1804,19 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   });
 
-  // As 3 bolhas do combo (versão 1.1.28)
-  const bolhasDoJogador = criarBolhasDoJogador(jogador, {
-    lerCombate: () => combate,
-    lerMapa: () => mapa,
-    listarAlvos: () => inimigosDaIlha,
-    tocarBolha: () => tocarBolhaSoprada(),
-  });
-
-  // O jato do Peixe na mão (versão 1.1.31)
-  const jatoDoJogador = criarJatoDoJogador(jogador, {
+  // O giro e o mergulho com o golpe do bicho da mão (versão 1.1.37)
+  const golpeEspalhado = criarGolpeEspalhado(jogador, {
     lerCombate: () => combate,
     lerMapa: () => mapa,
     listarAlvos: () => inimigosDaIlha,
     tocarJato: () => tocarJatoDeAgua(),
+    tocarBolha: () => tocarBolhaSoprada(),
   });
 
-  // O mergulho chegou ao chão (versão 1.1.31): a água abre em volta
-  function espalharAguaDoMergulho() {
+  // O mergulho chegou ao chão: a onda no chão; o resto é o golpe do bicho (golpeEspalhado.js)
+  function baterNoChaoComMergulho() {
     const { x, y, z } = jogador.modelo.position;
     ondasDeImpacto.emitir(x, y, z);
-    for (let i = 0; i < ESPIRROS_DO_MERGULHO.quantidade; i++) {
-      const angulo = (i / ESPIRROS_DO_MERGULHO.quantidade) * Math.PI * 2;
-      espirrosDeAgua.emitir(x + Math.sin(angulo) * ESPIRROS_DO_MERGULHO.raio, y + 0.05, z + Math.cos(angulo) * ESPIRROS_DO_MERGULHO.raio, ESPIRROS_DO_MERGULHO.tamanho);
-    }
     tocarSplash(true);
     tremerCamera(TREMOR_DO_MERGULHO);
   }
@@ -1874,16 +1827,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     podeApanhar: (alvo) => podeLevarOBichoJogado(alvo) && alvo.podeSerAcertado,
   });
 
-  // O corpo com o bicho vestido (ou sem ele) e o "puf"
-  const avisosDaRoupa = {
-    trocarCorpo(tipo) {
-      jogador.roupaDeBicho = tipo;
-      vestirNaIlha();
-      const { x, y, z } = jogador.modelo.position;
-      nuvensDeFumaca.emitir(x, y + ALTURA_DO_PUF, z, TAMANHO_DO_PUF);
-      tocarBolhaEstourando();
-    },
-  };
   // Trocar não para o jogo: sem comemoração (versão 1.0.72)
   function trocarDeBicho(novo) {
     trocarBicho(combate, jogador, novo);
@@ -2307,11 +2250,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tremerCamera(tremor);
       if (ehGolpeFinal) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL);
     };
-    combate.aoSoltarBolha = bolhasDoJogador.soltar;
-    combate.aoSoltarJato = jatoDoJogador.soltar;
-    combate.mirarJato = jatoDoJogador.mirar;
     combate.aoMergulhar = comboNoAr.mergulhar;
-    combate.aoBaterNoChao = espalharAguaDoMergulho;
+    combate.aoBaterNoChao = baterNoChaoComMergulho;
     combate.aoGolpeFinal = comboNoAr.jogarNoChao;
     combate.aoLancar = comboNoAr.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
@@ -2331,8 +2271,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     encontro.fase = 'passeando';
     encontro.tempo = 0;
     cancelarTapa(combate, jogador);
-    terminarDeVestir(combate, jogador, avisosDaRoupa);
-    tirarRoupa(); // sem o bicho na cabeça, que taparia o rosto na cena
     cortarApresentacao();
     tempoAteAOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
@@ -2567,7 +2505,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       prepararMapa('arena');
       prepararArcade();
       this.cena = mapa.cena;
-      jogador.roupaDeBicho = null; // o bicho vestido some no fim da partida (versão 1.0.72)
       vestirJogador(jogador);
       // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
@@ -2768,7 +2705,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           contarCaptura();
           comecarComemoracao(comemoracao);
         }
-        atualizarBichoDeRoupa(combate, jogador, segundosDesdeUltimoQuadro, avisosDaRoupa); // versão 1.0.72
         atualizarRastroDoGolpe(rastroDoGolpe, jogador.juntas, combate, segundosDesdeUltimoQuadro);
         tocarEscadinhaDosGolpes(segundosDoQuadro);
       }
@@ -2777,8 +2713,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       cegueira.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
-      bolhasDoJogador.atualizar();
-      jatoDoJogador.atualizar(segundosDesdeUltimoQuadro);
+      golpeEspalhado.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
@@ -2848,8 +2783,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         }
       }
       if (combate.mobPego) {
-        // Um tonto bem perto (versão 1.0.72), com a cabeça vazia: pega ele, e o da mão vira roupa
-        const novo = !combate.comboNoAr && acharBichoParaTrocar(combate, jogador, mapa.mobsDoMapa.mobs);
+        // Um tonto bem perto, fora do combo: troca (versão 1.1.37)
+        const novo = acharBichoParaTrocar(combate, jogador, mapa.mobsDoMapa.mobs);
         if (novo) {
           trocarDeBicho(novo);
           return;

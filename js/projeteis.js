@@ -9,7 +9,6 @@
 // - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo; estouroDosTiros.js).
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
 // nada é criado durante o jogo.
-import { medirAlturaDoAlvo } from './combate.js';
 import * as THREE from 'three';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
@@ -17,7 +16,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
-import { obterSolidos } from './terreno.js';
+import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_POR_TIPO = 72;
@@ -30,7 +29,8 @@ const TEMPO_SUMINDO = 0.2;
 const RITMO_DOS_TIROS_DOS_CHEFES = 1.05; // (0,75 desde a 1.0.64)
 const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
 const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
-const SUBIDA_DAS_DO_JOGADOR = 6; // m/s: sobem e descem até a altura de quem elas seguem
+const DESCIDA_DOS_DO_JOGADOR = 6; // m/s: soltos no ar, descem até a altura de sempre
+const GRAVIDADE_DOS_QUE_SALTAM = 17; // m/s²: os do mergulho saltam do chão
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // ========================================
@@ -46,7 +46,6 @@ const criarBolota = (raio) => criarPecaPorAneis([
 ]);
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
-// segue (as do jogador): persegue o inimigo mais perto; giro: radianos por segundo que ela vira, no máximo
 // cega: quem leva fica no escuro (cegueira.js)
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // obterMaterial: um material próprio, transparente e sem contorno, que se mexe sozinho
@@ -145,11 +144,12 @@ TIPOS.bolhaDoMar = {
   criar: () => criarBolota(0.36),
 };
 
-// As do jogador (versão 1.1.27, bolhasDoJogador.js): só acertam inimigos. Um azul mais forte que o das do cavalo-marinho, que machucam
+// Os do jogador (golpeEspalhado.js): só acertam inimigos. Azul e roxo mais fortes que os dos bichos, que machucam
 TIPOS.bolhaDoJogador = {
-  ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, segue: { giro: 11 }, duracao: 1.8,
+  ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, duracao: 0.8,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
+TIPOS.tintaDoJogador = { ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, brilho: 0x4a1cc0, duracao: 0.8 };
 
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
@@ -160,7 +160,7 @@ const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
 // eventos: { ferir(x, z, ehDeMob), cegar() (a tinta do polvo acertou), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
-//   acertarComBolha(tiro), acharPerseguido(tiro) (as do jogador, bolhasDoJogador.js) }
+//   acertarComTiro(tiro) (os do jogador, golpeEspalhado.js) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -179,7 +179,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
+      lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, subida: 0, golpe: null, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
     }
     grupos[nome] = {
       tipo,
@@ -210,7 +210,8 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
     tiro.tamanho = 1;
-    tiro.perseguido = null; // as do jogador (bolhasDoJogador.js)
+    tiro.golpe = null; // os do jogador (golpeEspalhado.js)
+    tiro.subida = 0;
     if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
@@ -222,10 +223,17 @@ export function criarProjeteis(cena, opcoes, eventos) {
     grupo.lista[grupo.vivos] = tiro;
   }
 
-  function virarPara(tiro, giroMaximo, alvo) {
-    if (!alvo) return;
-    const falta = Math.atan2(alvo.x - tiro.x, alvo.z - tiro.z) - tiro.angulo;
-    tiro.angulo += Math.max(-giroMaximo, Math.min(giroMaximo, Math.atan2(Math.sin(falta), Math.cos(falta))));
+  // O salto do mergulho, ou a descida até a altura do voo de sempre
+  function mudarAltura(tiro, segundos) {
+    const pedida = obterAlturaDoChao(tiro.x, tiro.z, tiro.altura) + ALTURA_DO_VOO;
+    if (tiro.subida === 0) {
+      const maximo = DESCIDA_DOS_DO_JOGADOR * segundos;
+      tiro.altura += Math.max(-maximo, Math.min(maximo, pedida - tiro.altura));
+      return;
+    }
+    tiro.altura += tiro.subida * segundos;
+    tiro.subida -= GRAVIDADE_DOS_QUE_SALTAM * segundos;
+    if (tiro.subida < 0 && tiro.altura <= pedida) tiro.subida = 0;
   }
 
   function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro, alturaDoJogador) {
@@ -244,13 +252,8 @@ export function criarProjeteis(cena, opcoes, eventos) {
       }
       return true;
     }
-    if (grupo.tipo.ehDoJogador) {
-      const perseguido = eventos.acharPerseguido(tiro);
-      const falta = ALTURA_DO_VOO + (perseguido ? medirAlturaDoAlvo(perseguido) : 0) - tiro.altura;
-      const maximo = SUBIDA_DAS_DO_JOGADOR * segundos;
-      tiro.altura += Math.max(-maximo, Math.min(maximo, falta));
-      virarPara(tiro, grupo.tipo.segue.giro * segundos, perseguido);
-    } else tiro.angulo += tiro.curva * segundos;
+    if (grupo.tipo.ehDoJogador) mudarAltura(tiro, segundos);
+    else tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
@@ -259,7 +262,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       tiro.sumindo = 0;
       return true;
     }
-    if (grupo.tipo.ehDoJogador && eventos.acertarComBolha(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
+    if (grupo.tipo.ehDoJogador && eventos.acertarComTiro(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
     if (tiro.tempo < TEMPO_CRESCENDO || tiro.sumindo >= 0) return true;
     for (const solido of obterSolidos()) {
       if (Math.hypot(tiro.x - solido.x, tiro.z - solido.z) > (solido.raio || 0) + RAIO_DO_TIRO_NO_SOLIDO) continue;

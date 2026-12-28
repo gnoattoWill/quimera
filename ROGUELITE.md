@@ -53,7 +53,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música:** a mesma do resto do jogo (versão 1.1.14; GDD 9.1.14).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
-- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando: **sempre machuca** (4) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
+- **O bicho capturado é a melhor arma contra o chefe.** O tapa tira só 3 (versão 1.1.37, pedido do dono; GDD 9.1.37). Arremessado, causa mais dano que golpeando: **sempre machuca** (4) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
 - **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
@@ -82,7 +82,7 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Rajada de socos** | tiros | leva as duas luvas para trás e treme | soca varrendo de um lado para o outro; um soco, uma onda de choque |
 | **Chuva de socos** | tiros | agacha e olha para o céu | soca para cima e as ondas caem em volta do jogador, cada uma numa sombra que cresce |
 
-- **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
+- **O tapa tira só 3** (versão 1.1.37, pedido do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
 - **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3; a chuva, 14, 20 e 26.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
@@ -169,20 +169,17 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 - **Cura na partida só comprando** do Caranguejo-eremita (versão 1.0.85, pedido do dono): nem banana, nem ao vencer o chefe. A Vida extra levanta com metade da barra (versão 1.0.84).
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
-  2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
+  2. um bicho na mão, cada um com o seu golpe (o vestido saiu na versão 1.1.37, 5.1);
   3. duplas e bichos raros (feito na versão 1.0.73; saíram na 1.0.80, pedido do dono);
   4. teste de estilo realista, só no visualizador.
 
-### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
-- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com o Cavalo-marinho e o Polvo (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26). No ar, deslizar para baixo é o **mergulho**; com o Peixe, cada toque é um **jato** (versão 1.1.36, GDD 9.1.36).
-- O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
-- **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão.
-- **Mão vazia** depois de jogar o bicho: a roupa volta a ser bicho e vai para a mão. **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só cai quando o jogador perde.
+### 5.1 Bicho na mão (versão 1.0.72; um só desde a 1.1.37, pedido do dono)
+- **Combo** (versão 1.1.37, pedido do dono; GDD 9.1.37): 4 golpes e um **giro** que espalha o golpe do bicho da mão. Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (GDD 9.1.26). No ar, deslizar para baixo é o **mergulho**, que também espalha o golpe dele.
+- O macaquinho leva **1 bicho**, na mão. As roupas de bicho (touquinhas) saíram na versão 1.1.37.
+- **Capturar:** de mão vazia, cada tapa tira 3. O bicho derrotado fica tonto, e o tapa seguinte o pega. **Trocar:** com a mão cheia e fora de um combo, tocar perto de um tonto (2 m) pega ele, e o antigo some.
+- **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só sai da mão jogado, trocado ou quando o jogador perde.
 
-| Bicho | Jogado | Roupa | Poder |
-|---|---|---|---|
-| **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | só enfeite (versão 1.0.83; atacava 25% mais rápido) |
-| **Cavalo-marinho** e **Polvo** (versão 1.1.36) | quica em mais 1 alvo | gorro de cada um | só enfeite |
+Jogado, qualquer um quica em mais 1 alvo.
 
 Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na versão 1.0.80 (pedido do dono).
 

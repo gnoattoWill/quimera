@@ -72,15 +72,6 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
         // Conta mesmo se ele se soltou com o bicho no ar (versão 1.0.71)
         if (estaVivo(tentaculo) && estaNaLuta(tentaculo)) ferirTentaculo(tentaculo, Math.round(DANO_DO_BICHO_ARREMESSADO * forca));
       },
-      // Tapa: arranca o tonto; no que ainda luta não faz nada (como nos chefes)
-      receberTapa() {
-        if (!tentaculo.podeSerAcertado) return;
-        if (tentaculo.estado === 'tonto') arrancarTentaculo(tentaculo);
-        else {
-          tentaculo.tranco = 0.5;
-          tentaculo.chefe.eventos.aoLevarTapa?.();
-        }
-      },
     };
     tentaculo.estrelinhas = criarEstrelinhas(alvo, 1.5, 1, 1.3, 3);
     guardarTentaculo(tentaculo);

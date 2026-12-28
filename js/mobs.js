@@ -34,6 +34,8 @@ import { obterAlturaDoChao } from './terreno.js';
 import { acharCaminhoPelosBlocos } from './caminhoPelosBlocos.js';
 import { criarEstrelinhas, levarUmGolpe, DANO_DE_UM_GOLPE, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
+import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
 import { criarSopro } from './tirosDosMobs.js';
 import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { tocarEstrelaAparecendo } from './sons.js';
@@ -53,7 +55,7 @@ const REGRAS_DE_QUEM_SOPRA = {
 // Peixe: enche a boca devagar e solta o jato, que era do Bochechudo (jatoDeAgua.js)
 const REGRAS_DO_PEIXE = { ...REGRAS_DE_QUEM_SOPRA, soltaJato: true, velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4 };
 const REGRAS_DO_CAVALO_MARINHO = { ...REGRAS_DE_QUEM_SOPRA, alturaDoNumero: 1.05 };
-const REGRAS_DO_POLVO = { ...REGRAS_DE_QUEM_SOPRA, alturaDoNumero: 0.7, velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4, raio: 0.42 };
+const REGRAS_DO_POLVO = { ...REGRAS_DE_QUEM_SOPRA, cega: true, alturaDoNumero: 0.7, velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4, raio: 0.42 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
@@ -73,6 +75,7 @@ function aumentarRegras(regras) {
 // (até o aviso) e o trava DURACAO_DA_TRAVA. O atordoamento por 3 golpes seguidos saiu na 1.0.6:
 // agora o 3º golpe derrota.
 const DURACAO_DA_TRAVA = 0.4; // segundos
+const DURACAO_DA_CEGUEIRA = 3; // segundos sem atacar (versão 1.1.37); outra gota recomeça a conta
 const DURACAO_DO_TRANCO = 0.3; // segundos: o corpo encolhe e estica quando apanha
 
 
@@ -142,6 +145,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
       mob.tempoNoEstado += segundosDoMob;
       mob.tempoVivo += segundosDesdeUltimoQuadro;
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
+      mob.tempoCego = Math.max(0, mob.tempoCego - segundosDesdeUltimoQuadro);
       mob.estado(mob, contexto, segundosDoMob);
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
@@ -153,6 +157,8 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
       // só no nocaute (3 golpes). Desde a versão 1.0.27 (pedido do dono) a vida não volta sozinha.
       const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? ESTRELAS_DO_NOCAUTE : 0, estaNaTela);
+      mob.pingosDeTinta.visible = mob.tempoCego > 0;
+      mob.pingosDeTinta.rotation.y = -mob.tempoVivo * 5;
       mob.barrinhaDeVida.atualizar(segundosDesdeUltimoQuadro, mob.vida / mob.regras.vidaMaxima, estaNaTela && !mob.estaNocauteado);
     }
     separarMobs(mobs, contexto, segundosDesdeUltimoQuadro);
@@ -249,7 +255,7 @@ function escolherQuemVaiAtacar(mobs, contexto, segundos) {
     escolhido.temAVez = true;
   }
 }
-const podeTerAVez = (mob) => mob.estado === estadoPerseguindo && mob.podeSerAcertado && mob.modelo.visible;
+const podeTerAVez = (mob) => mob.estado === estadoPerseguindo && mob.tempoCego <= 0 && mob.podeSerAcertado && mob.modelo.visible;
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
   const tipo = TIPOS_DE_MOB[idDoTipo];
@@ -295,6 +301,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoNoLugar: 0, // segundos até escolher outro lugar
     tempoEsperandoAVez: 0, // segundos esperando (quem espera mais ataca primeiro)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
+    tempoCego: 0, // > 0: com tinta nos olhos
+    pingosDeTinta: null,
     estrelinhas: null,
     estaPego: false, // na mão do jogador (versão 0.20.69, mobPego.js)
     capturado: false, // é do jogador (versão 0.20.70)
@@ -338,13 +346,10 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
     },
-    // Tapa (versão 1.0.34, pedido do dono: "faça o tapa não dar dano"): não tira vida, só deixa
-    // tonto, pronto para ser pego. O dano vem do bicho capturado
-    receberTapa() {
+    // A tinta do polvo que o jogador segura (versão 1.1.37, golpeEspalhado.js): ele não enxerga e não ataca
+    cegar() {
       if (!mob.podeSerAcertado || mob.estaNocauteado) return;
-      mob.tranco = 1;
-      mob.aoLevarTapa?.(mob);
-      nocautear(mob);
+      mob.tempoCego = DURACAO_DA_CEGUEIRA;
     },
     // ----- Pego pelo jogador (versão 0.20.69, decisão do dono; mobPego.js) -----
     podeSerPego() {
@@ -362,6 +367,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.visible = true;
       mob.podeSerAcertado = false;
       mob.tempoAtordoado = 0;
+      mob.tempoCego = 0;
       mob.aviso = 0;
       mob.soprando = 0;
       mob.tranco = 0;
@@ -399,6 +405,11 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.vida = 0;
       morrerNaHora(mob);
     },
+    // O jogador pegou outro no lugar dele (versão 1.1.37, mobPego.js)
+    sumirNaFumaca() {
+      mob.vida = 0;
+      morrerNaHora(mob);
+    },
     jogarNoMar(deX, deY, deZ, noMar) {
       mob.modelo.scale.setScalar(mob.escala);
       mob.estaPego = false;
@@ -426,8 +437,31 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas dos golpes, logo acima da cabeça
   mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala, 1, ESTRELAS_DO_NOCAUTE);
+  mob.pingosDeTinta = criarPingosDeTinta(opcoes);
+  mob.pingosDeTinta.position.y = (regras.alturaDoNumero + 0.15) / regras.escala; // no lugar das estrelinhas
+  modelo.add(mob.pingosDeTinta);
   mob.barrinhaDeVida = criarBarrinhaDeVida(modelo, (regras.alturaDoNumero + 0.3) / regras.escala, regras.escala);
   return mob;
+}
+
+// Três pingos de tinta rodando em cima da cabeça de quem está cego. Um desenho só, o mesmo para todos
+let formaDosPingos = null;
+function criarPingosDeTinta(opcoes) {
+  if (!formaDosPingos) {
+    const pingo = criarPecaPorAneis([
+      { y: -0.09, pontos: anelRedondo(7, 0.035, 0.035), luz: 0.8 }, { y: -0.03, pontos: anelRedondo(7, 0.075, 0.075), luz: 1 },
+      { y: 0.05, pontos: anelRedondo(7, 0.045, 0.045), luz: 1.2 }, { y: 0.15, pontos: [[0, 0]], luz: 1.4 },
+    ]);
+    const tinta = juntarGeometrias([0, 1, 2].map((i) => {
+      const angulo = (i / 3) * Math.PI * 2;
+      return { geometria: pingo, matriz: new THREE.Matrix4().makeTranslation(Math.cos(angulo) * 0.24, 0, Math.sin(angulo) * 0.24) };
+    }));
+    formaDosPingos = { tinta, contorno: criarGeometriaDoContorno(tinta, CONTORNO_DO_CORPO) };
+  }
+  const grupo = new THREE.Group();
+  grupo.add(new THREE.Mesh(formaDosPingos.tinta, obterMaterial(0x8a4cff, opcoes, { brilho: 0x4a1cc0 })), new THREE.Mesh(formaDosPingos.contorno, obterMaterialDoContorno(opcoes)));
+  grupo.visible = false;
+  return grupo;
 }
 
 function mudarDeEstado(mob, novoEstado) {
@@ -441,6 +475,14 @@ function mudarDeEstado(mob, novoEstado) {
 function estadoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
+  // Cego de tinta: fica no lugar, procurando de um lado para o outro
+  if (mob.tempoCego > 0) {
+    mob.angulo += Math.sin(mob.tempoCego * 5) * 5 * segundos;
+    mob.modelo.rotation.y = mob.angulo;
+    andar(mob, 0, 0, 0, segundos, contexto);
+    posar(mob, segundos, 0.4);
+    return;
+  }
   if (obedecerOrdens(mob, distancia, contexto, segundos)) return;
   // Não é a vez dele: espera no lugar dele, longe dos outros
   if (!mob.temAVez) {
@@ -758,6 +800,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.empurraoZ = 0;
   mob.tranco = 0;
   mob.tempoAtordoado = 0;
+  mob.tempoCego = 0;
   mob.tempoPerto = 0;
   mob.modelo.rotation.x = 0;
 }
@@ -768,7 +811,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
 function nocautear(mob) {
   tocarEstrelaAparecendo(ESTRELAS_DO_NOCAUTE);
   mob.estaNocauteado = true;
-  mob.vidaAntesDoNocaute = mob.vida; // 0 se foi derrotado; o tapa não tira nada
+  mob.tempoCego = 0;
   mob.empurraoX = 0;
   mob.empurraoZ = 0;
   ficarAtordoado(mob, DURACAO_DO_NOCAUTE);
@@ -783,7 +826,7 @@ function ficarAtordoado(mob, duracao) {
 // do dono: "a vida dos inimigos não recuperar") acorda com 1 golpe só: o próximo nocauteia de novo.
 function acordarDoNocaute(mob) {
   mob.estaNocauteado = false;
-  mob.vida = Math.max(1, mob.vidaAntesDoNocaute); // tonto só pelo tapa: a vida que tinha (versão 1.0.34)
+  mob.vida = 1;
   mob.tempoSemApanhar = 0;
   mob.estrelinhas.zerar();
   mob.barrinhaDeVida.zerar();
