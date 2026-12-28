@@ -250,3 +250,4 @@
   - [x] **Versão 1.1.39:** todos os tiros com desenho realista (GDD 9.1.39).
   - [x] **Versão 1.1.40:** mar, splash, nuvens e tiros no meio-termo entre o realista e o visual do jogo (GDD 9.1.40).
   - [x] **Versão 1.1.41:** a bola de fogo da Moreia volta a ser a realista da 1.1.39 (GDD 9.1.40).
+  - [x] **Versão 1.1.42:** mar e nuvens mais perto do desenho da 1.1.39 (GDD 9.1.42).
