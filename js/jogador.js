@@ -33,7 +33,6 @@ export function criarJogador() {
     partesDoCorpo,
     sombra,
     juntas: null, // preenchidas por vestirJogador
-    roupaDeBicho: null, // o tipo do bicho vestido (versão 1.0.72, bichoDeRoupa.js)
     estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,
     velocidadeDeGiro: 0, // radianos por segundo, para inclinar o corpo nas curvas
@@ -41,10 +40,9 @@ export function criarJogador() {
   };
 }
 
-// Monta o corpo do jogador: o macaquinho, com o bicho vestido (bichoDeRoupa.js) se houver
+// Monta o corpo do jogador: o macaquinho
 export function vestirJogador(jogador) {
-  const { roupaDeBicho } = jogador;
-  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupaDeBicho });
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true });
   porEixoDoGolpeNaMao(jogador.juntas);
 }
 

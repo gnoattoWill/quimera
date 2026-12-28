@@ -23,7 +23,7 @@ const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanic
 const SO_NO_NAVIO = 'navio'; // a luta do Kraken depende do convés: ele não vai para a sala quadriculada
 const RITMO_LENTO = 0.25;
 
-// acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(), vestirBicho(), tirarRoupa(),
+// acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(),
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), lerGolpesDoChefe(), mandarChefe(golpe),
 //   golpesDosBichos, mandarBicho(golpe), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
@@ -36,7 +36,7 @@ export function criarSalaDeTestes(acoes) {
     ilha: 'debug', // onde ele está: 'debug' (a sala quadriculada) ou uma ilha
     chefe: 'tropical', // de quem são os botões: a ilha dele, em CHEFES_DA_SALA
     querIlhaDele: false,
-    bicho: 'peixe', // o que os botões de bicho soltam, vestem e mostram (mobs.js)
+    bicho: 'peixe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
     montar,
@@ -179,8 +179,6 @@ export function criarSalaDeTestes(acoes) {
         criarAcao('Soltar 1', () => acoes.soltarBichos(1, sala.bicho)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5, sala.bicho)),
         criarAcao('Pôr na mão', acoes.porBichoNaMao),
-        criarAcao('Vestir', acoes.vestirBicho),
-        criarAcao('Tirar a roupa', acoes.tirarRoupa),
         criarAcao('Jogar todos no mar', acoes.jogarBichosNoMar),
         criarAcao('Tirar todos', acoes.tirarBichos),
         criarBotao('Ver o bicho', () => verModelo(sala.bicho)),

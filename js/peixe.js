@@ -1,7 +1,7 @@
 // A pose do Peixe (versão 1.0.61, pedido do dono): um peixe fora d'água, que se dobra e pula sem parar, virando de um
 // lado para o outro. Para atacar (versão 1.1.36, o golpe que era do Bochechudo), fica em pé, de boca fechada, e as bochechas
 // enchem até virar uma bola (o aviso); depois elas se esvaziam enquanto o jato sai (jatoDeAgua.js). Capturado, vira arma: o
-// macaquinho o segura pelo rabo (mobPego.js) e cada toque é um jato (jatoDoJogador.js).
+// macaquinho o segura pelo rabo (mobPego.js) e bate com ele; no giro, ele solta o jato (golpeEspalhado.js).
 // O modelo fica em peixeDesenho.js (o antigo, grotesco, saiu na versão 1.0.70). Olha para +z.
 import * as THREE from 'three';
 

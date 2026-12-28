@@ -1,8 +1,10 @@
 // Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4):
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
-// - Atacar: com o bicho na mão, cada toque usa o ataque dele (combos.js): o peixe solta um jato; o cavalo-marinho
-//   e o polvo batem como uma espada e depois soltam bolhas.
+// - Atacar: com o bicho na mão, cada toque bate com ele, como uma espada (combos.js); o 5º é um giro que espalha o golpe dele
+//   (golpeEspalhado.js).
+// - Trocar (versão 1.1.37, pedido do dono: sem as touquinhas, ele leva um bicho só): tocar perto de um tonto, fora do meio de
+//   um combo, pega o novo; o da mão some numa fumaça.
 // - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
 //   (jogarMobPegoNoMar).
 // - Não gasta nem cai quando o jogador apanha (versão 1.0.81, pedidos do dono): só sai da mão jogado, ou quando
@@ -10,6 +12,10 @@
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
 import * as THREE from 'three';
+import { JANELA_DO_COMBO } from './combate.js';
+import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+
+const ALCANCE_DA_TROCA = 2; // metros até a borda do bicho tonto, com outro na mão
 
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDaMao = new THREE.Vector3();
@@ -29,15 +35,33 @@ export function capturarMob(combate, jogador, mob) {
 }
 
 // mob: já capturado
-export function porNaMao(combate, jogador, mob) {
+function porNaMao(combate, jogador, mob) {
   combate.mobPego = { mob };
   // O peixe faz o papel da lâmina: o eixo do golpe passa a mandar nas mãos
   jogador.juntas.eixoNasMaos = jogador.juntas.eixoDoGolpe;
 }
 
-// O corpo foi montado de novo com o bicho na mão (roupa nova na ilha do vendedor, versão 1.0.59)
-export function religarMobPego(combate, jogador) {
-  if (combate.mobPego) jogador.juntas.eixoNasMaos = jogador.juntas.eixoDoGolpe;
+// O bicho tonto que o toque pega com a mão cheia (de qualquer lado), ou null. No meio do combo, não: o toque é um golpe
+export function acharBichoParaTrocar(combate, jogador, mobs) {
+  if (!combate.mobPego?.mob.estaPego || combate.golpe || combate.tempoDesdeOGolpe <= JANELA_DO_COMBO || combate.comboNoAr || combate.tempoAtordoado > 0 || combate.empurrao) return null;
+  const posicao = jogador.modelo.position;
+  let maisPerto = null;
+  let menorFolga = ALCANCE_DA_TROCA;
+  for (const mob of mobs) {
+    if (!podeSerCapturadoPeloTapa(mob) || Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    const folga = Math.hypot(mob.x - posicao.x, mob.z - posicao.z) - (mob.raio || 0);
+    if (folga > menorFolga) continue;
+    menorFolga = folga;
+    maisPerto = mob;
+  }
+  return maisPerto;
+}
+
+export function trocarBicho(combate, jogador, novo) {
+  const { mob } = combate.mobPego;
+  soltarDaMao(combate, jogador);
+  mob.sumirNaFumaca();
+  capturarMob(combate, jogador, novo);
 }
 
 // Joga o bicho no MAR (versão 1.0.12), num arco, na direção em que o personagem está virado; ao cair
@@ -53,7 +77,6 @@ export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   const frenteX = jogador.modelo.position.x + Math.sin(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
   const frenteZ = jogador.modelo.position.z + Math.cos(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
   mob.jogarNoMar(posicao.x, posicao.y, posicao.z, acharLugarNoMar(frenteX, frenteZ, lugarNoMar));
-  chamarARoupa(combate);
   combate.arremessoNoMar = 0; // a pose do arremesso (atualizarArremessoNoMar)
   return true;
 }
@@ -69,14 +92,8 @@ export function jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegar) {
   soltarDaMao(combate, jogador);
   const posicao = mob.modelo.position;
   mob.jogarNoAlvo(posicao.x, posicao.y, posicao.z, alvo, aoChegar);
-  chamarARoupa(combate);
   combate.arremessoNoMar = 0; // a mesma pose do arremesso
   return true;
-}
-// Mão vazia por ter jogado o bicho: daqui a pouco o vestido vem para ela (bichoDeRoupa.js)
-const ESPERA_PARA_A_ROUPA_VIR = 0.4; // segundos: o arremesso termina antes
-function chamarARoupa(combate) {
-  if (combate.bichoVestido) combate.esperaDaRoupa = ESPERA_PARA_A_ROUPA_VIR;
 }
 const DISTANCIA_PARA_MIRAR_NO_MAR = 30; // metros: um ponto bem à frente, para achar a beira daquele lado
 const DURACAO_DO_ARREMESSO_NO_MAR = 0.4; // segundos da pose
@@ -134,7 +151,7 @@ export function medirDesvioDaFrente(anguloDoCorpo, posicao, alvo) {
 }
 
 // O bicho sai da mão (não muda o mob)
-export function soltarDaMao(combate, jogador) {
+function soltarDaMao(combate, jogador) {
   combate.mobPego = null;
   if (jogador.juntas) jogador.juntas.eixoNasMaos = null;
 }

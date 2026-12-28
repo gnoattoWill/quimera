@@ -3,9 +3,9 @@
 // - o corpo vira para o bicho que estiver bem perto (ALCANCE_DA_MIRA); sem nenhum, o tapa sai para a frente;
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
-// - no momento do golpe, o bicho que estiver na frente, ao alcance, fica TONTO. Desde a
-//   versão 1.0.34 (pedido do dono) o tapa NÃO DÁ DANO: nem no mob nem no chefe. Se ele
-//   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
+// - no momento do golpe, quem estiver na frente, ao alcance, leva DANO_DO_TAPA (versão 1.1.37, pedido do dono:
+//   "a mão vazia dar 3 de dano, e o jogador tem que derrotar um mob com as mãos pra capturar"; da 1.0.34 à 1.1.36
+//   o tapa só deixava tonto). O bicho DERROTADO fica tonto (as estrelas girando), e o tapa seguinte o CAPTURA;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
 // Sem ninguém por perto (versão 1.0.31, pedido do dono): no lugar do tapa ele BATE NO PEITO
@@ -17,6 +17,8 @@
 import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa, medirDesvioDaFrente } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
+import { medirValorNoChefe } from './chefes.js';
 import { tocarTapa, tocarTamborDoPeito } from './sons.js';
 
 // ===== Valores para ajustar testando =====
@@ -24,6 +26,7 @@ const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
 const FIM_DA_PREPARACAO = 0.12; // segundos: braço para trás
 const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que captura)
 const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
+const DANO_DO_TAPA = 3; // pontos de vida, em bicho e em chefe (o golpe com o bicho na mão tira 6 e 12), vezes a força dos prêmios
 const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
 // Mira automática (versão 1.0.65, pedido do dono: voltou, só que mais de perto; era 3,5 e 4,5 no tapa)
 export const ALCANCE_DA_MIRA = 2; // metros até a borda do alvo: daqui para dentro ele vira sozinho
@@ -113,7 +116,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
   if (!tapa.jaGolpeou && tapa.tempo >= MOMENTO_DO_GOLPE) golpearComTapa(combate, jogador, mobs, tapa);
 }
 
-// O momento do golpe: deixa tonto o bicho da frente ou captura o nocauteado
+// O momento do golpe: machuca quem está na frente ou captura o nocauteado
 function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
@@ -130,13 +133,11 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
       terminarTapa(combate, partes);
     }
   } else if (alvo) {
-    // Bicho e chefe: sem dano (receberTapa). Pedra, coqueiro e bolha: um golpe, como antes
-    if (alvo.receberTapa) {
-      alvo.receberTapa();
-      return;
-    }
+    // Pedra, coqueiro e gaiola não ligam para o valor. O golpe vale mais no chefe (chefes.js): aqui se desconta
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-    alvo.receberGolpe(1, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
+    const descontoNoChefe = alvo.ehChefe || alvo.ehTentaculo ? DANO_DE_UM_GOLPE / medirValorNoChefe(DANO_DE_UM_GOLPE) : 1;
+    const valor = DANO_DO_TAPA * combate.forcaDoGolpe * descontoNoChefe;
+    alvo.receberGolpe(1, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, valor);
   }
 }
 
@@ -199,7 +200,7 @@ function medirEsticada(jogador, alvo) {
 // Bicho que dá para acertar mais perto, até "alcance" metros (mais o raio dele). Com "angulo",
 // só os que estão na frente (ANGULO_DO_GOLPE para cada lado). Desde a versão 1.0.12 vale qualquer
 // inimigo (o tapa bate); o nocauteado é pego.
-// Um bicho sempre na frente do chefe: é ele que serve de arma (no chefe o tapa não tira nada)
+// Um bicho sempre na frente do chefe: é ele que serve de arma 
 const ehChefe = (alvo) => Boolean(alvo.ehChefe);
 const naoEhChefe = (alvo) => !alvo.ehChefe;
 function acharAlvoDoTapa(alvos, posicao, alcance, anguloDaFrente) {

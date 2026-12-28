@@ -132,12 +132,6 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
       if (dano <= 0) return;
       causarDanoNoChefe(chefe, medirValorNoChefe(golpes), frenteX, frenteZ);
     },
-    // Tapa (versão 1.0.34): não tira vida; ele só balança
-    receberTapa() {
-      if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
-      chefe.tranco = 0.5;
-      chefe.eventos.aoLevarTapa?.();
-    },
   };
   chefe.cara = criarCaraDoChefe(ficha, partes, cena, opcoes);
   chefe.rosto = criarRosto(); // vira junto com os golpes (rostoDoChefe.js)

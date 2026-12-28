@@ -1,0 +1,202 @@
+// O GOLPE ESPALHADO (versão 1.1.37, pedido do dono: "um giro rápido que espalha o golpe que o mob capturado atacava" e "o golpe
+// de mergulho também tem que refletir o golpe do mob"). O golpe do bicho da mão, para todos os lados:
+//                     giro (o 5º golpe do combo)            mergulho
+// - peixe             o jato dá voltas com ele              jatos curtos em volta
+// - cavalo-marinho    uma roda de bolhas                    bolhas que saltam do chão
+// - polvo             espiral de gotas de tinta             uma poça de tinta que espirra em volta
+// combate.js diz a hora e acerta quem está perto; aqui, quem está mais longe. Cada inimigo leva o dano uma vez só por golpe
+// (golpe.acertados). A tinta cega os bichos (mobs.js); os chefes só levam o dano.
+import * as THREE from 'three';
+import { acertarUmaVez, estaNaAlturaDoGolpe, medirAlturaDoAlvo } from './combate.js';
+import { medirAteOSolido, ALTURA_DO_JATO } from './jatoDeAgua.js';
+import { ALTURA_DO_VOO } from './projeteis.js';
+import { criarMaterialDeMancha } from './curvatura.js';
+
+// ===== Valores para ajustar testando =====
+const JATO_DO_GIRO = 4.2; // metros, da boca
+const DO_QUEIXO_AO_FOCINHO = 0.3; // metros: a água sai da ponta da boca do peixe
+const JATOS_DO_MERGULHO = { quantidade: 8, comprimento: 3.4, doMeio: 0.7, duracao: 0.38 };
+const MEIA_LARGURA_DO_JATO = 0.45; // metros, somados ao raio do inimigo
+const TEMPO_CRESCENDO = 0.07; // segundos
+const TEMPO_ACABANDO = 0.1;
+// tiro: em projeteis.js. No giro do polvo, as gotas saem uma a uma; no do cavalo-marinho, todas de uma vez
+const TIROS = {
+  cavaloMarinho: { tiro: 'bolhaDoJogador', noGiro: 14, noMergulho: 10 },
+  polvo: { tiro: 'tintaDoJogador', noGiro: 18, noMergulho: 12, ehEspiral: true, fazPoca: true },
+};
+const VELOCIDADE = 6.2; // m/s
+const DO_MEIO = 0.8; // metros do macaquinho até onde o tiro nasce
+const SALTO = { subida: 5, altura: 0.2, velocidade: 4.6 }; // os do mergulho: m/s para cima, metros do chão ao nascer, m/s
+const RAIO_DO_ACERTO = 0.45; // metros, somados ao raio do inimigo
+const DIFERENCA_DE_ALTURA = 1.3; // metros, do tiro à altura do voo dele em cima do inimigo
+const POCA = { raio: 2.5, duracao: 1.1, abrindo: 0.12, sumindo: 0.4 }; // metros e segundos
+// ========================================
+
+const lugarDaBoca = new THREE.Vector3(); // reaproveitado
+const UMA_VOLTA = Math.PI * 2;
+
+// Mancha de beira torta, de 1 metro de raio, deitada
+function criarGeometriaDaPoca() {
+  const forma = new THREE.Shape();
+  for (let i = 0; i <= 40; i++) {
+    const angulo = (i / 40) * UMA_VOLTA;
+    const raio = 0.82 + Math.sin(angulo * 7) * 0.1 + Math.sin(angulo * 3 + 1) * 0.08;
+    forma[i ? 'lineTo' : 'moveTo'](Math.cos(angulo) * raio, Math.sin(angulo) * raio);
+  }
+  return new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2);
+}
+
+// acoes: { lerCombate() e lerMapa() (mudam a cada partida), listarAlvos(), tocarJato(), tocarBolha() }
+export function criarGolpeEspalhado(jogador, acoes) {
+  let golpeDeAgora = null; // o que já começou a espalhar
+  let gotasQueSairam = 0;
+  let anguloAnterior = 0;
+  const mergulhoDoPeixe = { tempo: -1, golpe: null, x: 0, y: 0, z: 0 };
+  const donosDosJatos = Array.from({ length: JATOS_DO_MERGULHO.quantidade }, () => ({})); // jatoDeAgua.js guarda um jato para cada dono
+  const poca = new THREE.Mesh(criarGeometriaDaPoca(), criarMaterialDeMancha(0x35189a, 0.8));
+  poca.frustumCulled = false;
+  poca.renderOrder = 1;
+  let tempoDaPoca = -1;
+
+  // O tonto, não: longe, ele fica lá para ser pego
+  const podeAcertar = (alvo) => alvo.podeSerAcertado && !alvo.estaNocauteado && !alvo.capturado;
+
+  // Quem está na linha da água. folga: quanto ela girou desde o último quadro (radianos)
+  function molhar(golpe, x, z, angulo, comprimento, altura, folga = 0) {
+    const direcaoX = Math.sin(angulo);
+    const direcaoZ = Math.cos(angulo);
+    for (const alvo of acoes.listarAlvos()) {
+      if (!podeAcertar(alvo) || !estaNaAlturaDoGolpe(alvo, altura)) continue;
+      const raio = alvo.raio || 0;
+      const aoLongo = (alvo.x - x) * direcaoX + (alvo.z - z) * direcaoZ;
+      const deLado = Math.abs((alvo.x - x) * direcaoZ - (alvo.z - z) * direcaoX);
+      if (aoLongo < -raio || aoLongo - raio > comprimento || deLado > MEIA_LARGURA_DO_JATO + raio + folga * Math.max(0, aoLongo)) continue;
+      acertarUmaVez(acoes.lerCombate(), golpe, alvo, direcaoX, direcaoZ);
+    }
+  }
+
+  function soltarTiro(golpe, nome, angulo, salto = null) {
+    const { x, y, z } = jogador.modelo.position;
+    const tiro = acoes.lerMapa().projeteis?.soltar(nome, x + Math.sin(angulo) * DO_MEIO, z + Math.cos(angulo) * DO_MEIO, angulo, salto ? salto.velocidade : VELOCIDADE);
+    if (!tiro) return;
+    tiro.altura = y + (salto ? salto.altura : ALTURA_DO_VOO);
+    tiro.subida = salto ? salto.subida : 0;
+    tiro.golpe = golpe;
+  }
+
+  function comecar(golpe, mob) {
+    golpeDeAgora = golpe;
+    gotasQueSairam = 0;
+    anguloAnterior = jogador.modelo.rotation.y;
+    mob.aviso = 0;
+    mob.bafo = 1;
+    const { ehGiro } = golpe.passo;
+    const tiros = TIROS[mob.idDoTipo];
+    if (!tiros) {
+      acoes.tocarJato();
+      if (!ehGiro) Object.assign(mergulhoDoPeixe, { tempo: 0, golpe }, { x: jogador.modelo.position.x, y: jogador.modelo.position.y, z: jogador.modelo.position.z });
+      return;
+    }
+    acoes.tocarBolha();
+    if (ehGiro && tiros.ehEspiral) return; // saem no caminho
+    const quantidade = ehGiro ? tiros.noGiro : tiros.noMergulho;
+    for (let i = 0; i < quantidade; i++) soltarTiro(golpe, tiros.tiro, golpe.angulo + (i / quantidade) * UMA_VOLTA, ehGiro ? null : SALTO);
+    if (ehGiro || !tiros.fazPoca) return;
+    acoes.lerMapa().cena.add(poca);
+    poca.position.copy(jogador.modelo.position).y += 0.05;
+    tempoDaPoca = 0;
+  }
+
+  // O jato sai da boca do peixe, que gira com o macaquinho
+  function girarJato(golpe, mob) {
+    const { jatos } = acoes.lerMapa();
+    if (!jatos) return;
+    const { position: posicao } = jogador.modelo;
+    mob.partes.mandibula.getWorldPosition(lugarDaBoca);
+    const angulo = Math.atan2(lugarDaBoca.x - posicao.x, lugarDaBoca.z - posicao.z);
+    const x = lugarDaBoca.x + Math.sin(angulo) * DO_QUEIXO_AO_FOCINHO;
+    const z = lugarDaBoca.z + Math.cos(angulo) * DO_QUEIXO_AO_FOCINHO;
+    const { passo } = golpe;
+    const saiuHa = golpe.tempo - passo.golpe;
+    const comprimento = medirAteOSolido(x, z, Math.sin(angulo), Math.cos(angulo), JATO_DO_GIRO, posicao.y) * Math.min(1, 0.25 + saiuHa / TEMPO_CRESCENDO);
+    const grossura = Math.max(0.01, Math.min(1, (passo.soltaEm - golpe.tempo) / TEMPO_ACABANDO));
+    jatos.mostrar(mob, x, lugarDaBoca.y - ALTURA_DO_JATO, z, angulo, comprimento, grossura, saiuHa);
+    const girou = Math.min(UMA_VOLTA / 4, Math.abs(jogador.modelo.rotation.y - anguloAnterior));
+    // Desde o macaquinho: quem está colado nele também se molha
+    molhar(golpe, posicao.x, posicao.z, angulo, comprimento + Math.hypot(x - posicao.x, z - posicao.z), posicao.y, girou);
+    mob.aviso = 0.8;
+    mob.bafo = 1;
+  }
+
+  function atualizarMergulhoDoPeixe(segundos) {
+    const mergulho = mergulhoDoPeixe;
+    if (mergulho.tempo < 0) return;
+    const { jatos } = acoes.lerMapa();
+    const { quantidade, comprimento, doMeio, duracao } = JATOS_DO_MERGULHO;
+    if (!jatos || mergulho.tempo >= duracao) {
+      mergulho.tempo = -1;
+      return;
+    }
+    const antes = mergulho.tempo;
+    mergulho.tempo += segundos;
+    for (let i = 0; i < quantidade; i++) {
+      const angulo = mergulho.golpe.angulo + (i / quantidade) * UMA_VOLTA;
+      const x = mergulho.x + Math.sin(angulo) * doMeio;
+      const z = mergulho.z + Math.cos(angulo) * doMeio;
+      const ateOnde = medirAteOSolido(x, z, Math.sin(angulo), Math.cos(angulo), comprimento, mergulho.y) * Math.min(1, 0.25 + antes / TEMPO_CRESCENDO);
+      jatos.mostrar(donosDosJatos[i], x, mergulho.y - 0.2, z, angulo, ateOnde, Math.max(0.01, Math.min(1, (duracao - antes) / TEMPO_ACABANDO)), antes);
+      molhar(mergulho.golpe, x, z, angulo, ateOnde, mergulho.y);
+      if (antes < TEMPO_CRESCENDO && mergulho.tempo >= TEMPO_CRESCENDO) jatos.espirrar(x + Math.sin(angulo) * ateOnde, mergulho.y + 0.1, z + Math.cos(angulo) * ateOnde);
+    }
+  }
+
+  function atualizarPoca(segundos) {
+    if (tempoDaPoca < 0) return;
+    tempoDaPoca += segundos;
+    const tamanho = Math.min(1, tempoDaPoca / POCA.abrindo, (POCA.duracao - tempoDaPoca) / POCA.sumindo);
+    poca.scale.setScalar(Math.max(0.001, tamanho * POCA.raio));
+    if (tempoDaPoca < POCA.duracao) return;
+    tempoDaPoca = -1;
+    poca.removeFromParent();
+  }
+
+  return {
+    // A cada quadro, depois do combate e antes dos bichos
+    atualizar(segundos) {
+      const { golpe, mobPego } = acoes.lerCombate();
+      atualizarMergulhoDoPeixe(segundos);
+      atualizarPoca(segundos);
+      if (!golpe?.acertados || !mobPego) return;
+      const { mob } = mobPego;
+      const { passo } = golpe;
+      if (!golpe.jaAcertou) {
+        mob.aviso = Math.min(1, golpe.tempo / passo.preparo); // ele enche
+        return;
+      }
+      if (golpeDeAgora !== golpe) comecar(golpe, mob);
+      if (!passo.ehGiro || golpe.tempo >= passo.soltaEm) return;
+      const tiros = TIROS[mob.idDoTipo];
+      if (!tiros) girarJato(golpe, mob);
+      else if (tiros.ehEspiral) {
+        const devemTerSaido = Math.ceil(tiros.noGiro * Math.min(1, (golpe.tempo - passo.golpe) / (passo.soltaEm - passo.golpe - 0.08)));
+        const girou = jogador.modelo.rotation.y - anguloAnterior;
+        const primeira = gotasQueSairam;
+        for (; gotasQueSairam < devemTerSaido; gotasQueSairam++) {
+          soltarTiro(golpe, tiros.tiro, anguloAnterior + girou * ((gotasQueSairam - primeira + 1) / (devemTerSaido - primeira)));
+        }
+        mob.bafo = 1;
+      }
+      anguloAnterior = jogador.modelo.rotation.y;
+    },
+    // De projeteis.js: um tiro do jogador encostou em alguém? Quem este golpe já acertou, ele atravessa
+    acertarComTiro(tiro) {
+      for (const alvo of acoes.listarAlvos()) {
+        if (Math.hypot(alvo.x - tiro.x, alvo.z - tiro.z) > RAIO_DO_ACERTO + (alvo.raio || 0) || !podeAcertar(alvo)) continue;
+        const acima = tiro.altura - ALTURA_DO_VOO - medirAlturaDoAlvo(alvo);
+        if (acima < -DIFERENCA_DE_ALTURA || acima > DIFERENCA_DE_ALTURA + (alvo.alturaAMaisDoAlvo || 0)) continue;
+        if (acertarUmaVez(acoes.lerCombate(), tiro.golpe, alvo, Math.sin(tiro.angulo), Math.cos(tiro.angulo))) return true;
+      }
+      return false;
+    },
+  };
+}

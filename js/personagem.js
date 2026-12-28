@@ -2,7 +2,7 @@
 // - o corpo é UMA pele só, que dobra nas juntas (peleDoMacaquinho.js); a forma está em corpoDoMacaquinho.js, as
 //   mãos em maosDoMacaquinho.js e os desenhos do rosto em rostoDoMacaco.js;
 // - CONTORNO preto com "casco invertido", sombra TOON de 2 tons e cores chapadas: pelo MARROM; cara, barriga, mãos
-//   e pés cor de PÊSSEGO; de roupa, só os bichos vestidos (roupasDeBicho.js);
+//   e pés cor de PÊSSEGO, sem roupa;
 // - esqueleto de juntas, animado girando as peças (os nomes das juntas são os do personagem
 //   antigo, então todas as animações continuam valendo); rabo comprido enrolado na ponta, que
 //   balança (animacaoDoPersonagem.js).
@@ -16,7 +16,6 @@ import { achatarLugares } from './montadorFofo.js';
 import { virarMetal } from './dourado.js';
 import { montarLaco } from './rostoDoMacaco.js';
 import { montarPeleDoMacaquinho, soltarPeleDoMacaquinho } from './peleDoMacaquinho.js';
-import { montarRoupaDeBicho, roupaDeBichoCobreOTopete } from './roupasDeBicho.js';
 
 export { definirExpressao, EXPRESSOES } from './rostoDoMacaco.js';
 
@@ -164,7 +163,6 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida).
-// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js).
 // ehDeOuro: a pele inteira de metal, menos o rosto (a estátua, 1.0.75).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
@@ -222,7 +220,6 @@ export function montarPersonagem(grupo, opcoes = {}) {
     cotovelos.push(cotovelo);
   }
   if (opcoes.comLaco) montarLaco(cabeca, opcoes);
-  const roupaDeBicho = montarRoupaDeBicho(opcoes.roupaDeBicho, cabeca, criarJuntaEm, opcoes);
   for (const junta of juntas) achatarLugares(junta, juntas);
 
   // Índice 0 = lado esquerdo do personagem (x negativo), 1 = direito
@@ -246,7 +243,6 @@ export function montarPersonagem(grupo, opcoes = {}) {
     cotoveloEsquerdo: cotovelos[1],
     encaixeDaMaoDireita: encaixesDasMaos[0],
     encaixeDaMaoEsquerda: encaixesDasMaos[1],
-    roupaDeBicho, // versão 1.0.72
   };
   // Menos pedidos de desenho: junta as peças paradas (das roupas) de cada junta
   juntarPecasParadas(grupo);
@@ -258,7 +254,6 @@ export function montarPersonagem(grupo, opcoes = {}) {
     ehFemea: Boolean(opcoes.comLaco),
     temOrelhaMordida: !opcoes.comLaco,
     ehDeOuro: Boolean(opcoes.ehDeOuro),
-    semTopete: roupaDeBichoCobreOTopete(opcoes.roupaDeBicho),
   }, opcoes);
   grupo.userData.partes = partes;
   return partes;

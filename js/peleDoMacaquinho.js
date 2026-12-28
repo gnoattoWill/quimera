@@ -34,19 +34,18 @@ const matrizDaPose = (nome) => {
 const inversasDasJuntas = NOMES_DAS_JUNTAS.map((nome) => matrizDaPose(nome).invert());
 
 const formasProntas = new Map(); // criadas uma vez e divididas entre todos
-function obterForma(temOrelhaMordida, semTopete) {
-  const chave = temOrelhaMordida + '|' + semTopete;
-  if (!formasProntas.has(chave)) formasProntas.set(chave, criarForma(temOrelhaMordida, semTopete));
-  return formasProntas.get(chave);
+function obterForma(temOrelhaMordida) {
+  if (!formasProntas.has(temOrelhaMordida)) formasProntas.set(temOrelhaMordida, criarForma(temOrelhaMordida));
+  return formasProntas.get(temOrelhaMordida);
 }
 
-function criarForma(temOrelhaMordida, semTopete) {
+function criarForma(temOrelhaMordida) {
   const posicoes = [...POSICOES];
   const normais = [...NORMAIS];
   const partes = [...PARTES_DA_PELE];
   const juntas = [];
   const pesos = [];
-  const triangulos = semTopete ? [...TRIANGULOS] : [...TRIANGULOS, ...TRIANGULOS_DO_TOPETE];
+  const triangulos = [...TRIANGULOS, ...TRIANGULOS_DO_TOPETE];
   for (let i = 0; i < PESOS_DAS_JUNTAS.length; i += 8) {
     const puxoes = PESOS_DAS_JUNTAS.slice(i + 4, i + 8);
     const total = puxoes.reduce((soma, puxao) => soma + puxao, 0);
@@ -251,10 +250,10 @@ function obterMaterialDoContornoDaPele(usarCurvatura) {
 
 // ---------- Montagem ----------
 // grupo: o corpo, com os pés em y = 0. juntas: { nome: junta }, com os nomes de POSE_DE_MODELAGEM.
-// aparencia: { pelo, cara, ehFemea, semTopete, temOrelhaMordida, ehDeOuro }. opcoes: as de montarPersonagem.
+// aparencia: { pelo, cara, ehFemea, temOrelhaMordida, ehDeOuro }. opcoes: as de montarPersonagem.
 // Devolve o rosto (para definirExpressao), ou null na silhueta.
 export function montarPeleDoMacaquinho(grupo, juntas, aparencia, opcoes) {
-  const forma = obterForma(Boolean(aparencia.temOrelhaMordida), Boolean(aparencia.semTopete));
+  const forma = obterForma(Boolean(aparencia.temOrelhaMordida));
   const esqueleto = new THREE.Skeleton(NOMES_DAS_JUNTAS.map((nome) => juntas[nome]), inversasDasJuntas);
   const porPele = (material) => {
     const pele = new THREE.SkinnedMesh(forma, material);

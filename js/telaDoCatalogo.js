@@ -93,7 +93,6 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
       escrever('p', item.contra, 'Contra você:');
       escrever('p', item.naMao, 'Na sua mão:');
       escrever('p', item.jogado, 'Jogado:');
-      escrever('p', item.deRoupa, 'De roupa:');
       escrever('p', String(contarCapturas(item.id)), 'Capturados:');
     } else {
       const { vezes, melhorTempo } = lerFeitosContraOChefe(item.chave);

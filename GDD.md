@@ -512,6 +512,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.37 Giro que espalha o golpe do bicho, mão que machuca e sem touquinhas (versão 1.1.37, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Combo, igual para os três bichos:** golpe 1 → 2 → 3 → 4 → **giro** → golpe 1. Um toque para cada. O golpe 4 é de cima para baixo. Saíram as 3 bolhas do fim e o jato a cada toque do Peixe.
+- **Dano** em chefe / em bicho: 12 / 6, 12 / 6, 12 / 6, 15 / 8 e **24 / 12 no giro**, vezes a força dos prêmios. O mergulho continua com 18 / 9. No giro e no mergulho, cada inimigo leva o dano **uma vez só**, seja do corpo do bicho ou do que ele solta.
+- **Giro e mergulho soltam o golpe do bicho da mão:**
+
+| Na mão | Giro (duas voltas) | Mergulho |
+|---|---|---|
+| **Peixe** | o jato gira com ele | 8 jatos curtos em volta |
+| **Cavalo-marinho** | uma roda de 14 bolhas | 10 bolhas saltam do chão |
+| **Polvo** | 18 gotas de tinta em espiral | poça de tinta e 12 gotas |
+
+- **Tinta nos bichos:** 3 segundos sem atacar, com três pingos roxos rodando na cabeça. O chefe só leva o dano.
+- **Combo no ar:** a mesma ordem; o giro joga os bichos no chão.
+- **Mão vazia:** cada tapa tira **3**, em bicho e em chefe, vezes a força dos prêmios. Para **capturar**, é preciso **derrotar** o bicho: com a vida cheia (36) são 12 tapas, ele fica tonto, e o tapa seguinte o pega. Antes, um tapa já o deixava tonto.
+- **Sem touquinhas:** o macaquinho leva **um bicho só**, o da mão. Com ela cheia, tocar perto de um tonto (2 m) troca: o novo vai para a mão e o antigo some numa fumaça. No meio de um combo não troca: o toque é um golpe. Depois de jogar o bicho, a mão fica vazia.
+- Código: `COMBOS` em `js/combos.js`, `js/golpeEspalhado.js`, `acertarUmaVez` em `js/combate.js`, `DANO_DO_TAPA` em `js/tapa.js`, `acharBichoParaTrocar` em `js/mobPego.js`, `cegar` em `js/mobs.js`. Saíram `roupasDeBicho.js`, `bichoDeRoupa.js`, `bolhasDoJogador.js` e `jatoDoJogador.js`.
+
 ### 9.1.36 Só três bichos: Peixe, Cavalo-marinho e Polvo (versão 1.1.36, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Saíram:** Baiacu, Peixe-palhaço, Piranha, Peixe-borboleta e Bochechudo, com modelos, gorros, golpes e páginas do catálogo. As capturas antigas continuam contando no total.
 

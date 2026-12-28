@@ -8,12 +8,12 @@
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
-const COMBO_NA_MAO = 'Depois de 3 golpes, os próximos 3 toques o apertam: cada um solta uma bolha azul que segue o inimigo.';
+const COMBO_NA_MAO = 'Bata 4 vezes e, no 5º toque, gire: ';
 const JOGADO = 'Acerta um inimigo e quica em mais um.';
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: 'Cada toque solta um jato de água, reto, que molha todos os que estão na linha.', jogado: JOGADO, deRoupa: 'Gorro de peixe. Só enfeite.' },
-  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo. ' + COMBO_NA_MAO, jogado: JOGADO, deRoupa: 'Gorro de cavalo-marinho, com a coroa. Só enfeite.' },
-  { id: 'polvo', nome: 'Polvo', contra: 'Ergue os tentáculos e gira soltando gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos.', naMao: 'Você bate com ele, segurando pelos tentáculos. ' + COMBO_NA_MAO, jogado: JOGADO, deRoupa: 'Gorro de polvo, com os tentáculos. Só enfeite.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: COMBO_NA_MAO + 'o jato dá a volta inteira. No mergulho, saem jatos para todos os lados.', jogado: JOGADO },
+  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: COMBO_NA_MAO + 'uma roda de bolhas se abre. No mergulho, as bolhas saltam do chão.', jogado: JOGADO },
+  { id: 'polvo', nome: 'Polvo', contra: 'Ergue os tentáculos e gira soltando gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos.', naMao: COMBO_NA_MAO + 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.', jogado: JOGADO },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]
