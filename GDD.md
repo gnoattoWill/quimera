@@ -512,12 +512,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.44 Splash do mergulho e brilho branco (versão 1.1.44, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- **Mergulho com o peixe na mão:** um splash grande onde o macaquinho cai, no lugar dos 8 jatos. A água se abre até 4,1 m (o alcance dos jatos)
+  em 0,25 s e acerta todos em volta uma vez, sem os vãos que havia entre um jato e outro. Pedra na frente protege. O giro continua com o jato.
+- **Brilho de aviso** dos bichos: contorno e piscada brancos (eram amarelos).
+
 ### 9.1.43 Ilhas mais curtas e ataques mais avisados (versão 1.1.43, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - **Uma onda por ilha** (eram 2). A quantidade é sorteada: de 1 a 3 bichos na 1ª ilha da partida, de 2 a 4 na 2ª e de 3 a 5 na 3ª. O alto da
   tela mostra "Bichos: 1/3". Os prêmios são por ilha e não mudam. Os bichos que os chefes chamam também não.
 - **Apresentação das ilhas** 50% mais rápida (`RAPIDEZ_DA_CENA`): câmera e ilhas juntas. Com duas ilhas, de 3,75 s para 2,5 s.
-- **Brilho antes do ataque** (`js/brilhoDoAviso.js`): durante o aviso, o contorno do bicho fica amarelo e o corpo pisca, cada vez mais rápido.
+- **Brilho antes do ataque** (`js/brilhoDoAviso.js`): durante o aviso, o contorno do bicho fica branco e o corpo pisca, cada vez mais rápido.
   Bater nele corta o ataque e apaga o brilho.
 - **Cavalo-marinho**: 6 bolhas na Tropical e até 9 nas últimas (eram 11 a 17), no mesmo tempo, com vãos maiores.
 
@@ -576,7 +582,7 @@ faixas de cor, bordas nítidas e contorno.
 
 | Na mão | Giro (duas voltas) | Mergulho |
 |---|---|---|
-| **Peixe** | o jato gira com ele | 8 jatos curtos em volta |
+| **Peixe** | o jato gira com ele | um splash em volta (versão 1.1.44; eram 8 jatos curtos) |
 | **Cavalo-marinho** | uma roda de 14 bolhas | 10 bolhas saltam do chão |
 | **Polvo** | 18 gotas de tinta em espiral | poça de tinta e 12 gotas |
 

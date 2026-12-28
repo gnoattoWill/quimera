@@ -1797,6 +1797,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     listarAlvos: () => inimigosDaIlha,
     tocarJato: () => tocarJatoDeAgua(),
     tocarBolha: () => tocarBolhaSoprada(),
+    espirrar: (x, y, z, tamanho) => espirrosDeAgua.emitir(x, y, z, tamanho, true),
   });
 
   // O mergulho chegou ao chão: a onda no chão; o resto é o golpe do bicho (golpeEspalhado.js)
@@ -2698,7 +2699,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       cegueira.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
-      golpeEspalhado.atualizar(segundosDesdeUltimoQuadro);
+      golpeEspalhado.atualizar(segundosDesdeUltimoQuadro, segundosDoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos

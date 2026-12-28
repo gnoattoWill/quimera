@@ -98,7 +98,6 @@ export function criarJatosDeAgua(cena, eventos) {
 
   return {
     mostrar, // também o do jogador
-    espirrar: eventos.espirrar,
     // As bochechas encheram: a frente fica presa em quem ele mirava, e o lado de onde começa troca a cada vez
     comecar(mob) {
       Object.assign(mob.sopro, { frente: mob.angulo, lado: -mob.sopro.lado, quantidade: 1, feitas: 0, tempo: -TEMPO_MIRANDO, espera: 0, jaAcertou: false });

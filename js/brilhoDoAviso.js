@@ -1,13 +1,12 @@
 // O brilho de quem vai atacar (versão 1.1.43, pedido do dono: "faça mobs brilharem antes de atacar"). Do começo ao fim do aviso
-// (mobs.js), o contorno preto do bicho fica amarelo e o corpo pisca em luz, cada vez mais rápido, até o ataque sair.
+// (mobs.js), o contorno preto do bicho fica branco e o corpo pisca em luz, cada vez mais rápido, até o ataque sair.
 // O bicho divide as cores com todos os iguais a ele: por isso o brilho é uma segunda pele, só dele, por cima da pintura. Ela é a
 // mesma forma, presa às mesmas juntas, e só é desenhada durante o aviso.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
-const COR_DO_CORPO = 0xfff0a0;
-const COR_DO_CONTORNO = 0xffe23a;
+const COR_DO_BRILHO = 0xffffff; // amarelo só na versão 1.1.43
 const FORCA_MINIMA = 0.12; // entre uma piscada e outra (0 a 1)
 const FORCA_MAXIMA = 0.8;
 const PISCADAS = 4; // no aviso inteiro
@@ -19,9 +18,9 @@ let contornoAceso = null; // um só para todos os bichos
 // modelo: o do bicho (os contornos marcados com userData.ehContorno).
 // Devolve mostrar(aviso): 0 = apagado; de 0 a 1, quanto do aviso já passou
 export function criarBrilhoDoAviso(modelo) {
-  contornoAceso ??= aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide }));
+  contornoAceso ??= aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_BRILHO, side: THREE.BackSide }));
   const material = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
-    color: COR_DO_CORPO, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    color: COR_DO_BRILHO, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   }));
   const contornos = [];
   const corpos = [];
