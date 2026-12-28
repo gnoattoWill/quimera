@@ -515,7 +515,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Tapa:** cada toque com a mão vazia usa a outra mão. Tocando rápido, um braço ainda volta enquanto o outro bate. Dano, alcance e tempo não mudam.
 - **Tamarutaca:** com o macaquinho a até 3 m, o ataque dela é sempre o um-dois (pode repetir). Mais longe: investida, rajada ou chuva de socos, sem repetir o anterior.
-- **Coqueiro** (`js/coqueiro.js`): pintado e contornado como os bichos; tronco com anéis, folhas cortadas em dedos, cocos com carinha. Tamanho para bater, lugar e 3 golpes para quebrar não mudam.
+- **Coqueiro** (`js/coqueiro.js`): contornado como os bichos; tronco de cor plana com um risco por anel, cocos lisos e o detalhe só nas folhas. Tamanho para bater, lugar e 3 golpes para quebrar não mudam.
+- **Identidade visual** (pedido do dono): **cores planas e poucos detalhes, só em certos lugares**, para não ficar carregado. Os bichos continuam feios e bravos, mas o corpo é liso; o detalhe fica na cara, nas nadadeiras e nas ventosas. Saíram deles cracas, verrugas, caroços, baba, cordas, cicatrizes, escamas, manchas miúdas e os três olhinhos do polvo. Cores mais claras e a mesma luz e sombra do macaquinho e do cenário. Os chefes não mudaram.
 
 ### 9.2.2 Bichos grotescos, olhos em X e o polvo como saco (versão 1.2.2, pedidos do dono; vale mais que as seções abaixo onde discordar)
 

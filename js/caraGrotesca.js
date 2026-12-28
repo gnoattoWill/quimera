@@ -1,18 +1,17 @@
 // A cara grotesca dos mobs (versão 1.2.2, pedido do dono: "tão grotescos quanto os chefes", mas sem dentes).
-// Usa as mesmas peças duras dos chefes (chefesIlustrados/grotesco.js): sobrancelha pesada, olho de fenda, cracas, verrugas,
-// bolsas, baba e corda velha. Aqui, porém, tudo de um bicho vira UMA malha só, presa às juntas dele, com UMA pintura: por mais
-// detalhes que ele tenha, custam 2 desenhos (as peças e o contorno preto). A forma e a pintura são feitas uma vez por tipo de bicho.
+// Desde a versão 1.2.3 (pedido do dono: "cores planas e poucos detalhes em certos lugares") só a cara tem detalhe: saíram
+// cracas, verrugas, bolsas, baba e corda; cada peça tem uma cor só e recebe a luz como o cenário.
+// Usa as mesmas peças duras dos chefes (chefesIlustrados/grotesco.js): sobrancelha pesada, olho de fenda e
+// beiço. Aqui, porém, tudo de um bicho vira UMA malha só, presa às juntas dele, com UMA pintura: 2 desenhos (as peças e o contorno preto). A forma e a pintura são feitas uma vez por tipo de bicho.
 //
 // Cada olho tem dois ossos: o vivo e o morto (um X). Na mão do macaquinho, trocarOlhos(true) encolhe um e mostra o outro.
 import * as THREE from 'three';
-import { corDoOlho } from './chefesIlustrados/kit.js';
-import { abrirDetalhes, criarFaixaDaPele } from './chefesIlustrados/grotesco.js';
-import { NIVEIS, V, pintar, criarMaterial, criarCalota, mudarCor, suave } from './chefesIlustrados/estilo.js';
-import { obterMaterialDoContorno } from './personagem.js';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { abrirDetalhes } from './chefesIlustrados/grotesco.js';
+import { V, pintar, criarCalota, mudarCor, suave } from './chefesIlustrados/estilo.js';
+import { obterMaterialDoContorno, MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 
 // ===== Valores para ajustar testando =====
-const { R: REALISMO_DOS_DETALHES } = NIVEIS[3]; // o "Ilustrado", como os chefes
-const MOLHADO = 0.5;
 const PESO_DA_SOBRANCELHA = 0.6; // 1 = a dos chefes
 const TAMANHO_DO_X = 1.25; // vezes o raio do olho
 // ========================================
@@ -20,22 +19,30 @@ const ESCONDIDO = 0.0001; // escala do osso que não aparece
 const PRETO = [18, 10, 20], GARGANTA = [58, 10, 24];
 const DUAS_VOLTAS = Math.PI * 2;
 
+// O olho em três cores planas: o fundo, a beira e a fenda, com um pontinho de luz
+const criarCorDoOlho = (fundo, beira) => (u, v) => {
+  const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, c = [...fundo];
+  mudarCor(c, beira, suave(0.82, 0.88, Math.hypot(a, b)));
+  mudarCor(c, PRETO, suave(1, 0.85, Math.hypot(a / 0.24, b / 0.62)));
+  mudarCor(c, [255, 255, 255], suave(0.19, 0.14, Math.hypot(a + 0.3, b - 0.3)));
+  return c;
+};
+
 const prontas = new Map(); // nome → a forma, o contorno, os ossos dos olhos, a pintura e os materiais (com e sem curvatura)
 
 // O que a receita de cada bicho usa. "junta": o nome da junta dele (as chaves de "juntas" em porCaraGrotesca)
 class Oficina {
-  constructor({ pele, escuro, claro, olhos }) {
+  constructor({ escuro, claro, labio, olho }) {
     this.pecas = []; // { osso, forma, contorno: grossura ou 0 }
     this.olhos = []; // { junta, lugar, giro }
     const lisa = (cor) => () => [...cor];
     this.detalhes = abrirDetalhes({
-      material: (nome, largura, altura, cor) => { this.pintura = pintar(largura, altura, cor, { R: REALISMO_DOS_DETALHES, repeteV: true }); },
+      material: (nome, largura, altura, cor) => { this.pintura = pintar(largura, altura, cor, { R: 0, repeteV: true }); },
       dente: () => null,
       por: (pai, forma) => this.guardar(typeof pai === 'string' ? pai : pai.parent.userData.osso, forma),
     }, {
-      sobrancelha: criarFaixaDaPele(escuro), verruga: criarFaixaDaPele(pele), bolsa: criarFaixaDaPele(claro, { rugas: 0.12 }),
-      olho: corDoOlho(olhos, { fenda: 0.2, realismo: REALISMO_DOS_DETALHES }), globo: lisa(olhos[2]), palpebra: lisa(escuro),
-      morto: (u) => { const c = [...claro]; mudarCor(c, [255, 246, 226], 0.35 * suave(1, 0.4, u)); return c; }, preto: lisa(PRETO), garganta: lisa(GARGANTA),
+      sobrancelha: lisa(escuro), gengiva: lisa(labio), olho: criarCorDoOlho(olho, escuro), globo: lisa(escuro), palpebra: lisa(escuro),
+      morto: lisa(claro), preto: lisa(PRETO), garganta: lisa(GARGANTA),
     });
   }
 
@@ -44,23 +51,21 @@ class Oficina {
   // Dá o contorno preto a uma peça
   contornar(peca, grossura) { peca.contorno = grossura; return peca; }
 
-  // lugar e giro: na junta; o olho olha para +z. lado: 1 ou -1. Um olho pequeno não tem sobrancelha
-  olho(junta, { lugar, giro = [0, 0, 0], raio, lado, inclina = 0.55, fecha = 0.35, peso = 1, ehPequeno = false }) {
+  // lugar e giro: na junta; o olho olha para +z. lado: 1 ou -1.
+  olho(junta, { lugar, giro = [0, 0, 0], raio, lado, inclina = 0.55, fecha = 0.35, peso = 1 }) {
     const { detalhes } = this;
-    const vivo = 'olho' + this.olhos.length, morto = vivo + 'morto', [colunas, linhas] = ehPequeno ? [6, 4] : [8, 6];
+    const vivo = 'olho' + this.olhos.length, morto = vivo + 'morto';
     this.olhos.push({ vivo, morto, junta, lugar, giro });
-    const globo = new THREE.SphereGeometry(raio, colunas, linhas).scale(1, 1, 0.9);
-    const palpebra = new THREE.SphereGeometry(raio * 1.14, colunas, ehPequeno ? 2 : 3, 0, DUAS_VOLTAS, 0, Math.PI * 0.42);
+    const globo = new THREE.SphereGeometry(raio, 8, 6).scale(1, 1, 0.9);
+    const palpebra = new THREE.SphereGeometry(raio * 1.14, 8, 3, 0, DUAS_VOLTAS, 0, Math.PI * 0.42);
     palpebra.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(fecha, 0, lado * inclina)));
     this.contornar(detalhes.por(vivo, globo, 'globo'), raio * 0.16);
     detalhes.por(vivo, criarCalota(raio, raio, raio * 0.92 + 0.004), 'olho');
     detalhes.por(vivo, palpebra, 'palpebra');
-    if (!ehPequeno) {
-      const doOlho = new THREE.Group();
-      doOlho.userData.osso = vivo;
-      this.contornar(detalhes.sobrancelha(doOlho, lado, raio, { peso: peso * PESO_DA_SOBRANCELHA }), 0.007);
-      this.contornar(detalhes.por(morto, new THREE.SphereGeometry(raio * TAMANHO_DO_X, 8, 5).scale(1, 1, 0.66), 'morto'), raio * 0.16);
-    }
+    const doOlho = new THREE.Group();
+    doOlho.userData.osso = vivo;
+    this.contornar(detalhes.sobrancelha(doOlho, lado, raio, { peso: peso * PESO_DA_SOBRANCELHA }), 0.007);
+    this.contornar(detalhes.por(morto, new THREE.SphereGeometry(raio * TAMANHO_DO_X, 8, 5).scale(1, 1, 0.66), 'morto'), raio * 0.16);
     const doX = raio * TAMANHO_DO_X;
     for (const torto of [0.785, -0.785]) detalhes.por(morto, new THREE.BoxGeometry(doX * 1.75, doX * 0.44, doX * 0.3).rotateZ(torto).translate(0, 0, doX * 0.66), 'preto');
   }
@@ -123,7 +128,10 @@ function obterPronta(nome, nomesDasJuntas, { cores, montar }) {
 // opcoes: as do modelo. Devolve trocarOlhos(estaMorto): true = um X no lugar de cada olho
 export function porCaraGrotesca(nome, modelo, juntas, receita, opcoes = {}) {
   const pronta = obterPronta(nome, Object.keys(juntas), receita), usarCurvatura = Boolean(opcoes.usarCurvatura);
-  pronta.materiais[usarCurvatura] ??= criarMaterial(pronta.pintura, REALISMO_DOS_DETALHES, { molhado: MOLHADO, usarCurvatura, side: THREE.DoubleSide });
+  if (!pronta.materiais[usarCurvatura]) {
+    const material = new THREE.MeshToonMaterial({ map: pronta.pintura.cor, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide });
+    pronta.materiais[usarCurvatura] = usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
+  }
   const pares = pronta.olhos.map(({ junta, lugar, giro }) => [1, ESCONDIDO].map((tamanho) => {
     const osso = new THREE.Bone();
     osso.position.set(...lugar);
