@@ -21,7 +21,7 @@ const ESCURO_DO_CHAO = 0x71859c; // multiplica as cores do chão das bloqueadas
 const METROS_QUE_APARECEM = 26; // da câmera, para os lados: as outras não são desenhadas
 const PECA_GANHANDO_COR = 0.35; // fração do tempo: cada pedra e coqueiro dá um pulinho ao ganhar a cor dele
 const PULINHO = 0.28; // quanto a peça cresce no meio dele
-const PALETA_DO_NAVIO = { areia: 0xb7ab84, grama: 0x7d7a5a, gramaClara: 0x8a8765, rocha: 0x6d6a5c };
+const PALETA_DO_NAVIO = { areia: 0xa8987c, grama: 0x7c6c50, gramaClara: 0x887858, rocha: 0x6d6a5c, lado: 0x6c4834 };
 // ========================================
 
 // config: { cena, agua, paletas, opcoes, raioDoRaso, alturaDoFundo, alturaEmQueORasoAparece }

@@ -7,22 +7,18 @@
 // Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
 // Tamboril   | ESPIRAIS CRUZADAS: vaga-lumes girando para os dois lados            | nos losangos
 // Crocodilo  | GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra   | longe das poças
-// Kraken     | CORTINAS: filas de nanquim que cruzam o convés dos dois lados       | andando entre as filas
 //
 // O primeiro ataque depois da fúria é sempre o desenho; depois ele volta de vez em quando. Todos
 // têm aviso, vãos e tiros lentos (ROGUELITE.md, 4.0), e um bicho jogado estoura os que estão na tela.
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes.js';
-import { RAIO_DA_ILHA } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
-const BEIRA = RAIO_DA_ILHA + 0.6; // metros: até onde um tiro pode nascer
 const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
 const FLOCO = { bracos: 5, velocidade: 2.9 };
 const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.4 };
 const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
-const CORTINAS = { velocidade: 2.5, faixasDaEsquerda: [-4.4, 0, 4.4], faixasDaDireita: [-2.2, 2.2], balanco: 0.8 };
 // ========================================
 
 const medirDistancia = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -146,28 +142,5 @@ export const criarGeiseresDeLama = (poses) => criarEstadoDoDesenho({
     efeitos.poeira(poca.x, 0.4, poca.z, 1.3);
     efeitos.respingo(true);
     efeitos.tremer(0.1);
-  },
-}, poses);
-
-// ----- Kraken: filas que cruzam o convés dos dois lados -----
-// A beira do convés na altura "deZ" do meio, para o lado dado
-const medirBeira = (deZ) => Math.sqrt(Math.max(0, BEIRA * BEIRA - deZ * deZ)) - 0.2;
-export const criarCortinasDeNanquim = (poses) => criarEstadoDoDesenho({
-  nome: 'cortinasDeNanquim', aviso: 1, vezes: 7, intervalo: 1, descanso: 0.8,
-  preparar(chefe) {
-    // O mar espirra nos dois lados
-    const { efeitos, centroDaIlha } = chefe.contexto;
-    for (const deZ of [-3, 3]) for (const lado of [-1, 1]) efeitos.espirro(centroDaIlha.x + lado * (medirBeira(deZ) + 1.5), centroDaIlha.z + deZ, 1.4);
-  },
-  soltar(chefe, vez) {
-    const { projeteis, efeitos, centroDaIlha } = chefe.contexto;
-    const balanco = Math.sin(vez * 0.85) * CORTINAS.balanco; // as filas sobem e descem: não dá para ficar parado
-    for (const lado of [-1, 1]) {
-      for (const faixa of lado < 0 ? CORTINAS.faixasDaEsquerda : CORTINAS.faixasDaDireita) {
-        const deZ = faixa + balanco;
-        projeteis.soltar('nanquim', centroDaIlha.x + lado * medirBeira(deZ), centroDaIlha.z + deZ, -lado * (Math.PI / 2), CORTINAS.velocidade);
-      }
-    }
-    efeitos.cuspe();
   },
 }, poses);

@@ -2,7 +2,7 @@
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
 //   { junta(partes): a junta que vira; boca: [x, y, z],
-//     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1, semContorno?, presa?(partes) }, com as medidas
+//     galo: { lugar, raio }, giro: quanto vira (radianos), semContorno?, presa?(partes) }, com as medidas
 //     dentro da junta. presa: a peça que leva o galo quando a cabeça se curva atrasada da junta (medidas dele nela).
 //   Os chefes abissais (versão 1.2.7) têm olhos pintados: olhos(partes) dá as juntas deles e raioDoOlho, o tamanho. Eles
 //   crescem no lugar das bolas brancas.
@@ -90,7 +90,6 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
     return { grupo, tamanho, tempo: 0, duracao: 1, velocidadeX: 0, velocidadeY: 0, velocidadeZ: 0, quica: false };
   };
   const babas = Array.from({ length: BABAS }, (_, i) => criarVoador('careta-baba', criarBola, materialDaBaba, 0.055 + (i % 3) * 0.02));
-  for (const voador of babas) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
   const cara = {
     medidas, junta, olhos, olhosPintados, galo, olhoRoxo, babas, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro

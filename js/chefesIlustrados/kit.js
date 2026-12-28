@@ -1,7 +1,6 @@
 // Peças que todos os chefes usam: corpo que se curva, dentes, olho bravo, mandíbula, nadadeira.
 import * as THREE from 'three';
-import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, pintar, criarMaterial, criarPlaca, criarCalota } from './estilo.js';
-import { juntarPecasParadas } from '../juntarPecas.js';
+import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, pintar, criarMaterial, criarCalota } from './estilo.js';
 
 // Reaproveitados a cada quadro
 const PASSO_DA_TANGENTE = 0.0001;
@@ -70,28 +69,6 @@ export class Corpo {
   }
 }
 export const costasEBarriga = (v) => 1 - Math.abs(v - 0.5) * 2; // 0 na barriga, 1 nas costas
-// Os centros das 9 células vizinhas ficam guardados: o ponto seguinte da pintura quase sempre usa os mesmos (versão 1.0.68)
-const centrosPerto = new Float64Array(27); // x, y e sorteio de cada um
-let celulaGuardadaX = NaN, celulaGuardadaY = NaN, sementeGuardada = NaN;
-function guardarCentrosPerto(i, j, semente) {
-  let k = 0;
-  for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) {
-    const r = sortear(i + m + semente, j + n);
-    centrosPerto[k++] = i + m + 0.15 + 0.7 * r; centrosPerto[k++] = j + n + 0.15 + 0.7 * sortear(j + n, i + m + semente + 9); centrosPerto[k++] = r;
-  }
-  celulaGuardadaX = i; celulaGuardadaY = j; sementeGuardada = semente;
-}
-export function celulas(a, b, semente = 0) { // manchas em mosaico: distância até o centro mais perto e até o segundo
-  const i = Math.floor(a), j = Math.floor(b);
-  if (i !== celulaGuardadaX || j !== celulaGuardadaY || semente !== sementeGuardada) guardarCentrosPerto(i, j, semente);
-  let perto1 = 81, perto2 = 81, s = 0; // distâncias ao quadrado: a raiz só no fim
-  for (let k = 0; k < 27; k += 3) {
-    const dx = a - centrosPerto[k], dy = b - centrosPerto[k + 1], d = dx * dx + dy * dy;
-    if (d < perto1) { perto2 = perto1; perto1 = d; s = centrosPerto[k + 2]; } else if (d < perto2) perto2 = d;
-  }
-  return [Math.sqrt(perto1), Math.sqrt(perto2), s];
-}
-
 // Dentes e espinhos: pirâmides de 4 lados numa peça só. lista: [ponto, direção, altura, grossura]
 export function criarPontas(lista) {
   const pos = [], uv = [], indices = [], X = V(0, 0, 0), Y = V(0, 0, 0); for (const [p, dir, h, r] of lista) { const d = dir.clone().normalize(); X.crossVectors(Math.abs(d.y) > 0.9 ? V(0, 0, 1) : V(0, 1, 0), d).normalize(); Y.crossVectors(d, X); const k = pos.length / 3;
@@ -124,18 +101,6 @@ export function abrirOficina(chefe, nivel, molhado = 0.7, { usarCurvatura = fals
       const bola = o.por(g, new THREE.SphereGeometry(raio, ehPequeno ? 6 : 9, ehPequeno ? 4 : 6), o.lisa(cores[2])); bola.scale.z = 0.9; o.por(g, criarCalota(raio, raio, raio * 0.92 + 0.004), pinta);
       const p = o.por(g, new THREE.SphereGeometry(raio * 1.14, ehPequeno ? 6 : 9, ehPequeno ? 2 : 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), o.lisa(palpebra, { side: THREE.DoubleSide })); p.rotation.set(fecha, 0, lado * inclina); return { g, palpebra: p, fecha, lado, piscar(q) { p.rotation.x = fecha + q; } }; },
   }; return o;
-}
-// Dentes da beira da boca, cada um no seu grupo: quando a boca abre e fecha, eles sobem e descem com o beiço sem esticar
-// lista: a mesma de criarPontas. moverDentes(altura): 1 = a boca como foi desenhada
-export function criarDentesDaBeira(o, pai, lista) {
-  const dentes = lista.map(([lugar, ...resto]) => { const g = new THREE.Group(); g.position.copy(lugar); pai.add(g); o.por(g, criarPontas([[V(0, 0, 0), ...resto]]), o.dente()); return { g, y: lugar.y }; });
-  return (altura) => { for (const { g, y } of dentes) g.position.y = y * altura; };
-}
-// Os globos dos olhos não se mexem (só as pálpebras): saem do grupo de cada olho para o da cara e viram uma peça só
-export function juntarOlhos(cara, olhos) {
-  cara.updateWorldMatrix(true, true);
-  for (const { g, palpebra } of olhos) for (const peca of [...g.children]) if (peca !== palpebra) cara.attach(peca);
-  juntarPecasParadas(cara, [], { guardar: false });
 }
 // Peças duras que se mexem separadas (dentes, espinhos, patas, pálpebras) e têm a mesma pintura viram UMA malha com
 // esqueleto: cada peça antiga vira um osso, que a pose continua mexendo do mesmo jeito, e a placa de vídeo faz a conta.
@@ -176,5 +141,3 @@ export function tirarDaPlacaDeVideo(modelo) {
     for (const nome of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) peca.material[nome]?.dispose();
   });
 }
-export const pintarNadadeira = (dentro, raio, ponta, raios, corte = 0.12) => (u, v) => { const p = u * raios, f = Math.abs(p - Math.floor(p) - 0.5) * 2, c = [...dentro]; mudarCor(c, raio, suave(0.55, 0.9, f)); mudarCor(c, ponta, suave(0.55, 0.95, v)); return [...c, v > 1 - corte * (1 - f) - 0.01 ? 0 : 255]; };
-export { criarPlaca };

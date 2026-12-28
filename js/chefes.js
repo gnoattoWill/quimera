@@ -77,7 +77,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
-//   das da ilha), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
+//   das da ilha),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
 //   distanciaDoMeio (metros ao norte do meio da ilha), alturaDoAcerto(chefe) (metros: onde o bicho jogado bate),
 //   enquadrarNoNavio (a câmera mostra o convés e a cabeça)
@@ -372,11 +372,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde =
 }
 // Quanto de vida sobra quando a fase (a de agora) acabar
 function medirVidaNoFimDaFase(chefe, fase = chefe.fase) {
-  const { vidaPorFase } = chefe.ficha;
-  if (!vidaPorFase) return (chefe.vidaMaxima * (FASES - fase)) / FASES;
-  let resto = 0;
-  for (let i = fase; i < vidaPorFase.length; i++) resto += vidaPorFase[i];
-  return resto;
+  return (chefe.vidaMaxima * (FASES - fase)) / FASES;
 }
 // Fase nova: mais rápido, e a ficha libera os golpes novos vendo chefe.fase
 export function passarDeFase(chefe) {
@@ -574,13 +570,9 @@ export function criarBarraDoChefe() {
   const divisoes = document.getElementById('divisoesDoChefe');
   let fracaoMostrada = -1;
   return {
-    // pedacos: o tamanho de cada parte da barra (uma por fase, versão 1.0.57)
-    mostrar(nomeDoChefe, pedacos = [1]) {
-      divisoes.replaceChildren(...pedacos.map((tamanho) => {
-        const pedaco = document.createElement('i');
-        pedaco.style.flexGrow = tamanho;
-        return pedaco;
-      }));
+    // Um pedaço da barra por fase
+    mostrar(nomeDoChefe) {
+      divisoes.replaceChildren(...Array.from({ length: FASES }, () => document.createElement('i')));
       nome.textContent = nomeDoChefe;
       barra.hidden = false;
       fracaoMostrada = -1;
@@ -600,5 +592,3 @@ export function criarBarraDoChefe() {
     },
   };
 }
-// O tamanho dos pedaços da barra dele, a fase 1 à direita (a barra esvazia da direita para a esquerda)
-export const lerPedacosDaBarra = (chefe) => (chefe.ficha.vidaPorFase ? [...chefe.ficha.vidaPorFase].reverse() : Array(FASES).fill(1));

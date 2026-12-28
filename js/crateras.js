@@ -20,10 +20,10 @@ const QUINA = 5; // o quadrado arredondado: maior, quina mais viva. Na beira da 
 // ========================================
 // borda: a terra revirada; parede: o lado de dentro; fundo: o buraco
 const CORES_DO_TEMA = {
-  tropical: { borda: 0xc99860, parede: 0x9c6c42, fundo: 0x5f4028 },
-  vulcanica: { borda: 0x7a686a, parede: 0x4e4246, fundo: 0x1e181c },
-  gelo: { borda: 0xf4faff, parede: 0x9ccce6, fundo: 0x4f8cb8 },
-  abismo: { borda: 0x5c6298, parede: 0x3a3f70, fundo: 0x14162e },
+  tropical: { borda: 0xb48c58, parede: 0x84603c, fundo: 0x4c3624 },
+  vulcanica: { borda: 0x8c7078, parede: 0x483844, fundo: 0x1e161e },
+  gelo: { borda: 0xf4f4ec, parede: 0x9cc0cc, fundo: 0x4c8098 },
+  abismo: { borda: 0x84908c, parede: 0x3c5450, fundo: 0x142420 },
   navio: { borda: 0xc89a62, parede: 0x7a5636, fundo: 0x1c1612 }, // as tábuas arrebentadas
 };
 CORES_DO_TEMA.lama = CORES_DO_TEMA.tropical;

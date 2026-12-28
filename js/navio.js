@@ -14,6 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { Malha } from './malhaDeCores.js';
 import { criarSorteio } from './texturasDoRelevo.js';
+import { pedirPecas, porPecas } from './cenarioDaIlha.js';
 
 // ===== Valores para ajustar testando =====
 const MIOLO = { colunas: 2, ultimaLinha: 2 }; // blocos: até a coluna 2 de cada lado, e do norte até a linha 2. No editor, sempre tem chão
@@ -36,6 +37,21 @@ const CHANCE_DE_AMURADA = 0.55; // em cada lado de bloco que dá para o mar
 const LUGAR_DO_TOCO = { x: -2.9, z: -2.2, raio: 0.55 };
 const LUGAR_DO_LEME = { coluna: -2, linha: 4 }; // o bloco; some se o mapa não o tiver
 const BLOCOS_DA_ARENA = (ARENA.colunas * 2 + 1) * (ARENA.ultimaLinha - ARENA.primeiraLinha + 1);
+// Peças do cenário (versão 1.2.9; cenariosAbissais.js). As fixas saem do mar e furam o convés: ficam quando ele cai
+const PECAS_FIXAS = [
+  ...[-1, 1].flatMap((lado) => [
+    { nome: 'espinha', x: lado * 7.7, z: -4.8, y: -0.6, giro: lado < 0 ? 0 : Math.PI, raio: 0.45, altura: 8 },
+    { nome: 'trapo', x: lado * 7.5, z: -4.4, y: 5.2 },
+    { nome: 'gaiola', x: lado * 6.1, z: -4.5, y: 1.7, giro: lado * 0.2, tamanho: 0.95 },
+    ...[-1.8, 1.2].map((z) => ({ nome: 'costela', x: lado * 7.4, z, y: -0.9, giro: lado < 0 ? 0 : Math.PI, tamanho: 1.25, raio: 0.35, altura: 3 })),
+  ]),
+];
+// As soltas caem com o bloco delas: [peça, coluna, linha, giro, tamanho, raio, altura]
+const PECAS_SOLTAS = [
+  ['lanterna', -3, -4, 0, 1, 0.3, 2.4], ['lanterna', 3, -4, Math.PI, 1, 0.3, 2.4], ['caixao', -4, 0, 0.5, 1, 0.9, 0.8], ['sino', 4, -1, 0.1, 0.85, 0.65, 1.1],
+  ['velas', 4, 2, 1, 1, 0.45, 0.8], ['caveira', -4, 2, 0.8, 0.8, 0.95, 1.3], ['caixao', 3, 3, -0.7, 0.9, 0.85, 0.8],
+];
+const OLHO = { nome: 'olhoAgua', x: 0.05, y: 0.5, z: -0.35, tamanho: 0.12 }; // dentro do primeiro caixão
 const FUNDO = -60; // metros: onde ficam os barris e caixotes que o mapa não pediu
 // ========================================
 
@@ -174,6 +190,28 @@ export function criarModeloDoNavio(paleta, opcoes) {
     grupo.add(navio);
   });
 
+  // As peças do cenário: pintadas na primeira vez que se vem aqui
+  const fixas = new THREE.Group();
+  grupo.add(fixas);
+  const soltas = PECAS_SOLTAS.map(([nome, coluna, linha, giro, tamanho, raio, altura]) => ({ nome, coluna, linha, giro, tamanho, raio, altura, enfeite: new THREE.Group() }));
+  let pediuPecas = false;
+  function pedirCenario() {
+    if (pediuPecas) return;
+    pediuPecas = true;
+    pedirPecas([...PECAS_FIXAS, ...soltas, OLHO].map(({ nome }) => nome), () => {
+      porPecas(fixas, PECAS_FIXAS);
+      const doOlho = soltas.find(({ nome }) => nome === 'caixao');
+      for (const solta of soltas) {
+        const { nome, giro, tamanho, enfeite } = solta, dentro = new THREE.Group();
+        dentro.rotation.y = giro;
+        dentro.scale.setScalar(tamanho);
+        porPecas(dentro, [{ nome, x: 0, z: 0 }, ...(solta === doOlho ? [OLHO] : [])]);
+        enfeite.add(dentro);
+      }
+    });
+  }
+  const temSolta = ({ coluna, linha }) => inteira.tem(coluna, linha);
+
   // ---------- Mastro, barris e caixotes (quebram): só no miolo ----------
   const solidosLocais = [];
   const modeloTemChao = (x, z) => modelo.grade.temEm(x, z); // para a cratera de quando um quebra (crateras.js)
@@ -223,13 +261,15 @@ export function criarModeloDoNavio(paleta, opcoes) {
   function prenderEnfeite(enfeite, coluna, linha) {
     enfeite.position.set(coluna * TAMANHO_DO_BLOCO, 0, linha * TAMANHO_DO_BLOCO);
     enfeite.rotation.set(0, 0, 0);
+    enfeite.visible = true;
     grupo.add(enfeite);
     enfeites.push({ enfeite, coluna, linha });
   }
   function arrumarEnfeites(sorteio) {
-    for (const enfeite of [...amuradas, leme]) enfeite.removeFromParent();
+    for (const enfeite of [...amuradas, leme, ...soltas.map((solta) => solta.enfeite)]) enfeite.removeFromParent();
     enfeites = [];
     if (inteira.tem(LUGAR_DO_LEME.coluna, LUGAR_DO_LEME.linha)) prenderEnfeite(leme, LUGAR_DO_LEME.coluna, LUGAR_DO_LEME.linha);
+    for (const { enfeite, coluna, linha } of soltas.filter(temSolta)) prenderEnfeite(enfeite, coluna, linha);
     const lados = inteira.blocos.filter(([coluna, linha]) => !ehDoMiolo(coluna, linha) && !(Math.abs(coluna) <= 1 && linha > MIOLO.ultimaLinha)) // no meio do fundo chega a ponte
       .flatMap(([coluna, linha]) => VIZINHOS.filter(([paraX, paraZ]) => !inteira.tem(coluna + paraX, linha + paraZ)).map(([paraX, paraZ]) => ({ coluna, linha, giro: Math.atan2(-paraZ, paraX) })))
       .filter(() => sorteio() < CHANCE_DE_AMURADA);
@@ -259,6 +299,7 @@ export function criarModeloDoNavio(paleta, opcoes) {
     for (const { enfeite, coluna, linha } of enfeites) {
       if (coluna !== bloco.coluna || linha !== bloco.linha) continue;
       enfeite.position.y = altura;
+      enfeite.visible = queda < 1;
       enfeite.rotation.copy(giroDoBloco);
     }
   }
@@ -326,12 +367,20 @@ export function criarModeloDoNavio(paleta, opcoes) {
 
   const modelo = {
     grupo, solidosLocais, buracosLocais: [], conves,
+    // O que não quebra: as peças do cenário (as que caíram estão onde não há chão)
+    cenario: {
+      lerSolidos: () => [...PECAS_FIXAS.filter(({ raio }) => raio), ...soltas.filter(temSolta).map((solta) => ({ ...solta, x: solta.coluna * TAMANHO_DO_BLOCO, z: solta.linha * TAMANHO_DO_BLOCO }))]
+        .map(({ x, z, raio, altura }) => ({ x, z, raio, altura, raioDoTopo: 0 })),
+      atualizar() {},
+      soltar() {},
+    },
     grade: null, // onde há convés agora
     semente: 0,
     // Um navio novo, inteiro. mapa: o de mapasDoMundo.js ou o do dono. O convés só é desenhado por desenharPiso
     sortear(semente, ehDoChefe, mapa) {
       modelo.semente = semente;
       inteira = lerMapa(mapa).grade;
+      pedirCenario();
       modelo.grade = lerMapa(mapa).grade;
       arrumarSolidos(barris, (mapa.pedras ?? []).map(([x, z, , , giro]) => ({ x, z, giro })), criarSolidoDoBarril);
       arrumarSolidos(caixotes, (mapa.coqueiros ?? []).map(([x, z, giro]) => ({ x, z, giro })), criarSolidoDoCaixote);

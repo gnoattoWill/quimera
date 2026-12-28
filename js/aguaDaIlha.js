@@ -8,6 +8,7 @@
 // A costa vem de fora (o arquipélago diz onde cada ilha e cada ponte cortam a água), então a
 // espuma acompanha a ilha que sobe e a que afunda.
 import * as THREE from 'three';
+import { BIOMA_TROPICAL } from './biomas.js';
 import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
@@ -18,13 +19,9 @@ import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
 const DIVISOES_DO_PLANO = 64; // para a curvatura do mundo dobrar a água
-const COR_DA_ESPUMA = new THREE.Color(0xffffff);
-const COR_DO_RASO = new THREE.Color(0x8ff0e4);
-const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
-const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
 const TOM_DO_XADREZ = 0.935; // um bloco sim e outro não
-const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
-export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
+// espuma, raso, meio, fundo e luz (linhas de luz e brilhinhos)
+export const MAR_TROPICAL = Object.fromEntries(Object.entries(BIOMA_TROPICAL.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)]));
 // ========================================
 
 const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
@@ -67,11 +64,11 @@ export function criarAguaDaIlha() {
     mapaDaFila: { value: SEM_MAPA },
     mapaDaPonteDaFila: { value: SEM_MAPA },
     // Cópias: o mar vulcânico (versão 1.0.21) mistura estas cores com as dele
-    corDaEspuma: { value: COR_DA_ESPUMA.clone() },
-    corDoRaso: { value: COR_DO_RASO.clone() },
-    corDoMeio: { value: COR_DO_MEIO.clone() },
-    corDoFundo: { value: COR_DO_FUNDO.clone() },
-    corDaLuz: { value: COR_DA_LUZ.clone() },
+    corDaEspuma: { value: MAR_TROPICAL.espuma.clone() },
+    corDoRaso: { value: MAR_TROPICAL.raso.clone() },
+    corDoMeio: { value: MAR_TROPICAL.meio.clone() },
+    corDoFundo: { value: MAR_TROPICAL.fundo.clone() },
+    corDaLuz: { value: MAR_TROPICAL.luz.clone() },
   };
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {

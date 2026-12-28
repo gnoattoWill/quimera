@@ -512,6 +512,27 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.9 Cenários das ilhas (versão 1.2.9, etapa 4 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Só cores e enfeites.** As ilhas continuam sorteadas em blocos, com os mesmos caminhos e armadilhas.
+- **Cores** (`js/biomas.js`): as do pacote do dono, num tom de fotografia velha. A casa, o vendedor e a trilha da macaquinha usam as da Tropical; a ilha da macaquinha continua cor-de-rosa.
+- **Beira reta** no chão todo, só com os cantos arredondados, e um traço escuro em volta da ilha e do tapete.
+- **Horizonte desenhado** (`js/fundoDaIlha.js`): torres na Tropical, vulcão na Vulcânica, montanhas no Gelo, templo no Abismo, lua e navios no Navio. Sobe quando se sai do hub. O vulcão 3D saiu.
+- **Peças** (`js/cenarioDaIlha.js`): na beira de trás e no mar, nunca a menos de 3 m do caminho das pontes nem ao sul do meio da ilha. As da ilha têm colisão, param tiros e não quebram. Se uma fecharia o caminho, ela sai.
+
+| Ilha | Na ilha | No mar | O olho escondido |
+|---|---|---|---|
+| Tropical | ídolo, poste, túmulos, menir, velas | torres e casas tortas | no ídolo |
+| Vulcânica | cristais, coluna, árvore, velas | torres, cristais, colunas | na coluna |
+| Gelo | um bicho congelado, menir, pontas | o gigante congelado e pontas | nas pontas |
+| Abismo | ruínas, costelas, velas | porta, torres, ruínas | dentro da porta |
+| Navio | lanternas, caixões, sino, velas, caveira | espinhas com trapos e gaiolas, costelas | num caixão |
+
+- **Gelo:** no máximo 2 blocos com bicho por ilha.
+- **Navio:** as peças de cima do convés caem com o bloco delas e voltam no fim.
+- **Abismo mais claro:** a penumbra é de 62% (`PENUMBRA_DO_ABISMO`), para as cores aparecerem. No Apagão do Tamboril continua apagando tudo. Muda o "Abismo mais escuro" da 9.0.83.
+- **Peso:** as peças iguais viram uma malha só; são pintadas uma por quadro, enquanto a ilha sobe, e a pintura do bioma anterior sai da placa de vídeo.
+- Código: `js/cenariosAbissais.js` (os modelos do dono), `js/cenarioDaIlha.js`, `js/fundoDaIlha.js`, `js/navio.js`.
+
 ### 9.2.8 Kraken gigante (versão 1.2.8, etapa 3 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Modelos do dono:** a cabeça (careca, sem boca) e o tentáculo de 18 m, separados. Golpes e fases no ROGUELITE.md 4.3.
 - **Cabeça:** 13 m ao norte do meio do navio. Altura por fase: −6,6, −3,4 e 0,4 m.
@@ -1011,7 +1032,7 @@ faixas de cor, bordas nítidas e contorno.
 - **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.
 - **Nada aumenta a velocidade do ataque:** saiu o poder do peixe na cabeça (25%), que agora é só enfeite, com o ícone dele. A Mão ligeira do vendedor virou **Mão comprida**: só alcança mais longe.
 - **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos (as pedras voltaram a ser sorteadas na versão 1.1.8). Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
-- **Abismo mais escuro:** céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
+- **Abismo mais escuro** (mudou na 9.2.9): céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
 - Código: `js/chefes.js`, `LUGAR_DAS_ILHAS` em `js/mapaDaArena.js`, `js/escuridao.js`, `BIOMA_DO_ABISMO` em `js/biomas.js`. Saíram `js/poderesDasRoupas.js` e `js/iconeDoPoder.js`.
 
 ### 9.0.82 Chefe que reage sempre, sem proteção ao apanhar, sem Papagaio e sem banana (versão 1.0.82, pedidos do dono; vale mais que as seções abaixo onde discordar)
@@ -2336,7 +2357,7 @@ Estados base:
 - **Da ilha 3 em diante** (da 4 até a 1.0.32) as ilhas são vulcânicas. Desde a 1.0.33 têm **chão que esquenta** e os **buracos da Moreia** (9.0.31). A forma, o tamanho e a disposição das pedras são os das tropicais.
 - **Chão:** praia de cascalho escuro e, no meio, **rocha escura em manchas** com **9 rachaduras de lava** tortas saindo de perto do meio para fora, brilhando amarelo e laranja (uma borda vermelho-alaranjada por baixo).
 - **Pedras escuras** no lugar das claras e, no lugar de cada coqueiro, um **grupo de 3 colunas de basalto** (pedra preta de 6 lados, 1,4 a 2,6 m): bloqueiam, dá para escalar e ficar no topo da mais alta, e quebram em pedaços escuros com 3 golpes.
-- **Vulcão do fundo** (`js/vulcao.js`): um cone escuro com lava na cratera e dois filetes descendo, soltando **bolas de fumaça** que sobem, crescem, vão com o vento e somem. É cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco à esquerda, com a base atrás do horizonte.
+- **Vulcão do fundo** (saiu na versão 1.2.9: 9.2.9): um cone escuro com lava na cratera e dois filetes descendo, soltando **bolas de fumaça** que sobem, crescem, vão com o vento e somem. É cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco à esquerda, com a base atrás do horizonte.
 - **Céu vulcânico** (`BIOMA_VULCANICO`, `js/biomas.js`): vermelho-escuro em cima, **laranja de fumaça no horizonte** (a neblina é essa cor), luz alaranjada, **nuvens de cinza** e mar mais escuro com brilhos alaranjados. A troca é gradual na passagem para a ilha 4 (9.0.20).
 - A passagem até a ilha 3 ainda é de areia; entre duas vulcânicas ela é de cascalho escuro.
 
