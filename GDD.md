@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.1 Golpes que ninguém corta (versão 1.2.1, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- **Bichos:** do começo do brilho ao último tiro, apanhar tira vida mas não corta o ataque, não trava e não joga para cima (no combo no ar, o
+  macaquinho sobe sozinho, como no chefe). Só quem é derrotado para. Fora do ataque, tudo como antes: trava 0,4 s e sobe no combo no ar.
+- **Chefes:** se a vida da fase acaba no meio de um golpe, ele termina o golpe e só então vem a cena da fase nova. Enquanto isso, o dano já conta
+  na fase seguinte. O golpe que acaba com a última vida continua derrotando na hora.
+- Jogar um bicho no chefe continua estourando os tiros que já estão no ar, mas o golpe dele segue.
+
 ### 9.1.44 Splash do mergulho e brilho branco (versão 1.1.44, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - **Mergulho com o peixe na mão:** um splash grande onde o macaquinho cai, no lugar dos 8 jatos. A água se abre até 4,1 m (o alcance dos jatos)
@@ -524,7 +532,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   tela mostra "Bichos: 1/3". Os prêmios são por ilha e não mudam. Os bichos que os chefes chamam também não.
 - **Apresentação das ilhas** 50% mais rápida (`RAPIDEZ_DA_CENA`): câmera e ilhas juntas. Com duas ilhas, de 3,75 s para 2,5 s.
 - **Brilho antes do ataque** (`js/brilhoDoAviso.js`): durante o aviso, o contorno do bicho fica branco e o corpo pisca, cada vez mais rápido.
-  Bater nele corta o ataque e apaga o brilho.
+  (Bater nele cortava o ataque até a versão 1.1.44.)
 - **Cavalo-marinho**: 6 bolhas na Tropical e até 9 nas últimas (eram 11 a 17), no mesmo tempo, com vãos maiores.
 
 ### 9.1.42 Mar e nuvens mais perto do desenho (versão 1.1.42, pedido do dono; vale mais que a 9.1.40 no mar e nas nuvens)

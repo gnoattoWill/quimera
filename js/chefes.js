@@ -204,11 +204,21 @@ export const criarEstadoRecuperando = (lerProximo, posar = null) => ({
 });
 
 export function mudarDeEstadoDoChefe(chefe, estado) {
+  // A vida da fase acabou no meio de um golpe: ele terminou agora
+  if (chefe.acabouAFaseNoGolpe && estaLivre(chefe, estado)) {
+    passarDeFase(chefe);
+    return;
+  }
   chefe.estado = estado;
   chefe.tempoNoEstado = 0;
   chefe.dados = {};
   estado.entrar?.(chefe);
 }
+
+// Versão 1.2.1 (pedido do dono): nenhum ataque do jogador corta um golpe do chefe. Livre: não está no meio de um
+// (a Moreia, entre um bote e outro da caçada, está)
+const ESTADOS_LIVRES = new Set(['rondando', 'recuperando', 'atordoada', 'esticada', 'entrando', 'escondida', 'parada']);
+const estaLivre = (chefe, estado = chefe.estado) => ESTADOS_LIVRES.has(estado.nome) && !chefe.botesDaCacada?.length;
 
 // ---------- Começo, fim e a cada quadro ----------
 
@@ -220,6 +230,7 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha, fracaoDaVi
   chefe.vida = chefe.vidaMaxima;
   chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
+  chefe.acabouAFaseNoGolpe = false;
   chefe.jaDesenhou = false; // desenhosDosChefes.js
   chefe.acabouDeDesenhar = false;
   chefe.jaDeuOGolpeFinal = false; // golpesDaFaseFinal.js
@@ -323,11 +334,12 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
   let dano = valor;
   // Cada fase é um pedaço da barra: o golpe para no fim dele
-  // (na cena entre as fases sobra 1: a fase nova não acaba antes de começar)
-  const vidaNoFimDaFase = medirVidaNoFimDaFase(chefe) + (chefe.estado.nome === 'furia' ? 1 : 0);
+  // (na cena entre as fases, e enquanto ele termina o golpe antes dela, sobra 1: a fase nova não acaba antes de começar)
+  const estaEntreFases = chefe.estado.nome === 'furia' || chefe.acabouAFaseNoGolpe;
+  const vidaNoFimDaFase = medirVidaNoFimDaFase(chefe, chefe.fase + (chefe.acabouAFaseNoGolpe ? 1 : 0)) + (estaEntreFases ? 1 : 0);
   dano = Math.min(dano, chefe.vida - vidaNoFimDaFase);
   chefe.vida = Math.max(0, chefe.vida - dano);
-  const acabouAFase = chefe.estado.nome !== 'furia' && chefe.vida <= vidaNoFimDaFase + 0.001;
+  const acabouAFase = !estaEntreFases && chefe.vida <= vidaNoFimDaFase + 0.001;
   if (acabouAFase) chefe.vida = vidaNoFimDaFase;
   chefe.tranco = 1;
   if (chefe.tempoVivo - chefe.momentoDoUltimoGolpe > PAUSA_QUE_ZERA_OS_GOLPES) chefe.golpesSeguidos = 0;
@@ -343,19 +355,22 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
     chefe.eventos.aoFicarSemVida?.();
     return;
   }
-  if (acabouAFase) passarDeFase(chefe);
+  if (!acabouAFase) return;
+  if (estaLivre(chefe)) passarDeFase(chefe);
+  else chefe.acabouAFaseNoGolpe = true; // primeiro termina o golpe (mudarDeEstadoDoChefe)
 }
-// Quanto de vida sobra quando a fase de agora acabar
-function medirVidaNoFimDaFase(chefe) {
+// Quanto de vida sobra quando a fase (a de agora) acabar
+function medirVidaNoFimDaFase(chefe, fase = chefe.fase) {
   const { vidaPorFase } = chefe.ficha;
-  if (!vidaPorFase) return (chefe.vidaMaxima * (FASES - chefe.fase)) / FASES;
+  if (!vidaPorFase) return (chefe.vidaMaxima * (FASES - fase)) / FASES;
   let resto = 0;
-  for (let i = chefe.fase; i < vidaPorFase.length; i++) resto += vidaPorFase[i];
+  for (let i = fase; i < vidaPorFase.length; i++) resto += vidaPorFase[i];
   return resto;
 }
 // Fase nova: mais rápido, e a ficha libera os golpes novos vendo chefe.fase
 export function passarDeFase(chefe) {
   const { ficha } = chefe;
+  chefe.acabouAFaseNoGolpe = false;
   chefe.fase += 1;
   chefe.multiplicadorDeVelocidade *= ficha.aceleracaoPorFase ?? (chefe.fase === 2 ? ficha.aceleracaoNaFase2 : ACELERACAO_NA_FASE_3);
   // Com 5 fases, o galo vem na 3ª e o olho roxo na 4ª
@@ -369,7 +384,8 @@ export function adiantarFase(chefe) {
   if (!chefe.estaLutando || chefe.estado.nome === 'furia' || chefe.estado.ehDerrota || chefe.ficha.adiantarFase?.(chefe)) return;
   chefe.podeSerAcertado = true;
   chefe.estaEscondido = false;
-  causarDanoNoChefe(chefe, chefe.vidaMaxima);
+  if (!chefe.acabouAFaseNoGolpe) causarDanoNoChefe(chefe, chefe.vidaMaxima);
+  if (chefe.acabouAFaseNoGolpe) passarDeFase(chefe); // na hora, mesmo no meio de um golpe
 }
 
 // Sala de testes (versão 1.1.18): larga o que está fazendo e dá este golpe, mesmo que seja de outra fase
