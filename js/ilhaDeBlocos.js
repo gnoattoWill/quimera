@@ -158,6 +158,11 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
         && !modelo.solidosLocais.some((solido) => !solido.estaFora && acharBloco(solido.x) === acharBloco(x) && acharBloco(solido.z) === acharBloco(z)); // ali pode abrir uma cratera (crateras.js)
       medirCosta(ilha.grade, mapaDaCosta);
     },
+    // Luta nela quem não vive em buracos (o Caranguejo-chaminé)
+    taparBuracos() {
+      buracos.visible = false;
+      modelo.buracosLocais = [];
+    },
     desenharPiso(x, z, temVizinho) {
       escreverPiso(piso.geometry, { ...desenho, x, z, temVizinho }, paleta, tipo, criarSorteio(modelo.semente + 1), estaLivre);
     },

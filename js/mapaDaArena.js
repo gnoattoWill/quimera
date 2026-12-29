@@ -82,10 +82,13 @@ const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 // Os biomas que são montados ao abrir o jogo. O Abismo só é montado depois de liberado
 const TIPOS_DE_ILHA = ['tropical', 'vulcanica', 'gelo'];
-// O chefe da Tropical é sempre a Tamarutaca. O Crocodilo-marinho é um encontro raro (versão 1.1.28, pedido do dono): em
-// poucas partidas ele fica no lugar de uma das ondas dela, numa ilha com poças de lama ('lama' em ilhaDeBlocos.js)
-const CHANCE_DO_CROCODILO = 0.15;
+// Encontro raro (versão 1.1.28, pedido do dono): em poucas partidas, um deles fica no lugar de uma das ondas, numa ilha
+// inteira e sem armadilhas. 'lama' é o Crocodilo-marinho, na ilha com poças (ilhaDeBlocos.js); os outros são os minichefes
+// (versão 1.2.10, minichefes.js). O Martelo-âncora só luta na sala de testes: o navio não tem ondas
+const CHANCE_DO_RARO = 0.15;
 const ONDAS_ONDE_ELE_APARECE = [2, 3]; // na 1ª, não: ainda não há bicho na mão
+const RAROS_DA_ILHA = { tropical: ['lama', 'baiacu'], vulcanica: ['fornalha'], gelo: ['morsa'], abismo: ['sombrinha'], navio: [] };
+export const BIOMA_DO_RARO = { ...Object.fromEntries(Object.entries(RAROS_DA_ILHA).flatMap(([bioma, raros]) => raros.map((raro) => [raro, bioma]))), martelo: 'navio' };
 // Ilha do vendedor (versão 1.0.59, pedido do dono; ilhaDoVendedor.js): sempre à direita, uma vez por partida. Desde a
 // versão 1.1.29, na bifurcação antes da última ilha de ondas: a do chefe tem um caminho só
 const ILHA_DEPOIS_DO_VENDEDOR = 3;
@@ -235,8 +238,9 @@ export function criarArena() {
   let biomaDaPartida = 'tropical'; // a ilha escolhida no hub (versão 1.1.29)
   let colunaDaPassagem = 0; // no hub, de onde sai a passagem: do meio dela (na abertura, da casa)
   let gradeDoHub = null; // a casa e a fila de ilhas, um chão só
-  let temCrocodilo = false; // nesta partida (ou na sala de testes) ele aparece...
-  let ondaDoCrocodilo = 0; // ...no lugar desta onda
+  let raro = null; // o encontro raro desta partida (ou o da sala de testes)...
+  let ondaDoRaro = 0; // ...no lugar desta onda
+  let primeirasPedidas = []; // só para testes (reiniciar)
   let pedidas = []; // só para testes: biomas que ficam liberados
   let podeTerVendedor = false; // solto, e ainda não apareceu nesta partida
   let vendedorVemJa = false; // só para testes: na primeira bifurcação
@@ -274,6 +278,12 @@ export function criarArena() {
     completarObjetos(modelo, tipo);
     const temLama = tipo === 'lama';
     Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, vizinhas: undefined });
+  }
+  // A do encontro raro: inteira, como a do chefe do bioma, mas sem os buracos da Moreia
+  function vestirIlhaDoRaro(ilha, qual) {
+    vestirIlha(ilha, qual === 'lama' ? 'lama' : BIOMA_DO_RARO[qual], true);
+    if (qual === 'fornalha') ilha.modelo.taparBuracos();
+    ilha.dono = qual;
   }
   // O id do desenho desta ilha, ou null: sorteada (versão 1.1.13; mapasDoDono.js). Nas ondas, um dos desenhos do tema,
   // de preferência um que não esteja à vista
@@ -344,11 +354,11 @@ export function criarArena() {
   // Os tipos que podem sair nesta partida
   const contarLiberadas = () => Math.max(contarIlhasLiberadas(), ...pedidas.map((tipo) => acharNaFila(tipo) + 1));
   const lerTiposDaPartida = () => [...new Set([...TIPOS_DE_ILHA, ...ILHAS_DA_FILA.slice(0, contarLiberadas()).map(({ id }) => id), ...pedidas])].filter((tipo) => tipo !== 'navio');
-  // De quem são as ilhas de chefe (a tela cria os chefes que faltam): um por tipo, e 'lama', a do Crocodilo-marinho
-  const lerDonosDaPartida = () => [...lerTiposDaPartida(), ...(temCrocodilo ? ['lama'] : [])];
+  // De quem são as ilhas de chefe (a tela cria os chefes que faltam): um por tipo, e o do encontro raro
+  const lerDonosDaPartida = () => [...lerTiposDaPartida(), ...(raro ? [raro] : [])];
   // As que não saem sempre só são montadas quando podem sair (o jogo abre mais rápido e gasta menos memória)
   function montarIlhasQueFaltam() {
-    for (const tipo of lerDonosDaPartida()) modelosPorTipo[tipo] ||= [criarModelo(tipo)];
+    for (const tipo of [...lerTiposDaPartida(), ...(raro === 'lama' ? ['lama'] : [])]) modelosPorTipo[tipo] ||= [criarModelo(tipo)]; // os minichefes lutam na ilha do bioma
   }
 
   // O escuro do Abismo (e o que o Tamboril pede): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
@@ -379,12 +389,20 @@ export function criarArena() {
   // para o chefe, um caminho só (versão 1.1.29, pedido do dono)
   const mudaDeTema = () => passoDoTema >= PASSO_DO_CHEFE;
   const vaiParaOChefe = () => passoDoTema + 1 === PASSO_DO_CHEFE; // a próxima ilha é a do chefe do tema
-  const ehEncontroRaro = () => ilhaAtual().temLama && !mudaDeTema();
+  const ehEncontroRaro = () => Boolean(BIOMA_DO_RARO[ilhaAtual().dono]) && !mudaDeTema();
+  // Quem é o encontro raro desta partida (null: ninguém) e no lugar de que onda. Pedido no endereço (?ilhas=), sai sempre
+  function sortearRaro() {
+    const raros = RAROS_DA_ILHA[biomaDaPartida];
+    const pedido = raros.find((qual) => primeirasPedidas.includes(qual));
+    const vaiSair = !primeirasPedidas.includes(biomaDaPartida) && Math.random() < CHANCE_DO_RARO;
+    raro = pedido ?? (vaiSair ? raros[Math.floor(Math.random() * raros.length)] : null) ?? null;
+    ondaDoRaro = ONDAS_ONDE_ELE_APARECE[Math.floor(Math.random() * ONDAS_ONDE_ELE_APARECE.length)];
+  }
   function lerProximosTipos() {
     if (ilhaAtual().ehHub) return [biomaDaPartida];
     if (mudaDeTema()) return ['final'];
     if (vaiParaOChefe()) return [biomaDaPartida];
-    const tipo = biomaDaPartida === 'tropical' && temCrocodilo && passoDoTema + 1 === ondaDoCrocodilo ? 'lama' : biomaDaPartida;
+    const tipo = raro && passoDoTema + 1 === ondaDoRaro ? raro : biomaDaPartida;
     // O vendedor fica no lugar da ilha da direita
     if (podeTerVendedor && (vendedorVemJa || passoDoTema + 1 === ILHA_DEPOIS_DO_VENDEDOR)) {
       podeTerVendedor = false;
@@ -460,7 +478,8 @@ export function criarArena() {
     const origem = lerOrigem();
     const mapaDaPonte = obterMapa(idDaPonte);
     const [coluna, linha] = mapaDaPonte.leva;
-    vestirIlha(ilha, tipo, vaiParaOChefe() || tipo === 'lama');
+    if (BIOMA_DO_RARO[tipo]) vestirIlhaDoRaro(ilha, tipo);
+    else vestirIlha(ilha, tipo, vaiParaOChefe());
     if (tipo === 'final') receberMacaquinha(ilha);
     Object.assign(passagem, { ilha, x: origem.x, z: origem.z, coluna, linha });
     posicionarIlha(ilha, origem.x + coluna * TAMANHO_DO_BLOCO, origem.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
@@ -612,10 +631,10 @@ export function criarArena() {
     // Em que ilha da partida ele está: 1 a 3 são de onda; ehDoChefe, a última (versão 1.1.5)
     lerPassoDoTema: () => passoDoTema,
     ehIlhaDoChefe: () => mudaDeTema(),
-    ehEncontroRaro, // o Crocodilo-marinho no lugar de uma onda
+    ehEncontroRaro, // o Crocodilo-marinho ou um minichefe no lugar de uma onda
     lerPremioDaIlha: () => premioDaIlhaAtual, // o que ele ganha se vencer (null: nada)
     lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, 'abismo' ou 'navio'
-    lerDonoDaIlha: () => ilhaAtual().dono ?? (ilhaAtual().temLama ? 'lama' : ilhaAtual().tipo), // que chefe mora nela
+    lerDonoDaIlha: () => ilhaAtual().dono ?? ilhaAtual().tipo, // que chefe mora nela
     // Venceu o chefe do Abismo: todas as plantas acendem de uma vez, até a ilha afundar
     acenderIlha() {
       for (const objeto of ilhaAtual().objetos) if (objeto.acende) objeto.tempoAcesa = 600;
@@ -672,11 +691,11 @@ export function criarArena() {
       return saida;
     },
     // Toda vez que o jogador entra: volta para o hub.
-    // primeiras: só para testes, os biomas que ficam liberados ('lama': a Tropical com o Crocodilo-marinho)
+    // primeiras: só para testes, os biomas que ficam liberados (sem encontro raro) ou o encontro raro que sai na ilha dele
     reiniciar({ primeiras = [], temVendedor = false, vendedorJa = false } = {}) {
-      temCrocodilo = primeiras.includes('lama') || (!primeiras.includes('tropical') && Math.random() < CHANCE_DO_CROCODILO);
-      ondaDoCrocodilo = ONDAS_ONDE_ELE_APARECE[Math.floor(Math.random() * ONDAS_ONDE_ELE_APARECE.length)];
-      pedidas = [...new Set(primeiras.map((tipo) => (tipo === 'lama' ? 'tropical' : tipo)))];
+      raro = null; // sorteado quando ele escolhe a ilha
+      primeirasPedidas = primeiras;
+      pedidas = [...new Set(primeiras.map((tipo) => BIOMA_DO_RARO[tipo] ?? tipo))];
       podeTerVendedor = temVendedor || vendedorJa;
       vendedorVemJa = vendedorJa;
       if (podeTerVendedor) montarIlhaDoVendedor();
@@ -718,6 +737,8 @@ export function criarArena() {
       colunaDaPassagem = fila.lerColuna(tipo);
       mobsDoMapa.trocarTipos(listarBichosDaIlha(tipo));
       soltarOutrosCenarios(tipo);
+      sortearRaro();
+      montarIlhasQueFaltam();
       prepararProximasIlhas();
       fase = 'subindo';
       tempoDaFase = 0;
@@ -726,12 +747,13 @@ export function criarArena() {
     // ehDeOnda: com armadilhas, como as das ondas (versão 1.1.8)
     // dono: com o tipo 'debug' (a sala quadriculada, versão 1.1.18), a ilha do chefe que vai lutar nela
     irParaIlhaDeTeste(tipo, ehDeOnda = false, dono = null) {
-      const deQuem = tipo === 'debug' ? dono : tipo;
+      const pedido = tipo === 'debug' ? dono : tipo;
+      raro = BIOMA_DO_RARO[pedido] ? pedido : null;
+      const deQuem = BIOMA_DO_RARO[pedido] ?? pedido;
       mobsDoMapa.trocarTipos(listarBichosDaIlha(deQuem));
       soltarOutrosCenarios(deQuem);
-      temCrocodilo = deQuem === 'lama';
       if (tipo === 'vendedor') montarIlhaDoVendedor();
-      else if (tipo !== 'final' && !temCrocodilo) pedidas = [deQuem]; // as secretas também são montadas
+      else if (tipo !== 'final') pedidas = [deQuem]; // as secretas também são montadas
       montarIlhasQueFaltam();
       if (tipo === 'debug') modelosPorTipo.debug ||= [criarModelo('debug')];
       proximas = [];
@@ -747,10 +769,11 @@ export function criarArena() {
       numeroDaIlhaAtual = 1;
       passoDoTema = PASSO_DO_CHEFE;
       premioDaIlhaAtual = null;
-      vestirIlha(ilhas[0], tipo, !ehDeOnda);
+      if (raro && tipo !== 'debug') vestirIlhaDoRaro(ilhas[0], tipo);
+      else vestirIlha(ilhas[0], tipo, !ehDeOnda);
       if (tipo === 'debug') {
         ilhas[0].dono = dono;
-        ilhas[0].temLama = temCrocodilo;
+        ilhas[0].temLama = raro === 'lama';
         ilhas[0].modelo.vestirPara(dono);
       }
       mostrarMarENuvens(tipo !== 'debug');

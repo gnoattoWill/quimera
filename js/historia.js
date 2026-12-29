@@ -50,6 +50,10 @@ const BILHETES = [
   { id: 'derrotaFoca', quando: 'derrota', chefe: 'FOCA-LEOPARDO', texto: 'Leve um casaco da próxima vez! Você não tem casaco. Então leve um caranguejo.' },
   { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: cogumelo que tem dente não é cogumelo.' },
   { id: 'derrotaCrocodilo', quando: 'derrota', chefe: 'CROCODILO-MARINHO', texto: 'Dois olhinhos na lama? Não é sapo! Eu já dei bom dia para um desses. Ande pelas raízes.' },
+  { id: 'derrotaBaiacu', quando: 'derrota', chefe: 'BAIACU-ANCIÃO', texto: 'Quem abraça baiacu vira peneira! Quando ele prender o ar, dê dois passos para trás.' },
+  { id: 'derrotaFornalha', quando: 'derrota', chefe: 'CARANGUEJO-CHAMINÉ', texto: 'O chão ficou cor-de-rosa e você achou bonito, não foi? Rosa quer dizer: saia daí!' },
+  { id: 'derrotaMorsa', quando: 'derrota', chefe: 'MORSA-CEGA', texto: 'Ela tem dois olhos fechados e um na testa. Quando o da testa abrir, corra!' },
+  { id: 'derrotaSombrinha', quando: 'derrota', chefe: 'LULA-SOMBRINHA', texto: 'Guarda-chuva que fecha sozinho dentro de casa dá azar. Longe dele, quando fechar!' },
   { id: 'derrotaKraken', quando: 'derrota', chefe: 'KRAKEN', texto: 'Vi você de longe, lá no navio! Tão perto! Ele estava com cara de cansado. Volte logo.' },
   { id: 'derrotaOnda', quando: 'derrota', chefe: null, texto: 'Caiu no mar de novo? Aposto que foi de propósito, para nadar um pouco. Finja que foi.' },
 

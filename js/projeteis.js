@@ -74,6 +74,17 @@ const TIPOS = {
   },
 };
 
+// Baiacu-ancião (minichefe, versão 1.2.10): os espinhos dele, soltos em anel...
+TIPOS.espinho = {
+  cor: 0xfff2c0, corDaMancha: 0x1f5a4c,
+  partes: () => [[new THREE.ConeGeometry(0.15, 0.72, 7).rotateX(Math.PI / 2), 'osso', { funda: 0xb8863c, clara: 0xfff4cc, contorno: 0x2a1a10 }]],
+};
+// ...e os tiros em que as bolhas dele estouram
+TIPOS.bolhaDoBaiacu = {
+  ehBolha: true, cor: 0x8ff0c8, corDaMancha: 0x0f5a48, contorno: 0x0f5a48,
+  criar: () => new THREE.SphereGeometry(0.27, 14, 10),
+};
+
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
 // Cavalo-marinho (era do peixe, versão 1.1.1, pedido do dono: "mais parecidas com bolhas"): bola de sabão transparente,
 // furta-cor, que balança no ar e estoura crescendo

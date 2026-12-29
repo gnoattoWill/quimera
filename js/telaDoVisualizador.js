@@ -21,6 +21,7 @@ import { posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kr
 import { posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
 import { posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
 import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
+import { FICHAS_DOS_MINICHEFES, criarPosarNoVisualizador, POSES_DOS_MINICHEFES_NO_VISUALIZADOR } from './minichefes.js';
 import { criarFocaAbissal } from './chefesIlustrados/focaAbissal.js';
 import { criarTamborilAbissal } from './chefesIlustrados/tamborilAbissal.js';
 import { criarCrocodiloNoJogo } from './chefesIlustrados/crocodiloNoJogo.js';
@@ -83,6 +84,11 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     nome: 'Tamarutaca', criar: criarTamarutacaAbissal, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DA_TAMARUTACA_NO_VISUALIZADOR,
   },
+  // Os minichefes (versão 1.2.10)
+  ...Object.fromEntries(Object.entries(FICHAS_DOS_MINICHEFES).map(([id, { nome, criarModelo }]) => [id, {
+    nome: nome.charAt(0) + nome.slice(1).toLowerCase(), criar: criarModelo, posar: criarPosarNoVisualizador(id), velocidadeDoPasso: 8, distancia: 2.4,
+    poses: POSES_DOS_MINICHEFES_NO_VISUALIZADOR,
+  }])),
 };
 
 // Modelos pintados (os chefes de js/chefesIlustrados e os bichos). luzDaIlha: as cores da ilha dele,
@@ -99,6 +105,11 @@ const ILUSTRADOS = {
   tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4 },
   crocodilo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1 },
   kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 7 },
+  baiacu: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.2 },
+  fornalha: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.5 },
+  morsa: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.4 },
+  sombrinha: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.6 },
+  martelo: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 1.4 },
 };
 const COR_DO_CHAO = 0x3a2c50;
 const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco

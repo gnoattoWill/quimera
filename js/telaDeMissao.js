@@ -56,7 +56,7 @@ import { DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilha
 import { criarTelaDoVendedor } from './telaDoVendedor.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
 import { Vector3 } from 'three';
-import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
+import { criarArena, BIOMA_DO_RARO, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
@@ -108,6 +108,7 @@ import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { pedirLuz } from './escuridao.js';
 import { FICHA_DO_TAMBORIL } from './tamboril.js';
 import { FICHA_DO_CROCODILO } from './crocodilo.js';
+import { FICHAS_DOS_MINICHEFES } from './minichefes.js';
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
@@ -201,8 +202,8 @@ const PULINHO_DO_PROJETIL = 0.12;
 const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
 const LUZ_DA_APRESENTACAO = 3; // metros
-// Chefes que não saem em toda partida: o da ilha secreta e o que divide a Tropical com a Tamarutaca (versão 1.1.7)
-const FICHAS_DE_ALGUMAS_PARTIDAS = { abismo: FICHA_DO_TAMBORIL, lama: FICHA_DO_CROCODILO };
+// Chefes que não saem em toda partida: o da ilha secreta e os dos encontros raros (mapaDaArena.js)
+const FICHAS_DE_ALGUMAS_PARTIDAS = { abismo: FICHA_DO_TAMBORIL, lama: FICHA_DO_CROCODILO, ...FICHAS_DOS_MINICHEFES };
 const PULINHO_NA_ARMADILHA = 0.12; // de 0 a 1: a força do pulo de dor
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
@@ -905,9 +906,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return novoMapa;
   }
 
-  // Atalho de teste: index.html?ilhas=abismo libera até essa ilha no hub (várias, separadas por vírgula); lama: a Tropical
-  // com o encontro raro do Crocodilo-marinho; tropical: sem ele
-  const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => tipo === 'lama' || NOMES_DAS_ILHAS[tipo]);
+  // Atalho de teste: index.html?ilhas=abismo libera até essa ilha no hub (várias, separadas por vírgula); lama, baiacu,
+  // fornalha, morsa ou sombrinha: a ilha dele com esse encontro raro; tropical, vulcanica...: sem nenhum
+  const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => BIOMA_DO_RARO[tipo] || NOMES_DAS_ILHAS[tipo]);
   // Com "vendedor" na lista, a ilha dele vem já na primeira bifurcação
   const separarVendedor = (tipos) => ({ primeiras: tipos.filter((tipo) => tipo !== 'vendedor'), vendedorJa: tipos.includes('vendedor') });
 
@@ -1186,6 +1187,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const falta = x - jogador.modelo.position.x;
     if (Math.abs(falta) > CORRIDA_MAXIMA_ATE_A_ILHA) porJogadorEm(x - Math.sign(falta) * CORRIDA_MAXIMA_ATE_A_ILHA, Z_DA_TRILHA, jogador.anguloDoCorpo);
     mapa.comecarPartidaNoBioma(id);
+    criarChefesQueFaltam(mapa); // o do encontro raro, se saiu
     montarAlvos(); // as pedras da ilha nova
     estaPartindo = true;
     mostrarObjetivo();
@@ -1460,7 +1462,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarObjetivo();
   }
 
-  // Também o encontro raro (versão 1.1.28): o Crocodilo-marinho no lugar de uma onda.
+  // Também o encontro raro (versão 1.1.28): o Crocodilo-marinho ou um minichefe no lugar de uma onda.
   // A última ilha do tema, ou o cemitério de navios (versão 1.0.40): sem onda, o chefe vem logo
   function chegarNaIlhaDoChefe() {
     tempoAteAOnda = -1;
@@ -1656,7 +1658,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       apresentarChefe(chefe, null);
       return;
     }
-    const fracaoDaVida = mapa.ehEncontroRaro() ? VIDA_NO_ENCONTRO_RARO : 1;
+    const fracaoDaVida = mapa.ehEncontroRaro() || chefe.ficha.ehMinichefe ? VIDA_NO_ENCONTRO_RARO : 1;
     pontoDoChefe.x = centro.x + direcaoX * DISTANCIA_DO_CHEFE_ATE_O_MEIO;
     pontoDoChefe.z = centro.z + direcaoZ * DISTANCIA_DO_CHEFE_ATE_O_MEIO;
     // Sem cair dentro de uma pedra ou coqueiro: o primeiro passo a empurra para fora deles
@@ -1687,7 +1689,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     chefe.controladoPorFora = false;
     liberarChefe(chefe);
     comecoDaLuta = segundosDaPartida;
-    barraDoChefe.mostrar(chefe.ficha.nome);
+    barraDoChefe.mostrar(chefe.ficha);
     tocarRisadaDoChefe();
   }
 

@@ -512,6 +512,27 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.10 Minichefes (versão 1.2.10, etapa 5 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- **Cinco minichefes, um por ilha:** Baiacu-ancião (Tropical), Caranguejo-chaminé (Vulcânica), Morsa-cega (Gelo), Lula-sombrinha (Abismo) e Martelo-âncora (Navio).
+- **Encontro raro**, como o Crocodilo-marinho: em **15%** das partidas, no lugar da **2ª ou da 3ª onda**, nunca na 1ª. Na Tropical, metade das vezes é o Crocodilo e metade o Baiacu. Luta numa ilha inteira do bioma, sem armadilhas (na Vulcânica, sem os buracos da Moreia).
+- **Martelo-âncora:** só na sala de testes, e fora do catálogo. [A DEFINIR: onde ele entra; o navio não tem ondas]
+- **Uma fase só** (a barra não tem divisões) e **metade da vida do chefe da ilha** [PROPOSTA].
+- **3 golpes cada:** 2 de longe, que se alternam, e 1 de perto, que **joga longe** e só sai com o jogador a menos de 2,7 m. O de perto tira 12; os outros, 6 por acerto. Aviso de 1 s antes de todos e 2 s parado depois. Golpe do jogador não interrompe.
+
+| Minichefe | De longe | De longe | De perto |
+|---|---|---|---|
+| Baiacu-ancião | **Quique:** 3 pulos; cada queda solta um anel de espinhos com um vão | **Bolhas em cruz:** 5 bolhas que estouram em 4 tiros | **Inflada:** círculo em volta |
+| Caranguejo-chaminé | **Xadrez:** metade dos blocos pega fogo, depois a outra | **Colunas de cor:** caem do céu atrás do jogador | **Portinhola:** cone de fogo |
+| Morsa-cega | **Muros:** 3 muros de gelo com um buraco que escorrega | **Cerca de gelo:** pontas fecham um círculo; no fim, o meio salta | **Presas no chão:** cone de gelo |
+| Lula-sombrinha | **Vai e volta:** 5 braços de tiros que abrem e voltam | **Olhos no escuro:** 4 olhos com mira; tudo escurece | **Capa fechada:** círculo em volta |
+| Martelo-âncora | **Corrente:** a âncora varre perto e longe | **Barris:** rolam para um lado e para o outro | **Cabeçada:** faixa na frente |
+
+- Diferente da demonstração do dono: os 4 olhos nascem mais perto do jogador, e os braços da Lula balançam mais largo, para caber na tela em pé.
+- **Código:** `js/minichefes.js` (fichas, ronda e escolha), `js/golpesDosMinichefes.js` (os 15 golpes), `js/efeitosDosMinichefes.js` e `js/lapisDeEfeitos.js` (as peças que os golpes desenham; também o Kraken). O sorteio é `RAROS_DA_ILHA`, em `js/mapaDaArena.js`.
+- **Testes:** `?ilhas=baiacu`, `fornalha`, `morsa`, `sombrinha` ou `lama` (sai sempre na ilha dele); os 5 na sala de testes; `?visualizar=baiacu` e os outros nomes.
+- **Para depois, quando o dono pedir:** golpes novos dos 4 chefes de ilha.
+
 ### 9.2.9 Cenários das ilhas (versão 1.2.9, etapa 4 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Só cores e enfeites.** As ilhas continuam sorteadas em blocos, com os mesmos caminhos e armadilhas.
 - **Cores** (`js/biomas.js`): as do pacote do dono, num tom de fotografia velha. A casa, o vendedor e a trilha da macaquinha usam as da Tropical; a ilha da macaquinha continua cor-de-rosa.

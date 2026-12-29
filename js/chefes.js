@@ -32,7 +32,8 @@ export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
 const VIDA_POR_ILHA = [624, 680, 740, 800]; // sobe menos desde a versão 1.1.29: os prêmios só duram uma ilha do hub
-const FASES = 3; // versão 1.0.57
+const FASES = 3; // versão 1.0.57; os minichefes têm uma só (ficha.fases)
+const lerFases = ({ fases = FASES }) => fases;
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
 const VELOCIDADE_POR_ILHA = [1, 1, 1.1];
@@ -76,6 +77,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   golpes: [{ nome, estado }] ou [{ nome, comecar(chefe) }], os botões da sala de testes (versão 1.1.18);
 //   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
+//   fases (3, se não disser) e ehMinichefe (metade da vida do chefe da ilha): os de minichefes.js
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
@@ -372,7 +374,8 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde =
 }
 // Quanto de vida sobra quando a fase (a de agora) acabar
 function medirVidaNoFimDaFase(chefe, fase = chefe.fase) {
-  return (chefe.vidaMaxima * (FASES - fase)) / FASES;
+  const fases = lerFases(chefe.ficha);
+  return (chefe.vidaMaxima * Math.max(0, fases - fase)) / fases;
 }
 // Fase nova: mais rápido, e a ficha libera os golpes novos vendo chefe.fase
 export function passarDeFase(chefe) {
@@ -571,9 +574,9 @@ export function criarBarraDoChefe() {
   let fracaoMostrada = -1;
   return {
     // Um pedaço da barra por fase
-    mostrar(nomeDoChefe) {
-      divisoes.replaceChildren(...Array.from({ length: FASES }, () => document.createElement('i')));
-      nome.textContent = nomeDoChefe;
+    mostrar(ficha) {
+      divisoes.replaceChildren(...Array.from({ length: lerFases(ficha) }, () => document.createElement('i')));
+      nome.textContent = ficha.nome;
       barra.hidden = false;
       fracaoMostrada = -1;
       this.atualizar(1);

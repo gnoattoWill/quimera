@@ -158,6 +158,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ### 6.2 Chefes abissais (versão 1.2.7, modelos do dono; valem mais que a 6.1 e o resto do guia onde discordarem)
 - **Tamarutaca, Moreia, Foca-leopardo e Tamboril** usam os modelos de `js/bichosAbissais/`. **Não refaça**: mexa só em tamanho, encaixe e nomes. O Crocodilo segue na 6.1.
+- **Minichefes** (versão 1.2.10): Baiacu-ancião, Caranguejo-chaminé, Morsa-cega, Lula-sombrinha e Martelo-âncora usam `js/bichosAbissais/grandes.js`, do tamanho original. **Não refaça.** 1.500 a 2.400 triângulos (o dobro com o contorno), 4 desenhos.
 - **Têm contorno preto** e **podem ser sobrenaturais**. Continua valendo: sem arpões e sem feridas abertas.
 - **Encaixe:** `js/chefesIlustrados/chefeAbissal.js` (o que é igual em todos) e um arquivo por chefe (`tamarutacaAbissal.js`, `moreiaAbissal.js`, `focaAbissal.js`, `tamborilAbissal.js`), com o tamanho no alto e a pose de cada golpe. O corpo tem de encher o `raio` da FICHA e a peça que bate tem de chegar aonde o golpe machuca.
 - **Transformação** (`pose.transformacao`, de `transformarCorpo` em `js/chefes.js`): 0 na 1ª fase; vai a 1 em 0,5 s quando a 2ª começa.
