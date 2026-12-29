@@ -536,6 +536,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Um bicho jogado** estoura também os tiros do Redemoinho e as bananas falsas.
 - O Tamboril não bate mais nas plantas: quem acende os cogumelos e corais é só o jogador.
 - Código: `js/golpesDaFoca.js` e `js/golpesDoTamboril.js`.
+- **Apagado:** os golpes finais antigos dos dois (Floco de neve, Nevasca antiga, Espirais cruzadas, Carrossel de luzes) e os tiros caco de gelo e bolinha de luz. `js/desenhosDosChefes.js` e `js/golpesDaFaseFinal.js` são agora só do Crocodilo-marinho.
 
 ### 9.2.12 Golpes novos da Tamarutaca e da Moreia (versão 1.2.12, pedido do dono; vale mais que as seções abaixo onde discordar)
 

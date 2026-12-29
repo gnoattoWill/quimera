@@ -38,7 +38,7 @@ export function criarTamborilAbissal(opcoes = {}) {
   partes.isca.add(partes.acesa);
   return chefe;
 }
-export const estaPiscandoAcesa = (tempo) => Math.sin(tempo * PISCADAS_POR_SEGUNDO * Math.PI * 2) >= 0;
+const estaPiscandoAcesa = (tempo) => Math.sin(tempo * PISCADAS_POR_SEGUNDO * Math.PI * 2) >= 0;
 
 export function posarTamboril(partes, pose, tempo = 0) {
   const { corpo, vara, isca, nadadeiras, cauda, pernas, acesa, olhosVivos } = partes;

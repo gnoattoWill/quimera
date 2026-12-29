@@ -49,12 +49,6 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     aoBater: null, // (objeto) => efeitos de cada golpe (a tela de missão coloca)
     aoQuebrar: null, // (objeto) => os efeitos da quebra (a tela de missão coloca)
     aoAcender: null, // (objeto) => o som e o brilho (a tela de missão coloca)
-    // O chefe bateu numa planta: ela acende. Devolve se era uma
-    acenderSolido(solido) {
-      const objeto = solido.acende && objetos.find((outro) => outro.solidoLocal === solido.origem);
-      if (objeto) acenderObjeto(objeto);
-      return Boolean(objeto);
-    },
     // O Kraken (versão 1.2.8) arrebenta tudo o que está onde ehDentro(x, z). O chão ali pode cair em seguida: sem cratera
     quebrarOnde(ehDentro) {
       for (const objeto of objetos) {

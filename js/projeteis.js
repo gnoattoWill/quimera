@@ -14,7 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
-import { CORES_DA_LAMA, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
+import { CORES_DA_LAMA, criarBolasJuntas, criarBolaTorta, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
 import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -55,19 +55,12 @@ const TIPOS = {
     maximo: 112, cor: 0xff6a1e, corDaMancha: 0xff9a30, rola: 3, // a Flor (golpesDaMoreia.js) enche a tela
     partes: () => [[criarBolaTorta(0.2, 0.05), 'brasa'], [criarGota(0.34, 0.68, 0.32), 'chama']],
   },
-  // Foca-leopardo (versão 1.0.37): caco de gelo de duas pontas...
-  caco: { cor: 0x2c9cf0, corDaMancha: 0x1a4a86, rola: 5, partes: () => [[criarCristal(), 'gelo']] },
-  // ...e bola de neve (com sombra azul: a neve do chão é branca)
+  // Foca-leopardo: bola de neve (versão 1.0.37; com sombra azul: a neve do chão é branca)
   neve: { maximo: 96, cor: 0xc4dcff, corDaMancha: 0x3a5a90, gira: 5, partes: () => [[criarBolaTorta(0.27, 0.035), 'neve']] },
   // Uma bola de neve com o olho vermelho dela (a nevasca, golpesDaFoca.js)
   olhoDeNeve: {
     cor: 0xf0503c, corDaMancha: 0x5a2430, gira: 3,
     partes: () => [[criarBolaTorta(0.29, 0.035), 'neve'], [new THREE.SphereGeometry(0.17, 12, 9).translate(0, 0.12, 0.17), 'luz', { funda: 0xa01c14, clara: 0xff9a50 }]],
-  },
-  // Tamboril (versão 1.0.47): uma luz viva, da cor da luz da testa dele
-  luzinha: {
-    cor: 0xc8ff7a, corDaMancha: 0x9cff5a, gira: 3, pulsa: true,
-    partes: () => [[new THREE.SphereGeometry(0.36, 14, 10), 'luz', { funda: 0x1f7a2a, clara: 0xb8ff5a }]],
   },
   // Crocodilo-marinho (versão 1.0.48): bola de lama torta e molhada, com pingos em volta
   lama: {
