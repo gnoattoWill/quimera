@@ -32,7 +32,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 ## 3. Ilhas e chefes
 | Ilha | O que muda no jogo | Chefe | Quando |
 |---|---|---|---|
-| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | já liberada |
+| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28), e o Baiacu-ancião também (4.9) | já liberada |
 | **Vulcânica** | blocos que cospem fogo | Moreia | depois da Tropical |
 | **Gelo** | chão que escorrega | Foca-leopardo | depois da Vulcânica |
 | **Abismo** | penumbra; plantas que acendem com um golpe | Tamboril | depois do Gelo |
@@ -159,6 +159,10 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 
 - Um bicho jogado o acerta **até na lama**, quando os olhos aparecem (versão 1.0.71).
+
+### 4.9 Minichefes (encontros raros) — versão 1.2.10, GDD 9.2.10
+
+Um por ilha, no lugar da 2ª ou da 3ª onda em 15% das partidas: **Baiacu-ancião** (Tropical, reveza com o Crocodilo), **Caranguejo-chaminé** (Vulcânica), **Morsa-cega** (Gelo) e **Lula-sombrinha** (Abismo). O **Martelo-âncora** (Navio) só luta na sala de testes. [A DEFINIR: onde ele entra] Uma fase, metade da vida do chefe da ilha [PROPOSTA] e 3 golpes, um deles de perto, que joga longe.
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.

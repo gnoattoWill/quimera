@@ -10,7 +10,7 @@
 import { ordens, esquecerOrdens } from './ordensDaSala.js';
 import { BICHOS_DAS_ILHAS } from './bichosDasIlhas.js';
 
-// ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
+// ilha: um tipo de mapaDaArena.js, ou um dos encontros raros; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
   { ilha: 'tropical', nome: 'Tamarutaca', modelo: 'tamarutaca' },
   { ilha: 'lama', nome: 'Crocodilo', modelo: 'crocodilo' }, // a Tropical com poças
@@ -18,9 +18,16 @@ const CHEFES_DA_SALA = [
   { ilha: 'gelo', nome: 'Foca-leopardo', modelo: 'focaLeopardo' },
   { ilha: 'abismo', nome: 'Tamboril', modelo: 'tamboril' },
   { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
+  // Os minichefes (minichefes.js): cada um na ilha do bioma dele
+  { ilha: 'baiacu', nome: 'Baiacu', modelo: 'baiacu' },
+  { ilha: 'fornalha', nome: 'Caranguejo-chaminé', modelo: 'fornalha' },
+  { ilha: 'morsa', nome: 'Morsa-cega', modelo: 'morsa' },
+  { ilha: 'sombrinha', nome: 'Lula-sombrinha', modelo: 'sombrinha' },
+  { ilha: 'martelo', nome: 'Martelo-âncora', modelo: 'martelo' },
 ];
 const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanica', nome: 'Vulcânica' }, { ilha: 'gelo', nome: 'Gelo' }, { ilha: 'abismo', nome: 'Abismo' }];
 const NOMES_DAS_ILHAS_DOS_BICHOS = { tropical: 'Tropical', vulcanica: 'Vulcânica', gelo: 'Gelo', abismo: 'Abismo', navio: 'Navio' };
+const SO_NA_SALA = 'martelo'; // ainda não tem lugar no jogo
 const SO_NO_NAVIO = 'navio'; // a luta do Kraken depende do convés: ele não vai para a sala quadriculada
 const RITMO_LENTO = 0.25;
 
@@ -114,7 +121,7 @@ export function criarSalaDeTestes(acoes) {
   // Vai para o lugar onde o chefe escolhido luta
   function irAoChefe(ilha) {
     sala.chefe = ilha;
-    sala.ilha = sala.querIlhaDele || ilha === SO_NO_NAVIO ? ilha : 'debug';
+    sala.ilha = (sala.querIlhaDele && ilha !== SO_NA_SALA) || ilha === SO_NO_NAVIO ? ilha : 'debug';
     acoes.trocarIlha(sala.ilha);
   }
   // Os golpes viram botões, e mais dois dizem como atacar (valem para o chefe e para os bichos)

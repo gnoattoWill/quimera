@@ -231,6 +231,13 @@ const JEITOS = {
       outgoingLight = mix(vec3(0.2, 0.42, 0.85), vec3(0.96, 0.98, 1.0), porEmFaixas(luz * 1.25 - 0.4));
 ${contornar(0x1c3a8c)}`,
   },
+  // Osso liso, em três faixas de cor
+  osso: {
+    mole: 0, transparente: false,
+    pintar: ({ funda, clara, contorno }) => `
+      outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, porEmFaixas(dot(liso, doSol) * 0.5 + 0.55));
+${contornar(contorno)}`,
+  },
   // Luz viva, como a dos bichos do fundo do mar: miolo quase branco, fios que se mexem e um halo macio
   luz: {
     mole: 0, transparente: true,
@@ -248,7 +255,7 @@ ${contornar(0x1c3a8c)}`,
 // As cores da lama: as mesmas nos tiros e na chuva
 export const CORES_DA_LAMA = { funda: 0x3a1c08, clara: 0xc07a3c, contorno: 0x1c0c04 };
 
-// jeito: um de JEITOS; cores: { funda, clara, contorno }, só nos líquidos e na luz
+// jeito: um de JEITOS; cores: { funda, clara, contorno }, só nos líquidos, no osso e na luz
 export function criarMaterialDoTiro(jeito, cores = {}) {
   const { mole, transparente, pintar } = JEITOS[jeito];
   const material = new THREE.MeshBasicMaterial({ transparent: transparente, depthWrite: !transparente, toneMapped: false });
