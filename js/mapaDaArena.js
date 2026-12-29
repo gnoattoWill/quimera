@@ -84,11 +84,11 @@ const FIM_DA_NEBLINA = 62;
 const TIPOS_DE_ILHA = ['tropical', 'vulcanica', 'gelo'];
 // Encontro raro (versão 1.1.28, pedido do dono): em poucas partidas, um deles fica no lugar de uma das ondas, numa ilha
 // inteira e sem armadilhas. 'lama' é o Crocodilo-marinho, na ilha com poças (ilhaDeBlocos.js); os outros são os minichefes
-// (versão 1.2.10, minichefes.js). O Martelo-âncora só luta na sala de testes: o navio não tem ondas
+// (versão 1.2.10, minichefes.js). No navio, que não tem ondas, o Martelo-âncora luta no convés, antes do Kraken (versão 1.2.11)
 const CHANCE_DO_RARO = 0.15;
 const ONDAS_ONDE_ELE_APARECE = [2, 3]; // na 1ª, não: ainda não há bicho na mão
-const RAROS_DA_ILHA = { tropical: ['lama', 'baiacu'], vulcanica: ['fornalha'], gelo: ['morsa'], abismo: ['sombrinha'], navio: [] };
-export const BIOMA_DO_RARO = { ...Object.fromEntries(Object.entries(RAROS_DA_ILHA).flatMap(([bioma, raros]) => raros.map((raro) => [raro, bioma]))), martelo: 'navio' };
+const RAROS_DA_ILHA = { tropical: ['lama', 'baiacu'], vulcanica: ['fornalha'], gelo: ['morsa'], abismo: ['sombrinha'], navio: ['martelo'] };
+export const BIOMA_DO_RARO = Object.fromEntries(Object.entries(RAROS_DA_ILHA).flatMap(([bioma, raros]) => raros.map((raro) => [raro, bioma])));
 // Ilha do vendedor (versão 1.0.59, pedido do dono; ilhaDoVendedor.js): sempre à direita, uma vez por partida. Desde a
 // versão 1.1.29, na bifurcação antes da última ilha de ondas: a do chefe tem um caminho só
 const ILHA_DEPOIS_DO_VENDEDOR = 3;
@@ -389,7 +389,7 @@ export function criarArena() {
   // para o chefe, um caminho só (versão 1.1.29, pedido do dono)
   const mudaDeTema = () => passoDoTema >= PASSO_DO_CHEFE;
   const vaiParaOChefe = () => passoDoTema + 1 === PASSO_DO_CHEFE; // a próxima ilha é a do chefe do tema
-  const ehEncontroRaro = () => Boolean(BIOMA_DO_RARO[ilhaAtual().dono]) && !mudaDeTema();
+  const ehEncontroRaro = () => Boolean(BIOMA_DO_RARO[ilhaAtual().dono]) && (!mudaDeTema() || numeroDaIlhaAtual === ILHA_DO_KRAKEN);
   // Quem é o encontro raro desta partida (null: ninguém) e no lugar de que onda. Pedido no endereço (?ilhas=), sai sempre
   function sortearRaro() {
     const raros = RAROS_DA_ILHA[biomaDaPartida];
@@ -399,7 +399,7 @@ export function criarArena() {
     ondaDoRaro = ONDAS_ONDE_ELE_APARECE[Math.floor(Math.random() * ONDAS_ONDE_ELE_APARECE.length)];
   }
   function lerProximosTipos() {
-    if (ilhaAtual().ehHub) return [biomaDaPartida];
+    if (ilhaAtual().ehHub) return [raro && biomaDaPartida === 'navio' ? raro : biomaDaPartida];
     if (mudaDeTema()) return ['final'];
     if (vaiParaOChefe()) return [biomaDaPartida];
     const tipo = raro && passoDoTema + 1 === ondaDoRaro ? raro : biomaDaPartida;
@@ -467,7 +467,7 @@ export function criarArena() {
       proximas.forEach((passagem, i) => { passagem.premio = tipos[i] === 'vendedor' ? null : premios[i]; });
       placaDaEscolha.escrever(proximas.map(({ ilha, premio }) => ({ nome: temNome ? NOMES_DAS_ILHAS[ilha.tipo] : null, premio, ehDoChefe: false })));
       placaDaEscolha.grupo.position.set(ilhaAtual().x, 0, ilhaAtual().z - LUGAR_DA_PLACA_DA_ESCOLHA);
-    } else proximas[0].premio = tipos[0] === 'final' ? null : ilhaAtual().ehHub && tipos[0] !== 'navio' ? PREMIO_DA_PRIMEIRA_ILHA : PREMIO_DO_CHEFE;
+    } else proximas[0].premio = tipos[0] === 'final' ? null : ilhaAtual().ehHub && biomaDaPartida !== 'navio' ? PREMIO_DA_PRIMEIRA_ILHA : PREMIO_DO_CHEFE;
   }
   // De onde saem as passagens: o meio da ilha atual ou, no hub, o da ilha escolhida na fila
   function lerOrigem() {
@@ -632,6 +632,12 @@ export function criarArena() {
     lerPassoDoTema: () => passoDoTema,
     ehIlhaDoChefe: () => mudaDeTema(),
     ehEncontroRaro, // o Crocodilo-marinho ou um minichefe no lugar de uma onda
+    // Venceu o Martelo-âncora: o convés volta a ser do Kraken. Devolve se era ele
+    passarOConvesAoKraken() {
+      if (ilhaAtual().tipo !== 'navio' || !ehEncontroRaro()) return false;
+      ilhaAtual().dono = null;
+      return true;
+    },
     lerPremioDaIlha: () => premioDaIlhaAtual, // o que ele ganha se vencer (null: nada)
     lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, 'abismo' ou 'navio'
     lerDonoDaIlha: () => ilhaAtual().dono ?? ilhaAtual().tipo, // que chefe mora nela

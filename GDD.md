@@ -512,11 +512,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.11 Martelo-âncora antes do Kraken (versão 1.2.11, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- Em **15%** das partidas do Navio, o **Martelo-âncora** luta no convés inteiro **antes do Kraken**, com metade da vida dele (440). A apresentação diz "RARO!".
+- **Vencido:** ganha o prêmio **cura** [PROPOSTA], os bichos soltos somem (o da mão fica) e, 2,6 s depois, o Kraken sobe no mesmo convés, com a vida cheia. A ilha só conta como vencida com o Kraken.
+- Entrou no catálogo.
+- **Testes:** `?ilhas=martelo` (sai sempre), `?ilhas=navio` (nunca). Na sala de testes, "Ilha do chefe" o leva ao convés.
+
 ### 9.2.10 Minichefes (versão 1.2.10, etapa 5 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - **Cinco minichefes, um por ilha:** Baiacu-ancião (Tropical), Caranguejo-chaminé (Vulcânica), Morsa-cega (Gelo), Lula-sombrinha (Abismo) e Martelo-âncora (Navio).
 - **Encontro raro**, como o Crocodilo-marinho: em **15%** das partidas, no lugar da **2ª ou da 3ª onda**, nunca na 1ª. Na Tropical, metade das vezes é o Crocodilo e metade o Baiacu. Luta numa ilha inteira do bioma, sem armadilhas (na Vulcânica, sem os buracos da Moreia).
-- **Martelo-âncora:** só na sala de testes, e fora do catálogo. [A DEFINIR: onde ele entra; o navio não tem ondas]
+- **Martelo-âncora:** antes do Kraken (mudou na 1.2.11: 9.2.11).
 - **Uma fase só** (a barra não tem divisões) e **metade da vida do chefe da ilha** [PROPOSTA].
 - **3 golpes cada:** 2 de longe, que se alternam, e 1 de perto, que **joga longe** e só sai com o jogador a menos de 2,7 m. O de perto tira 12; os outros, 6 por acerto. Aviso de 1 s antes de todos e 2 s parado depois. Golpe do jogador não interrompe.
 

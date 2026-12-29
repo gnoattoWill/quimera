@@ -231,6 +231,7 @@ const ENQUADRE_DO_VENDEDOR = { x: 0.5, y: 0.6, distancia: 5.9 };
 const TEMPO_SEM_DANO_DA_BOLHA = 1.2; // segundos depois de ela estourar
 // Chefe (versão 1.0.28, etapa R1)
 const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois de chegar na ilha dele (versão 1.1.5)
+const PREMIO_DO_MARTELO = 'cura'; // antes do Kraken (premios.js)
 const ESPERA_PARA_O_KRAKEN = 2.6; // segundos depois de chegar no navio (versão 1.0.40): lá não tem onda
 const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela tem ~2,3 m)
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
@@ -907,7 +908,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // Atalho de teste: index.html?ilhas=abismo libera até essa ilha no hub (várias, separadas por vírgula); lama, baiacu,
-  // fornalha, morsa ou sombrinha: a ilha dele com esse encontro raro; tropical, vulcanica...: sem nenhum
+  // fornalha, morsa, sombrinha ou martelo: a ilha dele com esse encontro raro; tropical, vulcanica...: sem nenhum
   const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => BIOMA_DO_RARO[tipo] || NOMES_DAS_ILHAS[tipo]);
   // Com "vendedor" na lista, a ilha dele vem já na primeira bifurcação
   const separarVendedor = (tipos) => ({ primeiras: tipos.filter((tipo) => tipo !== 'vendedor'), vendedorJa: tipos.includes('vendedor') });
@@ -1609,6 +1610,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       barraDoChefe.esconder();
       if (salaDeTestes.estaLigada) {
         etapaDaIlha = 'testes';
+        return;
+      }
+      if (mapa.passarOConvesAoKraken()) {
+        // O Martelo-âncora era só o primeiro (versão 1.2.11): o prêmio dele, e o Kraken sobe no mesmo convés
+        if (tempoDesmaiado >= 0) return;
+        avisoDePremio.mostrar(ganharPremio(PREMIO_DO_MARTELO, true, combate));
+        guardarQuemSobrou();
+        mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()];
+        chegarNaIlhaDoChefe();
         return;
       }
       receberPremioDaIlha();
