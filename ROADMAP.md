@@ -264,3 +264,5 @@
   - [x] **Versão 1.2.9:** bichos abissais, etapa 4: cenários das 5 ilhas, com cores novas, beira reta, horizonte desenhado e peças (GDD 9.2.9).
   - [x] **Versão 1.2.10:** bichos abissais, etapa 5: 5 minichefes, um por ilha, como encontro raro (GDD 9.2.10). Os golpes novos dos 4 chefes de ilha ficam para quando ele pedir.
   - [x] **Versão 1.2.11:** o Martelo-âncora aparece às vezes no convés, antes do Kraken (GDD 9.2.11).
+  - [x] **Versão 1.2.12:** golpes novos da Tamarutaca e da Moreia (GDD 9.2.12).
+  - [ ] **Versão 1.2.13:** golpes novos da Foca-leopardo e do Tamboril.

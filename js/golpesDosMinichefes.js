@@ -1,23 +1,18 @@
 // Os 15 golpes dos minichefes (versão 1.2.10, desenhados pelo dono): 2 de longe e 1 de perto para cada um. Quem os escolhe é
 // minichefes.js; quem desenha é efeitosDosMinichefes.js.
-// Cada golpe é uma conta do tempo, como os do Kraken: 1 s de aviso, o desenho, e 2 s parado. O chefe para e olha para o
-// jogador no aviso; quando o golpe sai, a FRENTE fica travada, e os lugares são contados dela (adiante e deLado, em metros).
-// O golpe de perto joga longe (dano de golpe de chefe). Os outros são tiros (projeteis.js) ou marcas que machucam como um tiro.
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, andarComChefe, tentarAcertarJogador, sortearEntre } from './chefes.js';
-import { obterIlhaDeBlocosEm } from './terreno.js';
+// Como um golpe funciona: moldeDosGolpes.js.
+import {
+  acharLugar, medirJogador, medirAteEle, temChao, ferir, chegouAHora, desenharMoita, desenharAlvo, desenharCone, desenharOnda,
+  criarGolpe, criarGolpeDePerto, estaEmVolta, estaNoCone, VELOCIDADE_DE_VIRAR, DURACAO_DO_DE_PERTO, ALCANCE_DE_PERTO, VERMELHO,
+  BRANCO, VOLTA, limitar, misturar,
+} from './moldeDosGolpes.js';
+import { medirAteOJogador, virarChefePara, andarComChefe, tentarAcertarJogador, sortearEntre } from './chefes.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { TAMANHO_DO_BLOCO, acharBloco } from './gradeDeBlocos.js';
 import { ALTURA_DO_VOO } from './projeteis.js';
 import { pedirEscuridao, pedirApagao, pedirLuz, FORCA_DO_APAGAO } from './escuridao.js';
 
 // ===== Valores para ajustar testando =====
-const AVISO = 1; // segundos
-const VELOCIDADE_DE_VIRAR = 5; // radianos por segundo, no aviso
-const TRAVA_A_MIRA = 0.2; // segundos antes de o golpe sair
-const DESCANSO_DO_DANO = 0.8; // segundos: a mesma marca fere no máximo uma vez nesse tempo
-const DURACAO_DO_DE_PERTO = 0.7;
-const FORCA_DO_DE_PERTO = 0.75; // de 0 a 1: o quanto o jogador voa
-export const ALCANCE_DE_PERTO = 2.7; // metros, do meio do chefe
 // Baiacu-ancião
 const QUIQUE = { vezes: 3, dura: 0.8, altura: 1.5, passo: 2.3, raioDaQueda: 1.5, forca: 0.3, espinhos: 24, velocidade: 3.3, vao: 0.42, meioVao: 0.24 };
 const BOLHAS = { voo: 0.9, estoura: 1.1, raio: 0.42, velocidade: 3.3, longeDoMeio: RAIO_DA_ILHA - 1.5 };
@@ -45,118 +40,8 @@ const CABECADA = { adiante: 1.6, meiaLargura: 1.7, raio: 1.3 };
 export const CORES = {
   baiacu: [0x4cae94, 0xe8c850], fornalha: [0xd84878, 0xffb4dc], morsa: [0x9ad8f8, 0xf4fbff], sombrinha: [0xffa030, 0xfff2b0], martelo: [0x7cc0a4, 0xb8a0e8],
 };
-const VERMELHO = 0xf0503c, BRANCO = 0xffffff, LODO = 0x8cb84c;
+const LODO = 0x8cb84c;
 const { min, max, sin, cos, abs, PI, floor, hypot } = Math;
-const VOLTA = PI * 2;
-const limitar = (valor) => min(1, max(0, valor));
-const misturar = (de, ate, quanto) => de + (ate - de) * quanto;
-
-// ---------- O que todos usam ----------
-
-const lugar = { x: 0, z: 0 }; // reaproveitado: use na hora
-function acharLugar({ dados: { deX, deZ, frenteX, frenteZ } }, adiante, deLado) {
-  lugar.x = deX + frenteX * adiante + frenteZ * deLado;
-  lugar.z = deZ + frenteZ * adiante - frenteX * deLado;
-  return lugar;
-}
-// Onde o jogador está, contado da frente do golpe
-const doJogador = { adiante: 0, deLado: 0 };
-function medirJogador({ dados: { deX, deZ, frenteX, frenteZ }, contexto: { posicaoDoJogador: { x, z } } }) {
-  doJogador.adiante = (x - deX) * frenteX + (z - deZ) * frenteZ;
-  doJogador.deLado = (x - deX) * frenteZ - (z - deZ) * frenteX;
-  return doJogador;
-}
-const medirAteEle = ({ contexto: { posicaoDoJogador } }, x, z) => hypot(posicaoDoJogador.x - x, posicaoDoJogador.z - z);
-const temChao = (x, z) => Boolean(obterIlhaDeBlocosEm(x, z));
-// Marca que machuca como um tiro. altura: com os pés acima disto, ele passa por cima
-function ferir(chefe, x, z, altura) {
-  const { dados, contexto, tempoNoEstado } = chefe;
-  if (tempoNoEstado < dados.podeFerirEm || contexto.lerAlturaParaApanhar() > altura) return;
-  if (contexto.ferirDeLeve(x, z)) dados.podeFerirEm = tempoNoEstado + DESCANSO_DO_DANO;
-}
-// Uma vez só, quando a hora chega
-function chegouAHora(dados, chave, tempo, quando = 0) {
-  if (tempo < quando || dados[chave]) return false;
-  dados[chave] = true;
-  return true;
-}
-// Três pontas juntas (cristal ou chama), que saltam do chão e voltam. tempo: desde que saíram
-function desenharMoita(desenho, forma, x, z, tempo, dura, altura, [cor, clara], espalha = 0.2) {
-  const quanto = altura * min(1, tempo * 9, max(0, dura - tempo) * 8);
-  if (quanto < 0.02) return;
-  const grossura = 0.7 + espalha * 0.4;
-  desenho[forma](x - espalha, z + espalha * 0.3, quanto, grossura, 0.4, cor);
-  desenho[forma](x + espalha, z - espalha * 0.6, quanto * 0.8, grossura, 1.9, clara);
-  desenho[forma](x + espalha * 0.2, z + espalha, quanto * 0.62, grossura, 3.2, cor);
-}
-// O alvo no chão: o disco cresce até a beira
-function desenharAlvo(desenho, x, z, raio, fracao, cor = VERMELHO) {
-  desenho.disco(x, z, raio * min(1, fracao * 0.8 + 0.2), cor);
-  desenho.anel(x, z, raio, cor);
-}
-// Um pedaço de roda na frente dele, marcado no chão. fracao: do aviso
-function desenharCone({ x, z, angulo, extras: { desenho } }, abertura, alcance, fracao, cor) {
-  const pontas = [-1, 1].map((lado) => [x + sin(angulo + lado * abertura) * alcance, z + cos(angulo + lado * abertura) * alcance]);
-  for (const [ateX, ateZ] of pontas) desenho.linha(x, z, ateX, ateZ, 0.1, cor);
-  for (const raio of [alcance, alcance * fracao]) {
-    for (let i = 0; i < 6; i++) {
-      const [de, ate] = [angulo + abertura * (i / 3 - 1), angulo + abertura * ((i + 1) / 3 - 1)];
-      desenho.linha(x + sin(de) * raio, z + cos(de) * raio, x + sin(ate) * raio, z + cos(ate) * raio, 0.1, cor);
-    }
-  }
-}
-// O anel que corre pelo chão
-function desenharOnda(desenho, x, z, tempo, cor, velocidade = 6) {
-  if (tempo > 0.6) return;
-  desenho.anel(x, z, 0.6 + tempo * velocidade, cor);
-  desenho.anel(x, z, 0.5 + tempo * velocidade * 0.85, BRANCO);
-}
-
-let depoisDoGolpe = null; // o estado de minichefes.js que escolhe o próximo
-export const ligarGolpesDosMinichefes = (estado) => { depoisDoGolpe = estado; };
-const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => depoisDoGolpe);
-
-// avisar(chefe, fracao): o que aparece no aviso; quadro(chefe, tempo, segundos): tempo começa quando o golpe sai
-const criarGolpe = ({ nome, dura, ehFisico = false, posar = { soprando: 1 }, comecar, avisar, quadro }) => ({
-  nome, ehFisico,
-  tempoReal: true, // os golpes são desenhados no tempo
-  entrar(chefe) {
-    chefe.dados.podeFerirEm = 0;
-    chefe.contexto.efeitos.ronco();
-  },
-  atualizar(chefe, segundos) {
-    const { dados, poseAlvo } = chefe;
-    const tempo = chefe.tempoNoEstado - AVISO;
-    if (tempo < -TRAVA_A_MIRA) virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
-    if (tempo < 0) {
-      poseAlvo.aviso = poseAlvo.tremor = 1;
-      avisar?.(chefe, 1 + tempo / AVISO);
-      return;
-    }
-    if (chegouAHora(dados, 'saiu', tempo)) {
-      Object.assign(dados, { deX: chefe.x, deZ: chefe.z, frenteX: sin(chefe.angulo), frenteZ: cos(chefe.angulo), lado: Math.random() < 0.5 ? -1 : 1 });
-      comecar?.(chefe);
-    }
-    Object.assign(poseAlvo, posar);
-    quadro(chefe, tempo, segundos);
-    if (tempo >= dura) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-  },
-});
-// O de perto: a pancada é na hora em que ele sai. acertou(chefe): o jogador está na marca?
-const criarGolpeDePerto = ({ nome, avisar, acertou, quadro }) => criarGolpe({
-  nome, avisar, quadro, ehFisico: true, dura: DURACAO_DO_DE_PERTO, posar: { perto: 1 },
-  comecar(chefe) {
-    const { efeitos } = chefe.contexto;
-    if (acertou(chefe)) tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DO_DE_PERTO);
-    efeitos.soco();
-    efeitos.tremer(0.25);
-  },
-});
-const estaEmVolta = (chefe) => medirAteOJogador(chefe).distancia < ALCANCE_DE_PERTO;
-const estaNoCone = (chefe, abertura, alcance) => {
-  const { adiante, deLado } = medirJogador(chefe);
-  return hypot(adiante, deLado) < alcance && abs(Math.atan2(deLado, adiante)) < abertura + 0.12;
-};
 
 // ---------- Baiacu-ancião (Tropical) ----------
 

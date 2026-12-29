@@ -34,13 +34,13 @@ export const BICHOS_DO_CATALOGO = LISTA_DE_BICHOS.map(({ id, nome, golpe, aviso 
 export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
-    ataques: [['Investida', 'abaixa a cabeça e raspa a areia'], ['Um-dois', 'ergue as luvas e balança'], ['Rajada de socos', 'leva as duas luvas para trás e treme'], ['Chuva de socos', 'agacha e olha para o céu']],
-    dica: 'Na rajada, passe entre as ondas de choque ou pule. Na chuva, saia de cima das sombras. Saia da frente da investida: depois dela, a Tamarutaca fica atordoada, e é a melhor hora de bater.',
+    ataques: [['Investida', 'abaixa a cabeça e raspa a areia'], ['Um-dois (de perto)', 'ergue as luvas e balança'], ['Soco de ar', 'leva as duas luvas para trás; uma linha vermelha mostra a mira'], ['Bolhas paradas', 'agacha e olha para o céu'], ['Auréola (fúria)', 'linhas douradas saem dela pelo chão'], ['Ondas que se cruzam (fúria)', 'ergue as duas luvas']],
+    dica: 'Do muro de ondas, passe pelo buraco. Quando as bolhas tremerem, corra para o lado. Na auréola, ande junto com o vão. Depois da investida ela fica atordoada: é a melhor hora de bater.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',
-    ataques: [['Bote', 'recua a cabeça e treme'], ['Rabada', 'ri de longe e balança o rabo'], ['Caçada (fúria)', '3 buracos avisam em sequência'], ['Vulcões do covil (fase final)', 'todos os buracos soltam fumaça']],
-    dica: 'O buraco solta fumaça antes de ela sair. Depois do bote ela fica esticada um instante: tenha um bicho na mão.',
+    ataques: [['Agulha e linha', 'uma linha vermelha no chão mostra o salto; a rosa, o seguinte'], ['Flor', 'recua a cabeça de boca aberta'], ['Chicotada (de perto)', 'ergue o rabo, com um círculo vermelho em volta'], ['Três bocas (fúria)', 'as três recuam a cabeça'], ['A cor que sobe (fúria)', 'três pedras com um anel branco aparecem no chão']],
+    dica: 'O buraco solta fumaça antes de ela sair. Fique longe das linhas, passe entre as pétalas e suba numa pedra antes de a cor chegar. Depois do golpe a cabeça fica de fora por 2 segundos.',
   },
   {
     id: 'focaLeopardo', chave: 'FOCA-LEOPARDO', nome: 'Foca-leopardo', ilha: 'Ilha de Gelo',

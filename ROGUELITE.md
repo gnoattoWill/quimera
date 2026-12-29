@@ -74,33 +74,23 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
-**4 ataques** (versão 1.1.24, pedido do dono; GDD 9.1.24), todos desde a fase 1:
-
-| Ataque | Tipo | Aviso | Efeito |
-|---|---|---|---|
-| **Investida** | físico, arrancada | abaixa a cabeça e raspa a areia | corre em linha reta, envolvida pelo vapor; depois fica **atordoada** por 3,5 s |
-| **Um-dois** | físico, curto alcance | ergue as luvas e balança | 2 socos rápidos para a frente, sem onda |
-| **Rajada de socos** | tiros | leva as duas luvas para trás e treme | soca varrendo de um lado para o outro; um soco, uma onda de choque |
-| **Chuva de socos** | tiros | agacha e olha para o céu | soca para cima e as ondas caem em volta do jogador, cada uma numa sombra que cresce |
-
-- **Escolha** (versão 1.2.3, pedido do dono): com o jogador a até 3 m, sempre o um-dois; mais longe, investida, rajada ou chuva, sem repetir o anterior.
+**6 ataques** (versão 1.2.12, desenhados pelo dono; tabela no GDD 9.2.12):
+- **Desde a fase 1:** Investida (depois fica **atordoada** por 3,5 s), Um-dois, Soco de ar e Bolhas paradas.
+- **Da fase 2 em diante:** também Auréola e Ondas que se cruzam.
+- **Escolha:** com o jogador a até 3 m, sempre o um-dois (versão 1.2.3, pedido do dono); mais longe, os outros, sem repetir o anterior.
 - **O tapa tira só 3** (versão 1.1.37, pedido do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3; a chuva, 14, 20 e 26.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
 Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio. Vive em **5 buracos** na rocha. O buraco de onde ela vai sair **sempre avisa** (pedrinhas tremendo, fumaça e um clarão, 0,75 s).
 
-| Ataque | Aviso | Efeito | Hora de bater |
-|---|---|---|---|
-| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 2 s |
-| **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
-| **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
+**5 ataques** (versão 1.2.12, desenhados pelo dono; tabela no GDD 9.2.12):
+- **Desde a fase 1:** Agulha e linha, Flor e, com o jogador perto de um buraco, Chicotada.
+- **Da fase 2 em diante:** também Três bocas e A cor que sobe.
+- **Hora de bater:** os 2 s com a cabeça de fora depois de cada golpe.
 
-- Cada acerto dela tira 4 (2 até a 1.0.78).
 - **Dentro do buraco** o tapa não acerta. O bicho jogado também não (só se ela entrar no buraco com ele já no ar).
 - **Sem chão que esquenta:** as rachaduras de lava saíram na versão 1.1.38 (pedido do dono). O perigo do chão são os blocos de fogo, só nas ilhas de onda.
-- **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken gigante (Cemitério de navios) — refeito na versão 1.2.8 (pedido do dono)
 A cabeça é um morro no mar, atrás do navio, longe do tapa; os **8 tentáculos** são soltos, em volta do convés. Vida **880** em **3 fases** iguais, e em cada uma a cabeça sai mais da água. Sem onda antes. Números no GDD 9.2.8.

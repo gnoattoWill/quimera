@@ -18,7 +18,7 @@ import { CORES_DA_LAMA, criarBolasJuntas, criarBolaTorta, criarCristal, criarGot
 import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
-const MAXIMO_POR_TIPO = 72;
+const MAXIMO_POR_TIPO = 72; // ou o "maximo" do tipo
 export const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
 const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor que o desenho: perdoa)
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
@@ -52,7 +52,7 @@ const TIPOS = {
   },
   // Moreia: uma pedra em brasa, cuspida do fundo do buraco, com as chamas lambendo para trás
   brasa: {
-    cor: 0xff6a1e, corDaMancha: 0xff9a30, rola: 3,
+    maximo: 112, cor: 0xff6a1e, corDaMancha: 0xff9a30, rola: 3, // a Flor (golpesDaMoreia.js) enche a tela
     partes: () => [[criarBolaTorta(0.2, 0.05), 'brasa'], [criarGota(0.34, 0.68, 0.32), 'chama']],
   },
   // Foca-leopardo (versão 1.0.37): caco de gelo de duas pontas...
@@ -127,8 +127,8 @@ const SEM_GIRO = new THREE.Quaternion();
 export function criarProjeteis(cena, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
-  const criarMalha = (geometria, material, ordem = 0) => {
-    const malha = new THREE.InstancedMesh(geometria, material, MAXIMO_POR_TIPO);
+  const criarMalha = (geometria, material, quantos, ordem = 0) => {
+    const malha = new THREE.InstancedMesh(geometria, material, quantos);
     malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     malha.frustumCulled = false; // os tiros se espalham pela ilha toda
     malha.renderOrder = ordem;
@@ -139,14 +139,15 @@ export function criarProjeteis(cena, eventos) {
   };
   for (const nome in TIPOS) {
     const tipo = TIPOS[nome];
+    const maximo = tipo.maximo ?? MAXIMO_POR_TIPO;
     // Um número por tiro, igual em todas as peças do tipo (pinturaDosTiros.js)
-    const sorte = new THREE.InstancedBufferAttribute(new Float32Array(MAXIMO_POR_TIPO), 1).setUsage(THREE.DynamicDrawUsage);
+    const sorte = new THREE.InstancedBufferAttribute(new Float32Array(maximo), 1).setUsage(THREE.DynamicDrawUsage);
     const criarParte = ([geometria, jeito, cores]) => {
       geometria.setAttribute('sorteDoTiro', sorte);
-      return criarMalha(geometria, criarMaterialDoTiro(jeito, cores), 2);
+      return criarMalha(geometria, criarMaterialDoTiro(jeito, cores), maximo, 2);
     };
     const lista = [];
-    for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
+    for (let i = 0; i < maximo; i++) {
       lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, subida: 0, golpe: null, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1, sorte: Math.random() });
     }
     grupos[nome] = {
@@ -155,15 +156,15 @@ export function criarProjeteis(cena, eventos) {
       vivos: 0,
       sorte,
       malhas: tipo.partes ? tipo.partes().map(criarParte)
-        : [criarMalha(tipo.criar(), tipo.obterMaterial?.() ?? criarMaterialDeBolha({ cor: tipo.cor, meio: tipo.meio ?? 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)],
-      mancha: criarMalha(geometriaDaMancha, criarMaterialDeMancha(tipo.corDaMancha), 1),
+        : [criarMalha(tipo.criar(), tipo.obterMaterial?.() ?? criarMaterialDeBolha({ cor: tipo.cor, meio: tipo.meio ?? 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), maximo, 2)],
+      mancha: criarMalha(geometriaDaMancha, criarMaterialDeMancha(tipo.corDaMancha), maximo, 1),
     };
   }
 
   // Um tiro. curva: radianos por segundo que a direção gira (espirais tortas)
   function soltar(nomeDoTipo, x, z, angulo, velocidade, curva = 0) {
     const grupo = grupos[nomeDoTipo];
-    if (grupo.vivos >= MAXIMO_POR_TIPO) return null; // cheio: este não sai
+    if (grupo.vivos >= grupo.lista.length) return null; // cheio: este não sai
     const tiro = grupo.lista[grupo.vivos++];
     tiro.x = x;
     tiro.z = z;

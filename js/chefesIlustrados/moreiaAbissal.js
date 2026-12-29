@@ -25,6 +25,7 @@ const COMPRIMENTO_DO_RABO = 4.6;
 const JUNTAS_DO_RABO = 9;
 const ALTURA_DA_NUCA = 2.4; // no modelo parado, a altura da junta da cabeça
 const DO_PESCOCO_A_PONTA = 0.48, INCLINACAO_DO_PESCOCO = 0.34; // no modelo: metros da junta até o fim do corpo, e radianos para a frente
+const COMPRIMENTO_NO_SALTO = 4.2; // metros da cabeça ao começo do rabo, esticada como no bote antigo
 const CORPO_MAIS_CURTO = 2.2; // metros: menos que isto ele amassaria
 
 registrarPedaco('corpo-da-moreia', 'moreia', { ficam: (nome) => !PECAS_DO_CHAO.has(nome) });
@@ -59,7 +60,8 @@ export function criarMoreiaAbissal(opcoes = {}) {
   partes.cabeca = new THREE.Group(); // só marca o lugar e o giro da cabeça: a luta e a careta mexem nela
   modelo.add(partes.cabeca);
   partes.pontos = new Float32Array(PONTOS_DO_CAMINHO * 3);
-  partes.cauda = criarRaboDaMoreia(opcoes); // só no voo para o mar
+  partes.salto = { ativo: false, longe: 0, caminho: 0, corpo: COMPRIMENTO_DO_CORPO, andou: 0, cabecaZ: 0, raboZ: 0, tabela: new Float32Array((AMOSTRAS_DO_SALTO + 1) * 3) };
+  partes.cauda = criarRaboDaMoreia(opcoes); // só no voo para o mar e no salto
   bicho.add(partes.cauda.grupo);
   chefe.tirarDaPlaca = () => {
     soltarDaPlacaDeVideo(modelo);
@@ -80,6 +82,58 @@ export const POSE_ZERADA_DA_MOREIA = {
   atordoada: 0, transformacao: 0,
 };
 
+// ---------- O salto de um buraco ao outro (Agulha e linha, versão 1.2.12) ----------
+// O corpo passa inteiro por um arco, como a linha atrás da agulha: sai reto de um buraco, faz a curva e entra reto no outro
+const AMOSTRAS_DO_SALTO = 24;
+const SAIDA_DO_SALTO = -0.3; // metros: a altura da boca do buraco
+
+// longe: metros entre os dois buracos; altura: do alto do arco
+export function prepararSalto(salto, longe, altura) {
+  let caminho = 0;
+  for (let i = 0; i <= AMOSTRAS_DO_SALTO; i++) {
+    const fracao = i / AMOSTRAS_DO_SALTO;
+    const [z, y] = [longe * fracao, SAIDA_DO_SALTO + 4 * (altura - SAIDA_DO_SALTO) * fracao * (1 - fracao)];
+    if (i > 0) caminho += Math.hypot(z - salto.tabela[i * 3 - 3], y - salto.tabela[i * 3 - 2]);
+    salto.tabela.set([z, y, caminho], i * 3);
+  }
+  Object.assign(salto, { ativo: true, longe, caminho, andou: 0 });
+  porCabecaNoSalto(salto);
+}
+const pontoDoSalto = { z: 0, y: 0 };
+function acharNoSalto({ tabela, longe, caminho }, onde) {
+  if (onde <= 0 || onde >= caminho) {
+    pontoDoSalto.z = onde <= 0 ? 0 : longe;
+    pontoDoSalto.y = SAIDA_DO_SALTO + (onde <= 0 ? onde : caminho - onde);
+    return pontoDoSalto;
+  }
+  let i = 1;
+  while (tabela[i * 3 + 2] < onde) i += 1;
+  const antes = tabela[i * 3 - 1];
+  const fracao = (onde - antes) / (tabela[i * 3 + 2] - antes);
+  pontoDoSalto.z = THREE.MathUtils.lerp(tabela[i * 3 - 3], tabela[i * 3], fracao);
+  pontoDoSalto.y = THREE.MathUtils.lerp(tabela[i * 3 - 2], tabela[i * 3 + 1], fracao);
+  return pontoDoSalto;
+}
+// Depois de mudar salto.andou: onde estão a cabeça e a ponta do rabo, em metros a partir do primeiro buraco
+export function porCabecaNoSalto(salto) {
+  salto.cabecaZ = acharNoSalto(salto, salto.andou).z;
+  salto.raboZ = acharNoSalto(salto, salto.andou - salto.corpo).z;
+}
+// O modelo fica no lugar da cabeça
+function posarNoSalto(partes, pose, tempo) {
+  const { pontos, cabeca, salto } = partes;
+  for (let i = 0; i < PONTOS_DO_CAMINHO; i++) {
+    const { z, y } = acharNoSalto(salto, salto.andou - (i / (PONTOS_DO_CAMINHO - 1)) * COMPRIMENTO_DO_CORPO);
+    pontos[i * 3] = 0;
+    pontos[i * 3 + 1] = y;
+    pontos[i * 3 + 2] = z - salto.cabecaZ;
+  }
+  partes.daNucaAoBuraco = COMPRIMENTO_NO_SALTO;
+  cabeca.position.set(pontos[0], pontos[1], pontos[2]);
+  cabeca.rotation.set(-Math.atan2(pontos[1] - pontos[4], pontos[2] - pontos[5]), 0, 0);
+  partes.posarBicho({ tempoVivo: tempo, furia: pose.transformacao, soprando: pose.boca });
+}
+
 const AMOSTRAS_DA_CURVA = 20;
 const amostras = new Float32Array((AMOSTRAS_DA_CURVA + 1) * 4); // z, y, distância até a cabeça, livre
 
@@ -90,6 +144,10 @@ const misturarCurva = (a, b, c, d, t) => {
 };
 
 export function posarMoreia(partes, pose, tempo = 0) {
+  if (partes.salto.ativo) {
+    posarNoSalto(partes, pose, tempo);
+    return;
+  }
   const { pontos, cabeca } = partes;
   const { lerp } = THREE.MathUtils;
   const buracoZ = -pose.alcance;
@@ -185,12 +243,12 @@ function virarParaOCaminho(junta) {
 
 // Depois da pose e da careta
 export function vestirMoreia(partes, pose) {
-  const { cabeca, ossoDaCabeca, espinha, pescoco, cauda, filhas } = partes;
+  const { cabeca, ossoDaCabeca, espinha, pescoco, cauda, filhas, salto } = partes;
   const esticada = Math.min(1, pose.alcance / 1.5);
   const subidaDoPescoco = PESCOCO_ERGUIDO * esticada;
   const comprimento = Math.max(CORPO_MAIS_CURTO, partes.daNucaAoBuraco);
   const esticao = comprimento / (ALTURA_DA_NUCA * TAMANHO);
-  const deitada = maior(esticada, pose.tonta);
+  const deitada = maior(esticada, pose.tonta, salto.ativo ? 1 : 0);
   const grossura = 1 + (GROSSURA_ESTICADA - 1) * deitada;
   const meioPasso = comprimento * 0.1;
   for (const { junta, altura } of espinha) {
@@ -219,15 +277,15 @@ export function vestirMoreia(partes, pose) {
   pescoco.scale.set(grossuraDoPescoco, ateACabeca / DO_PESCOCO_A_PONTA, grossuraDoPescoco);
 
   // As filhas da 2ª fase saem do mesmo buraco: sobem e descem com ela, e ficam nele durante o bote
-  for (const filha of filhas) filha.position.set(filha.position.x, -((1 - Math.min(1, pose.subida)) * FUNDO_DO_BURACO) / TAMANHO, 0.42 - pose.alcance / TAMANHO);
+  for (const filha of filhas) filha.position.set(filha.position.x, -(salto.ativo ? 1 : 1 - Math.min(1, pose.subida)) * FUNDO_DO_BURACO / TAMANHO, 0.42 - pose.alcance / TAMANHO);
 
-  cauda.grupo.visible = pose.tonta > 0.01;
+  cauda.grupo.visible = pose.tonta > 0.01 || salto.ativo;
   if (!cauda.grupo.visible) return;
   for (let i = 0; i < ANEIS_DO_RABO; i++) {
     lerCaminho(partes, comprimento * 0.95 + (1 - i / (ANEIS_DO_RABO - 1)) * (COMPRIMENTO_DO_CORPO - comprimento), lugarNoCaminho);
     lugarNoCaminho.divideScalar(TAMANHO).toArray(cauda.pontos, i * 3);
   }
-  cauda.atualizar();
+  cauda.atualizar(true);
 }
 
 // pontos: ANEIS_DO_RABO lugares, da ponta (o primeiro) à raiz. atualizar(): curva o rabo por eles
@@ -241,13 +299,14 @@ export function criarRaboDaMoreia(opcoes) {
   };
   return {
     grupo, pontos,
-    atualizar() {
+    atualizar(estaDeCostas = false) { // atrás do corpo, a ponta aponta para trás: a barriga vira para o outro lado
       elos.forEach((elo, i) => {
         const fracao = i / (elos.length - 1);
         lerPonto(fracao, elo.position);
         lerPonto(fracao + 0.05, acima);
         lerPonto(fracao - 0.05, abaixo);
         virarParaOCaminho(elo);
+        if (estaDeCostas) elo.rotateY(Math.PI);
       });
     },
   };
@@ -303,13 +362,11 @@ export function posarMoreiaNoVisualizador(partes, valores) {
 export const POSES_DA_MOREIA_NO_VISUALIZADOR = [
   { nome: 'Para fora do buraco', valores: {} },
   { nome: 'Provocação', valores: { provocacao: 1, riso: 1 } },
-  { nome: 'Aviso: bote', valores: { recuo: 1, boca: 0.6, tremor: 1 } },
-  { nome: 'Bote', valores: { alcance: 3.5, boca: 1 } },
-  { nome: 'Tonta (hora de bater)', valores: { alcance: 3.5, boca: 0.45, atordoada: 1 } },
-  { nome: 'Aviso: rabada', valores: { provocacao: 1, rabo: 'aviso' } },
-  { nome: 'Rabada', valores: { provocacao: 1, riso: 1, rabo: 'varrendo' } },
+  { nome: 'Aviso: flor e três bocas', valores: { recuo: 1, boca: 0.6, tremor: 1 } },
   { nome: 'Cuspindo brasas', valores: { boca: 1 } },
-  { nome: 'Vulcões do covil', valores: { furia: 0.6, boca: 1 } },
+  { nome: 'Aviso: chicotada', valores: { recuo: 1, tremor: 1, rabo: 'aviso' } },
+  { nome: 'Chicotada', valores: { provocacao: 1, rabo: 'varrendo' } },
+  { nome: 'A cor que sobe', valores: { furia: 0.6, boca: 1 } },
   { nome: 'Fúria', valores: { furia: 1, transformacao: 1 } },
   { nome: 'Da 2ª fase em diante', valores: { transformacao: 1 } },
   { nome: 'Derrotada (voando)', valores: { tonta: 1 } },

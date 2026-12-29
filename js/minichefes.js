@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import { criarChefeAbissal, maior, tremer } from './chefesIlustrados/chefeAbissal.js';
 import { criarEfeitosDosMinichefes } from './efeitosDosMinichefes.js';
 import { mudarDeEstadoDoChefe, obedecerOrdens, medirAteOJogador, virarChefePara, andarComChefe, sortearEntre } from './chefes.js';
+import { ALCANCE_DE_PERTO } from './moldeDosGolpes.js';
 import { pedirLuz } from './escuridao.js';
 import {
-  ligarGolpesDosMinichefes, estourarTirosDoMinichefe, ALCANCE_DE_PERTO,
+  estourarTirosDoMinichefe,
   QUIQUE_DO_BAIACU, BOLHAS_EM_CRUZ, INFLADA, XADREZ_DE_FOGO, COLUNAS_DE_COR, PORTINHOLA_DE_FOGO, MUROS_DE_GELO, CERCA_DE_GELO, PRESAS_NO_CHAO,
   VAI_E_VOLTA_DA_LULA, OLHOS_NO_ESCURO, CAPA_FECHADA, CORRENTE_DA_ANCORA, BARRIS_QUE_ROLAM, CABECADA_DO_MARTELO,
 } from './golpesDosMinichefes.js';
@@ -64,7 +65,6 @@ const ESTADO_RONDANDO = {
     mudarDeEstadoDoChefe(chefe, chefe.ultimoAtaque);
   },
 };
-ligarGolpesDosMinichefes(ESTADO_RONDANDO);
 
 // Encostado, o de perto; senão, o de longe que não acabou de dar
 function escolherGolpe({ ficha: { golpes }, ultimoAtaque }, distancia) {
