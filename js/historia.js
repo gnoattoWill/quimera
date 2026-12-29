@@ -54,6 +54,7 @@ const BILHETES = [
   { id: 'derrotaFornalha', quando: 'derrota', chefe: 'CARANGUEJO-CHAMINÉ', texto: 'O chão ficou cor-de-rosa e você achou bonito, não foi? Rosa quer dizer: saia daí!' },
   { id: 'derrotaMorsa', quando: 'derrota', chefe: 'MORSA-CEGA', texto: 'Ela tem dois olhos fechados e um na testa. Quando o da testa abrir, corra!' },
   { id: 'derrotaSombrinha', quando: 'derrota', chefe: 'LULA-SOMBRINHA', texto: 'Guarda-chuva que fecha sozinho dentro de casa dá azar. Longe dele, quando fechar!' },
+  { id: 'derrotaMartelo', quando: 'derrota', chefe: 'MARTELO-ÂNCORA', texto: 'Um martelo com uma âncora! Quem inventou isso não gosta de ninguém. Olhe o tracejado no chão.' },
   { id: 'derrotaKraken', quando: 'derrota', chefe: 'KRAKEN', texto: 'Vi você de longe, lá no navio! Tão perto! Ele estava com cara de cansado. Volte logo.' },
   { id: 'derrotaOnda', quando: 'derrota', chefe: null, texto: 'Caiu no mar de novo? Aposto que foi de propósito, para nadar um pouco. Finja que foi.' },
 

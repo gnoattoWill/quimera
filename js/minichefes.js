@@ -1,5 +1,5 @@
 // Os 5 minichefes (versão 1.2.10, etapa 5 do pacote abissal do dono): um por ilha, num encontro raro no lugar de uma onda,
-// como o Crocodilo-marinho (mapaDaArena.js). O Martelo-âncora, do navio, por enquanto só luta na sala de testes.
+// como o Crocodilo-marinho (mapaDaArena.js). O Martelo-âncora luta no convés, antes do Kraken.
 // Uma fase só, metade da vida do chefe da ilha (telaDeMissao.js) e 3 golpes cada: 2 de longe e 1 de perto, que joga longe
 // (golpesDosMinichefes.js). Aqui ficam a ronda, a escolha do golpe, a pose e as FICHAS para a base (chefes.js).
 // Modelos: bichosAbissais/grandes.js, sem mudar a forma. Olham para +z.

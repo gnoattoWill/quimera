@@ -162,7 +162,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ### 4.9 Minichefes (encontros raros) — versão 1.2.10, GDD 9.2.10
 
-Um por ilha, no lugar da 2ª ou da 3ª onda em 15% das partidas: **Baiacu-ancião** (Tropical, reveza com o Crocodilo), **Caranguejo-chaminé** (Vulcânica), **Morsa-cega** (Gelo) e **Lula-sombrinha** (Abismo). O **Martelo-âncora** (Navio) só luta na sala de testes. [A DEFINIR: onde ele entra] Uma fase, metade da vida do chefe da ilha [PROPOSTA] e 3 golpes, um deles de perto, que joga longe.
+Um por ilha, no lugar da 2ª ou da 3ª onda em 15% das partidas: **Baiacu-ancião** (Tropical, reveza com o Crocodilo), **Caranguejo-chaminé** (Vulcânica), **Morsa-cega** (Gelo) e **Lula-sombrinha** (Abismo). No Navio, também em 15%, o **Martelo-âncora** luta no convés antes do Kraken, que sobe assim que ele cai (versão 1.2.11, GDD 9.2.11). Uma fase, metade da vida do chefe da ilha [PROPOSTA] e 3 golpes, um deles de perto, que joga longe.
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.

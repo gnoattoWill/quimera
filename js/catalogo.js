@@ -58,7 +58,7 @@ export const CHEFES_DO_CATALOGO = [
     ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão'], ['Redemoinho de lama (fase final)', 'encolhe com o rabo erguido e gira']],
     dica: 'Fique na frente de uma pedra: se ele bater nela rolando, o giro acaba na hora.',
   },
-  // Os minichefes (versão 1.2.10). O Martelo-âncora entra quando tiver lugar no jogo: por enquanto, só a sala de testes
+  // Os minichefes (versão 1.2.10)
   {
     id: 'baiacu', chave: 'BAIACU-ANCIÃO', nome: 'Baiacu-ancião', ilha: 'Ilha Tropical (raro)',
     ataques: [['Quique', 'encolhe e treme; a mancha vermelha mostra onde ele cai'], ['Bolhas em cruz', 'encolhe e treme; cada alvo tem uma cruz'], ['Inflada (de perto)', 'prende o ar, com um círculo vermelho em volta']],
@@ -79,6 +79,12 @@ export const CHEFES_DO_CATALOGO = [
     soDepoisDaChegada: true,
     ataques: [['Vai e volta', 'fecha a capa; cinco braços de tiros se abrem e voltam'], ['Olhos no escuro', 'fecha a capa e tudo escurece; um risco mostra a mira de cada olho'], ['Capa fechada (de perto)', 'fecha a capa, com um círculo vermelho em volta']],
     dica: 'Ande com o vão entre os braços. Cada olho mira onde você estava: um passo para o lado basta.',
+  },
+  {
+    id: 'martelo', chave: 'MARTELO-ÂNCORA', nome: 'Martelo-âncora', ilha: 'Cemitério de navios (raro)',
+    soDepoisDaChegada: true,
+    ataques: [['Corrente', 'a âncora gira na corrente; o tracejado vermelho mostra por onde ela passa'], ['Barris', 'riscos roxos dos dois lados; os barris rolam de um para o outro'], ['Cabeçada (de perto)', 'uma faixa vermelha na frente dele']],
+    dica: 'A âncora varre ora perto, ora longe: fique onde não há tracejado. Vencido ele, o Kraken sobe: guarde vida.',
   },
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',

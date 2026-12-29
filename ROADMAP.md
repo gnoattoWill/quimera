@@ -262,4 +262,5 @@
   - [x] **Versão 1.2.7:** bichos abissais, etapa 2: cara nova da Tamarutaca, Moreia, Foca-leopardo e Tamboril, que se transformam na 2ª fase (GDD 9.2.7).
   - [x] **Versão 1.2.8:** bichos abissais, etapa 3: Kraken gigante, com 3 fases e 7 golpes, e o convés que cai e volta (GDD 9.2.8).
   - [x] **Versão 1.2.9:** bichos abissais, etapa 4: cenários das 5 ilhas, com cores novas, beira reta, horizonte desenhado e peças (GDD 9.2.9).
-  - [x] **Versão 1.2.10:** bichos abissais, etapa 5: 5 minichefes, um por ilha, como encontro raro (GDD 9.2.10). O Martelo-âncora só na sala de testes, até o dono dizer onde ele entra. Os golpes novos dos 4 chefes de ilha ficam para quando ele pedir.
+  - [x] **Versão 1.2.10:** bichos abissais, etapa 5: 5 minichefes, um por ilha, como encontro raro (GDD 9.2.10). Os golpes novos dos 4 chefes de ilha ficam para quando ele pedir.
+  - [x] **Versão 1.2.11:** o Martelo-âncora aparece às vezes no convés, antes do Kraken (GDD 9.2.11).
