@@ -1,8 +1,9 @@
-// O que os golpes dos minichefes desenham (versão 1.2.10), e os da Tamarutaca e da Moreia (1.2.12): as marcas e os barris são do lápis (lapisDeEfeitos.js); aqui, as
-// bolas, os cristais, as chamas, as bolhas, as colunas de luz, os cones de vapor, os blocos cobertos e as pedras chatas. Cores planas e contorno preto, como o resto do jogo.
+// O que os golpes dos minichefes (versão 1.2.10) e dos chefes das ilhas (1.2.12 e 1.2.13) desenham: as marcas e os barris são do
+// lápis (lapisDeEfeitos.js); aqui, as bolas, os cristais, as chamas, as bolhas, as colunas de luz, os cones de vapor, os blocos
+// cobertos, as pedras chatas, as lâminas de gelo e os dentes gigantes. Cores planas e contorno preto, como o resto do jogo.
 // Cada um monta só o que os golpes dele usam (pedidos: quantas peças de cada).
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { criarLapis } from './lapisDeEfeitos.js';
@@ -11,6 +12,16 @@ import { criarMaterialDeMancha } from './curvatura.js';
 
 const BRILHO = 0x2c2c34; // os cristais e as chamas não somem na sombra
 const LADOS_DA_COLUNA = 10;
+
+// A lâmina do bumerangue: cada anel é a mesma estrela, fina na beira e grossa no meio
+function criarLamina() {
+  const criarEstrela = (quanto) => Array.from({ length: 16 }, (_, i) => {
+    const giro = (i / 16) * Math.PI * 2;
+    const raio = quanto * [1, 0.5, 0.3, 0.62][i % 4];
+    return [Math.cos(giro) * raio, Math.sin(giro) * raio];
+  });
+  return criarPecaPorAneis([{ y: -0.09, pontos: criarEstrela(0.7), luz: 0.7 }, { y: 0, pontos: criarEstrela(1) }, { y: 0.09, pontos: criarEstrela(0.7), luz: 1.25 }]);
+}
 
 export function criarEfeitosDosMinichefes(cena, opcoes, pedidos) {
   const lapis = criarLapis(cena, opcoes, { discos: 0, aneis: 0, fundos: 0, linhas: 0, barris: 0, ...pedidos });
@@ -33,6 +44,11 @@ export function criarEfeitosDosMinichefes(cena, opcoes, pedidos) {
     { y: -0.05, pontos: anelRedondo(7, 1, 0.95), luz: 0.8 }, { y: 0.14, pontos: anelRedondo(7, 0.97, 0.92) }, { y: 0.2, pontos: anelRedondo(7, 0.85, 0.8), luz: 1.15 },
   ]), obterMaterial(0x8a78a0, opcoes, { brilho: BRILHO }), opcoes, CONTORNO_DOS_DETALHES), quantas));
 
+  const laminas = montar('laminas', (quantas) => criarBando((modelo) => adicionarPecaComContorno(modelo, 'chefe-lamina', criarLamina, obterMaterial(0xffffff, opcoes, { brilho: BRILHO }), opcoes, CONTORNO_DOS_DETALHES), quantas, true));
+  const dentes = montar('dentes', (quantos) => criarBando((modelo) => adicionarPecaComContorno(modelo, 'chefe-dente', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(6, 0.5, 0.42), luz: 0.7 }, { y: 0.55, pontos: anelRedondo(6, 0.4, 0.33) }, { y: 1, pontos: anelRedondo(6, 0.03, 0.03), luz: 1.2 },
+  ]).rotateX(Math.PI / 2), obterMaterial(0xe4ecb8, opcoes, { brilho: BRILHO }), opcoes, CONTORNO_DO_CORPO), quantos));
+
   return {
     ...lapis,
     bola(x, y, z, raio, cor) { compor(x, y, z, raio); porBando(bolas, cor); },
@@ -51,6 +67,10 @@ export function criarEfeitosDosMinichefes(cena, opcoes, pedidos) {
     // Um bloco do chão coberto por uma cor
     bloco(x, z, lado, cor) { compor(x, 0.06, z, lado, 1, lado); por(blocos, cor); },
     pedra(x, z, raio, giro) { compor(x, 0, z, raio, 1, raio, 0, giro, 0); porBando(pedras); },
+    // Uma estrela de quatro pontas, deitada, que gira no ar
+    lamina(x, y, z, raio, giro, cor) { compor(x, y, z, raio, 1, raio, 0, giro, 0); porBando(laminas, cor); },
+    // Um dente deitado, da raiz até a ponta, apontando para "giro"
+    dente(x, y, z, grossura, comprimento, giro) { compor(x, y, z, grossura, grossura, comprimento, 0, giro, 0); porBando(dentes); },
     // Tubo de luz de um ponto ao outro: a cor por fora e o miolo claro
     luz(x, y, z, ateX, ateY, ateZ, raio, cor, corDoMiolo) {
       comeco.set(x, y, z);

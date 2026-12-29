@@ -31,7 +31,7 @@ export function pedirLuz(x, z, raio, forca = 1) {
   uniformeDasLuzes.value[quantidadePedida].set(x, z, raio, forca);
   quantidadePedida += 1;
 }
-// Encolhe a luz em volta do jogador, só neste quadro (o Apagão do Tamboril e a tinta do polvo, cegueira.js). quanto: 0 a 1
+// Encolhe a luz em volta do jogador, só neste quadro (o Farol do Tamboril e a tinta do polvo, cegueira.js). quanto: 0 a 1
 export function pedirApagao(quanto) {
   apagaoPedido = Math.max(apagaoPedido, quanto);
 }
@@ -57,7 +57,7 @@ export function atualizarEscuridao(quanto, posicaoDoJogador, segundos) {
   quantidadePedida = 0;
   apagaoPedido = 0;
 }
-// Quanto das luzes fracas sobra (as das plantas quase somem no Apagão)
+// Quanto das luzes fracas sobra (as das plantas quase somem no Farol do Tamboril)
 export const lerForcaDasPlantas = () => 1 - apagao;
 
 // Soma a escuridão ao shader já curvado. Só nos materiais com luz e sombra (toon e Lambert)

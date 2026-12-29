@@ -3,7 +3,6 @@
 // só 4 ataques:
 //
 // Chefe      | Desenho                                                             | Como se escapa
-// Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
 // Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
 // Tamboril   | ESPIRAIS CRUZADAS: vaga-lumes girando para os dois lados            | nos losangos
 // Crocodilo  | GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra   | longe das poças
@@ -15,7 +14,6 @@ import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
-const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
 const FLOCO = { bracos: 5, velocidade: 2.9 };
 const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.4 };
 const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
@@ -70,16 +68,6 @@ function baterNoChao(chefe, tremor = 0.12) {
   efeitos.projeteis();
   efeitos.tremer(tremor);
 }
-
-// ----- Moreia: pétalas que se abrem para os dois lados -----
-export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
-  nome: 'florDeBrasas', aviso: 0.7, vezes: 4, intervalo: 0.9, descanso: 0.9,
-  soltar(chefe, vez) {
-    const giro = chefe.angulo + (vez % 2 ? 0 : Math.PI / FLOR.petalas);
-    for (const lado of [-1, 1]) chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, FLOR.petalas, FLOR.velocidade, giro, 0.6, lado * FLOR.curva);
-    baterNoChao(chefe, 0.08);
-  },
-}, poses);
 
 // ----- Foca-leopardo: flocos de neve -----
 export const criarFlocoDeNeve = (poses) => criarEstadoDoDesenho({

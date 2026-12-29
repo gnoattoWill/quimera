@@ -968,6 +968,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Pisca enquanto a vida extra ou a concha o protegem (versão 1.0.82: depois de um golpe comum, não há proteção)
   function piscarAoLevarDano() {
+    if (mapa.chefe?.dados.engoliu && tempoDesmaiado < 0) { // na boca do Tamboril (golpesDoTamboril.js)
+      jogador.modelo.visible = false;
+      estavaPiscando = true; // aparece de novo no quadro em que ele for cuspido
+      return;
+    }
     const estaPiscando = combate.tempoSemDano > 0 && tempoDesmaiado < 0;
     if (estaPiscando) jogador.modelo.visible = Math.floor(combate.tempoSemDano * PISCADAS_POR_SEGUNDO * 2) % 2 === 0;
     else if (estavaPiscando || tempoDesmaiado < 0) jogador.modelo.visible = true;
@@ -1544,6 +1549,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       return acertou;
     },
     ferirDeLeve, // versão 1.0.36
+    // A banana de verdade do Tamboril (versão 1.2.13)
+    curarJogador(quanto) {
+      if (tempoDesmaiado >= 0) return;
+      const { x, y, z } = jogador.modelo.position;
+      combate.vida = Math.min(combate.vidaMaxima, combate.vida + quanto);
+      coracoes.soltar(x, y + 1.4, z, 4);
+      tocarFrutaEscolhida();
+    },
     get conves() {
       return mapa.conves; // os blocos do navio que caem (versão 1.2.8)
     },

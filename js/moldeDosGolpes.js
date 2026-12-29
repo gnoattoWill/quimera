@@ -1,5 +1,5 @@
 // O molde dos golpes desenhados no tempo (versão 1.2.12; nasceu com os minichefes, na 1.2.10). Quem usa: golpesDosMinichefes.js,
-// golpesDaTamarutaca.js e golpesDaMoreia.js. Quem desenha é efeitosDosMinichefes.js (chefe.extras.desenho).
+// golpesDaTamarutaca.js, golpesDaMoreia.js, golpesDaFoca.js e golpesDoTamboril.js. Quem desenha é efeitosDosMinichefes.js (chefe.extras.desenho).
 // Cada golpe é uma conta do tempo: 1 s de aviso, o desenho, e 2 s parado. O chefe para e olha para o jogador no aviso;
 // quando o golpe sai, a FRENTE fica travada, e os lugares são contados dela (adiante e deLado, em metros).
 // O golpe de perto joga longe (dano de golpe de chefe). Os outros são tiros (projeteis.js) ou marcas que machucam como um tiro.

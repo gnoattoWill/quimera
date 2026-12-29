@@ -117,26 +117,17 @@ Saiu na versão 1.1.7, com o Recife (pedido do dono).
 ### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
 Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um trapo de rede no rabo.
 
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Deslize** | deita de barriga e recua | desliza reto e **ricocheteia** nos blocos e na beira, 2 vezes; na fase 2 cada batida solta 5 cacos |
-| **Mordida** (de perto) | ergue o pescoço | bote curto para a frente |
-| **Sopro de gelo** | enche o peito | 3 rajadas de 5, 4 e 5 cacos em leque (4 na fase 2), uma pelos vãos da outra |
-| **Rabada na neve** | levanta o rabo | 2 rodas de 8 bolas de neve (3 na fase 2) que fazem curva |
-| **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
-
+**5 ataques** (versão 1.2.13, desenhados pelo dono; tabela no GDD 9.2.13):
+- **Desde a fase 1:** Espiral que fecha, Bumerangue de gelo e, de perto, Rabada.
+- **Da fase 2 em diante:** também Mergulho e Nevasca de olhos.
 - **A ilha:** neve em volta de **blocos de gelo liso, onde se escorrega** (demora para arrancar, virar e parar), pedras de gelo que quebram com 3 golpes, até 3 colunas de gelo (lugares sorteados desde a versão 1.1.8), mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
 
 ### 4.7 Tamboril (Abismo) — feito na R12, versão 1.0.47
 Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa, um peixe meio engolido e parasitas grudados na barriga.
 
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Isca** | apaga e some; volta parecendo uma planta da ilha | quem chega perto leva uma mordida (os olhos abrem antes) |
-| **Bote** | a luz pisca | avança reto; na fase 2, dois seguidos |
-| **Roda de luzes** | ergue a frente | bolinhas brilhantes para todos os lados |
-| **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
-
+**5 ataques** (versão 1.2.13, desenhados pelo dono; tabela no GDD 9.2.13):
+- **Desde a fase 1:** Farol, Bananas falsas e, de perto, Bocada.
+- **Da fase 2 em diante:** também Redemoinho e Mandíbula.
 
 ### 4.8 Crocodilo-marinho (encontro raro na Tropical desde a versão 1.1.28) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.

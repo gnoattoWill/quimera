@@ -68,7 +68,7 @@ export function posarTamboril(partes, pose, tempo = 0) {
   acesa.visible = pose.apagada < 0.5 && !(pose.pisca > 0.5 && !estaPiscandoAcesa(tempo));
 }
 
-// As luzes do Apagão que não são ele: a mesma banana, com o mesmo clarão e o mesmo olho da 2ª fase
+// As bananas falsas que ele joga (golpesDoTamboril.js): a mesma banana, com o mesmo clarão e o mesmo olho da 2ª fase
 registrarPedaco('banana-do-tamboril', 'tamboril', { ficam: (nome) => nome === 'isca' || nome.startsWith('olho0.1'), papel: 256 });
 export function criarBananaFalsa(opcoes = {}) {
   const { modelo, partes } = criarModeloPintado('banana-do-tamboril', opcoes);

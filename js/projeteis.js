@@ -58,7 +58,12 @@ const TIPOS = {
   // Foca-leopardo (versão 1.0.37): caco de gelo de duas pontas...
   caco: { cor: 0x2c9cf0, corDaMancha: 0x1a4a86, rola: 5, partes: () => [[criarCristal(), 'gelo']] },
   // ...e bola de neve (com sombra azul: a neve do chão é branca)
-  neve: { cor: 0xc4dcff, corDaMancha: 0x3a5a90, gira: 5, partes: () => [[criarBolaTorta(0.27, 0.035), 'neve']] },
+  neve: { maximo: 96, cor: 0xc4dcff, corDaMancha: 0x3a5a90, gira: 5, partes: () => [[criarBolaTorta(0.27, 0.035), 'neve']] },
+  // Uma bola de neve com o olho vermelho dela (a nevasca, golpesDaFoca.js)
+  olhoDeNeve: {
+    cor: 0xf0503c, corDaMancha: 0x5a2430, gira: 3,
+    partes: () => [[criarBolaTorta(0.29, 0.035), 'neve'], [new THREE.SphereGeometry(0.17, 12, 9).translate(0, 0.12, 0.17), 'luz', { funda: 0xa01c14, clara: 0xff9a50 }]],
+  },
   // Tamboril (versão 1.0.47): uma luz viva, da cor da luz da testa dele
   luzinha: {
     cor: 0xc8ff7a, corDaMancha: 0x9cff5a, gira: 3, pulsa: true,

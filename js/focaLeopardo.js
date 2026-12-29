@@ -3,19 +3,14 @@
 // barriga e as costas viram gelo (versão 1.2.7, pedido do dono: os chefes abissais).
 // Modelo: chefesIlustrados/focaAbissal.js. Olha para +z.
 //
-// A luta (os tiros são os de projeteis.js e somem quando ela leva um bicho):
-// - DESLIZE: deita e recua; desliza de barriga e RICOCHETEIA nos blocos e na beira, 2 vezes.
-// - MORDIDA: de perto, ergue o pescoço e dá um bote curto.
-// - SOPRO DE GELO: enche o peito e sopra rajadas de cacos em leque, uma pelos vãos da outra.
-// - RABADA NA NEVE: levanta o rabo e bate: rodas de bolas de neve, que saem fazendo curva.
-// - ESTALACTITES (fase 2): urra para o alto; caem onde há sombra e soltam cacos para os lados.
+// A luta (versão 1.2.13, desenhada pelo dono; golpesDaFoca.js): ESPIRAL QUE FECHA, BUMERANGUE DE GELO e, com o jogador
+// encostado, RABADA. Da 2ª fase em diante, também MERGULHO e NEVASCA DE OLHOS.
 import * as THREE from 'three';
 import { criarFocaAbissal, posarFocaLeopardo } from './chefesIlustrados/focaAbissal.js';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { criarChuva, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { criarEfeitosDosMinichefes } from './efeitosDosMinichefes.js';
+import { ALCANCE_DE_PERTO, sortearGolpe } from './moldeDosGolpes.js';
+import { GOLPE_ESPIRAL, GOLPE_BUMERANGUE, GOLPE_RABADA, GOLPE_MERGULHO, GOLPE_NEVASCA, voltarDoMergulho } from './golpesDaFoca.js';
+import { mudarDeEstadoDoChefe, obedecerOrdens, medirAteOJogador, virarChefePara, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.25;
@@ -25,47 +20,8 @@ const VELOCIDADE_DE_VIRAR = 3.6; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 3.4; // metros do jogador
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.45; // segundos
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.95;
-// Deslize
-const AVISO_DO_DESLIZE = 0.8;
-const VELOCIDADE_DO_DESLIZE = 9.5; // metros por segundo
-const RICOCHETES = 2;
-const DURACAO_MAXIMA_DE_CADA_TRECHO = 1.7; // segundos
-const FORCA_DO_DESLIZE = 0.8; // de 0 a 1: o quanto o jogador voa
-const CACOS_NO_RICOCHETE_DA_FASE_2 = 5;
-// Mordida
-const DISTANCIA_PARA_MORDER = 4; // metros
-const AVISO_DA_MORDIDA = 0.55;
-const TEMPO_DO_BOTE = 0.22;
-const AVANCO_DO_BOTE = 2.3; // metros
-const FRENTE_DA_CABECA = 1.5; // metros do meio do corpo até a boca
-const RAIO_DA_MORDIDA = 1.05;
-const FORCA_DA_MORDIDA = 0.6;
-// Sopro de gelo
-const AVISO_DO_SOPRO = 0.75;
-const RAJADAS_DO_SOPRO = 3;
-const RAJADAS_DO_SOPRO_NA_FASE_2 = 4;
-const TEMPO_ENTRE_RAJADAS = 0.58;
-const CACOS_POR_RAJADA = 5; // as rajadas pares têm um a menos: saem pelos vãos
-const VAO_ENTRE_CACOS = 0.4; // radianos
-const VELOCIDADE_DOS_CACOS = 3.7;
-// Rabada na neve
-const AVISO_DA_RABADA = 0.75;
-const RODAS_DE_NEVE = 2;
-const RODAS_DE_NEVE_NA_FASE_2 = 3;
-const TEMPO_ENTRE_RODAS = 0.88;
-const BOLAS_NA_RODA = 8;
-const VELOCIDADE_DA_NEVE = 3;
-const CURVA_DA_NEVE = 0.28; // radianos por segundo
-// Estalactites (fase 2)
-const AVISO_DAS_ESTALACTITES = 0.9;
-const ESTALACTITES = 9;
-const TEMPO_ENTRE_ESTALACTITES = 0.28;
-const TEMPO_CAINDO = 1.1; // segundos entre a sombra aparecer e a estalactite bater
-const RAIO_DA_ESTALACTITE = 0.8;
-const ESPALHAR_DAS_ESTALACTITES = 4;
-const CACOS_POR_ESTALACTITE = 3;
-const VELOCIDADE_DOS_CACOS_DA_ESTALACTITE = 2.4;
-const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.4;
+const CHANCE_DA_RABADA = 0.8; // com o jogador encostado; nunca duas vezes seguidas
+const PECAS = { linhas: 90, discos: 48, aneis: 6, bolas: 16, cristais: 50, laminas: 2 }; // dos golpes (efeitosDosMinichefes.js)
 // ========================================
 
 // ---------- Pose ----------
@@ -77,25 +33,7 @@ export const POSE_ZERADA_DA_FOCA = {
   passo: 0, corrida: 0, erguido: 0, achatado: 0, recuo: 0, peito: 0, raboAlto: 0, boca: 0, urro: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0, transformacao: 0,
 };
 
-// ---------- Estalactites ----------
-
-const criarEstalactite = () => criarPecaPorAneis([
-  { y: 0, pontos: [[0, 0]], luz: 1.4 }, { y: 0.7, pontos: anelRedondo(5, 0.17, 0.17), luz: 1.15 }, { y: 1.5, pontos: anelRedondo(5, 0.32, 0.3), luz: 1 }, { y: 1.75, pontos: anelRedondo(5, 0.2, 0.2), luz: 1.3 },
-]);
-const criarExtrasDaFoca = (cena, opcoes) => ({
-  estalactites: criarChuva(cena, {
-    quantidade: ESTALACTITES, criarMalha: prepararPecaQueCai(criarEstalactite(), 'gelo'), corDaPeca: 0x5cc4f4,
-    corDaSombra: 0x1c4a78, raio: RAIO_DA_ESTALACTITE, tempoCaindo: TEMPO_CAINDO, tempoFincada: 0.6,
-    aoBater(contexto, x, z) {
-      contexto.projeteis.soltarRoda('caco', x, z, CACOS_POR_ESTALACTITE, VELOCIDADE_DOS_CACOS_DA_ESTALACTITE, Math.random() * Math.PI * 2, 0.4);
-      contexto.efeitos.espinhos();
-    },
-  }),
-});
-
 // ---------- Estados de luta (máquina de estados) ----------
-
-const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 
 // Rondando: ondula em volta do jogador e depois escolhe um ataque
 const ESTADO_RONDANDO = {
@@ -122,234 +60,37 @@ const ESTADO_RONDANDO = {
   },
 };
 
-// Escolhe o próximo ataque, sem repetir o anterior
+// Encostado, quase sempre a rabada; senão, os outros, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  if (ehHoraDoGolpeFinal(chefe)) {
-    chefe.ultimoAtaque = ESTADO_NEVASCA;
-    return ESTADO_NEVASCA;
-  }
-  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
-    chefe.ultimoAtaque = ESTADO_FLOCO;
-    return ESTADO_FLOCO;
-  }
-  let opcoes = [ESTADO_AVISO_DO_DESLIZE, ESTADO_AVISO_DO_SOPRO, ESTADO_AVISO_DA_RABADA];
-  if (distancia > DISTANCIA_PARA_MORDER) opcoes.push(ESTADO_AVISO_DO_DESLIZE);
-  else opcoes.push(ESTADO_AVISO_DA_MORDIDA, ESTADO_AVISO_DA_MORDIDA);
-  if (chefe.fase >= 2 && Math.random() < CHANCE_DO_ATAQUE_DA_FASE_2) opcoes = [ESTADO_AVISO_DAS_ESTALACTITES, ESTADO_AVISO_DO_DESLIZE];
-  opcoes = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
-  chefe.ultimoAtaque = opcoes[Math.floor(Math.random() * opcoes.length)];
+  const daRabada = distancia < ALCANCE_DE_PERTO && chefe.ultimoAtaque !== GOLPE_RABADA && Math.random() < CHANCE_DA_RABADA;
+  chefe.ultimoAtaque = daRabada ? GOLPE_RABADA : sortearGolpe(chefe, [GOLPE_ESPIRAL, GOLPE_BUMERANGUE], [GOLPE_MERGULHO, GOLPE_NEVASCA]);
   return chefe.ultimoAtaque;
 }
-
-// Aviso genérico: mira o jogador e faz a pose até a hora
-const criarEstadoDeAviso = (nome, duracao, lerProximo, posar) => ({
-  nome,
-  atualizar(chefe, segundos) {
-    virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
-    posar(chefe.poseAlvo);
-    if (chefe.tempoNoEstado > duracao * 0.5) chefe.poseAlvo.tremor = 1;
-    if (chefe.tempoNoEstado >= duracao) mudarDeEstadoDoChefe(chefe, lerProximo());
-  },
-});
-
-// Deslize: deita de barriga e puxa o corpo para trás (a direção trava no fim do aviso)...
-const ESTADO_AVISO_DO_DESLIZE = criarEstadoDeAviso('avisoDoDeslize', AVISO_DO_DESLIZE, () => ESTADO_DESLIZE, (pose) => {
-  pose.achatado = 1;
-  pose.recuo = 1;
-  pose.boca = 0.4;
-});
-// ...e dispara. Bateu num bloco ou na beira: volta como bola de bilhar
-const ESTADO_DESLIZE = {
-  nome: 'deslize',
-  ehFisico: true,
-  entrar(chefe) {
-    Object.assign(chefe.dados, { direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo), jaAcertou: false, tempoAteAPoeira: 0, ricochetes: 0, desdeABatida: 0 });
-    chefe.contexto.efeitos.mordida();
-  },
-  atualizar(chefe, segundos) {
-    const { dados, contexto } = chefe;
-    const { efeitos, projeteis, centroDaIlha } = contexto;
-    chefe.poseAlvo.achatado = 1;
-    chefe.poseAlvo.boca = 0.8;
-    virarChefePara(chefe, Math.atan2(dados.direcaoX, dados.direcaoZ), 16, segundos);
-    const passo = andarComChefe(chefe, dados.direcaoX, dados.direcaoZ, VELOCIDADE_DO_DESLIZE * segundos);
-    dados.desdeABatida += segundos;
-    dados.tempoAteAPoeira -= segundos;
-    if (dados.tempoAteAPoeira <= 0) {
-      dados.tempoAteAPoeira = 0.09;
-      efeitos.poeira(chefe.x, 0.1, chefe.z, 0.6);
-    }
-    if (!dados.jaAcertou && medirAteOJogador(chefe).distancia < chefe.raio + 0.55) {
-      dados.jaAcertou = true;
-      tentarAcertarJogador(chefe, chefe.x - dados.direcaoX, chefe.z - dados.direcaoZ, FORCA_DO_DESLIZE);
-    }
-    if (dados.desdeABatida >= DURACAO_MAXIMA_DE_CADA_TRECHO) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-      return;
-    }
-    if (!passo.bateuEmSolido && !passo.bateuNaBeira) return;
-    // Para onde a parede empurra: para fora do bloco, ou para o meio da ilha
-    let normalX = passo.bateuEmSolido ? chefe.x - passo.solido.x : centroDaIlha.x - chefe.x;
-    let normalZ = passo.bateuEmSolido ? chefe.z - passo.solido.z : centroDaIlha.z - chefe.z;
-    const tamanho = Math.hypot(normalX, normalZ) || 1;
-    normalX /= tamanho;
-    normalZ /= tamanho;
-    const contraAParede = dados.direcaoX * normalX + dados.direcaoZ * normalZ;
-    if (contraAParede >= -0.05) return; // raspou de lado (ou já está saindo): segue
-    efeitos.soco();
-    efeitos.tremer(0.25);
-    if (chefe.fase >= 2) projeteis.soltarRoda('caco', chefe.x, chefe.z, CACOS_NO_RICOCHETE_DA_FASE_2, VELOCIDADE_DOS_CACOS_DA_ESTALACTITE, Math.random() * Math.PI, 0.8);
-    if (dados.ricochetes >= RICOCHETES) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-      return;
-    }
-    dados.ricochetes += 1;
-    dados.desdeABatida = 0;
-    dados.jaAcertou = false;
-    dados.direcaoX -= 2 * contraAParede * normalX;
-    dados.direcaoZ -= 2 * contraAParede * normalZ;
-  },
-};
-
-// Mordida: ergue o pescoço como uma cobra...
-const ESTADO_AVISO_DA_MORDIDA = criarEstadoDeAviso('avisoDaMordida', AVISO_DA_MORDIDA, () => ESTADO_MORDIDA, (pose) => {
-  pose.erguido = 1;
-  pose.recuo = 0.8;
-  pose.boca = 0.9;
-});
-// ...e dá um bote curto para a frente
-const ESTADO_MORDIDA = {
-  nome: 'mordida',
-  ehFisico: true,
-  entrar(chefe) {
-    chefe.contexto.efeitos.mordida();
-  },
-  atualizar(chefe, segundos) {
-    const direcaoX = Math.sin(chefe.angulo);
-    const direcaoZ = Math.cos(chefe.angulo);
-    chefe.poseAlvo.recuo = -1;
-    chefe.poseAlvo.boca = chefe.tempoNoEstado < TEMPO_DO_BOTE * 0.7 ? 1 : 0;
-    andarComChefe(chefe, direcaoX, direcaoZ, (AVANCO_DO_BOTE / TEMPO_DO_BOTE) * segundos);
-    const jogador = chefe.contexto.posicaoDoJogador;
-    const longe = Math.hypot(jogador.x - chefe.x - direcaoX * FRENTE_DA_CABECA, jogador.z - chefe.z - direcaoZ * FRENTE_DA_CABECA);
-    if (!chefe.dados.jaAcertou && longe < RAIO_DA_MORDIDA) {
-      chefe.dados.jaAcertou = true;
-      tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DA_MORDIDA);
-    }
-    if (chefe.tempoNoEstado >= TEMPO_DO_BOTE) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-  },
-};
-
-// Sopro: enche o peito...
-const ESTADO_AVISO_DO_SOPRO = criarEstadoDeAviso('avisoDoSopro', AVISO_DO_SOPRO, () => ESTADO_SOPRO, (pose) => {
-  pose.peito = 1;
-  pose.recuo = 0.6;
-});
-// ...e sopra rajadas de cacos: cada uma sai pelos vãos da anterior
-const ESTADO_SOPRO = {
-  nome: 'sopro',
-  entrar(chefe) {
-    chefe.dados.rajadas = 0;
-  },
-  atualizar(chefe, segundos) {
-    const { dados, contexto } = chefe;
-    const total = chefe.fase >= 2 ? RAJADAS_DO_SOPRO_NA_FASE_2 : RAJADAS_DO_SOPRO;
-    chefe.poseAlvo.boca = 1;
-    chefe.poseAlvo.peito = 1 - chefe.tempoNoEstado / (total * TEMPO_ENTRE_RAJADAS);
-    chefe.poseAlvo.recuo = -0.4;
-    virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR * 0.25, segundos);
-    if (dados.rajadas < total && chefe.tempoNoEstado >= dados.rajadas * TEMPO_ENTRE_RAJADAS) {
-      const quantidade = CACOS_POR_RAJADA - (dados.rajadas % 2);
-      dados.rajadas += 1;
-      contexto.projeteis.soltarLeque('caco', chefe.x + Math.sin(chefe.angulo) * 1.6, chefe.z + Math.cos(chefe.angulo) * 1.6, chefe.angulo, quantidade, (quantidade - 1) * VAO_ENTRE_CACOS, VELOCIDADE_DOS_CACOS);
-      contexto.efeitos.espinhos();
-    }
-    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RAJADAS) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-  },
-};
-
-// Rabada: levanta o rabo, que treme no ar...
-const ESTADO_AVISO_DA_RABADA = criarEstadoDeAviso('avisoDaRabada', AVISO_DA_RABADA, () => ESTADO_RABADA, (pose) => {
-  pose.raboAlto = 1;
-});
-// ...e bate no chão: rodas de bolas de neve, cada uma curvando para um lado
-const ESTADO_RABADA = {
-  nome: 'rabada',
-  entrar(chefe) {
-    chefe.dados.rodas = 0;
-  },
-  atualizar(chefe) {
-    const { dados, contexto } = chefe;
-    const total = chefe.fase >= 2 ? RODAS_DE_NEVE_NA_FASE_2 : RODAS_DE_NEVE;
-    const desdeABatida = chefe.tempoNoEstado - (dados.rodas - 1) * TEMPO_ENTRE_RODAS;
-    chefe.poseAlvo.raboAlto = desdeABatida > TEMPO_ENTRE_RODAS * 0.45 && dados.rodas < total ? 1 : -0.15;
-    if (dados.rodas < total && chefe.tempoNoEstado >= dados.rodas * TEMPO_ENTRE_RODAS) {
-      const giro = chefe.angulo + (dados.rodas % 2) * (Math.PI / BOLAS_NA_RODA);
-      const lado = dados.rodas % 2 ? -1 : 1;
-      dados.rodas += 1;
-      contexto.projeteis.soltarRoda('neve', chefe.x, chefe.z, BOLAS_NA_RODA, VELOCIDADE_DA_NEVE, giro, 0.8, lado * CURVA_DA_NEVE);
-      contexto.efeitos.projeteis();
-      contexto.efeitos.poeira(chefe.x - Math.sin(chefe.angulo) * 1.8, 0.1, chefe.z - Math.cos(chefe.angulo) * 1.8, 1);
-      contexto.efeitos.tremer(0.14);
-    }
-    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RODAS) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-  },
-};
-
-// Estalactites (fase 2): urra para o alto...
-const ESTADO_AVISO_DAS_ESTALACTITES = criarEstadoDeAviso('avisoDasEstalactites', AVISO_DAS_ESTALACTITES, () => ESTADO_ESTALACTITES, (pose) => {
-  pose.urro = 1;
-});
-// ...e o gelo despenca: cada sombra é uma. Uma em cada duas mira o jogador
-const ESTADO_ESTALACTITES = {
-  nome: 'estalactites',
-  entrar(chefe) {
-    chefe.dados.soltas = 0;
-    chefe.contexto.efeitos.terremoto();
-    chefe.contexto.efeitos.tremer(0.3);
-  },
-  atualizar(chefe) {
-    const { dados, extras } = chefe;
-    chefe.poseAlvo.urro = 0.6;
-    while (dados.soltas < ESTALACTITES && chefe.tempoNoEstado >= dados.soltas * TEMPO_ENTRE_ESTALACTITES) {
-      const { x, z } = sortearPontoPertoDoJogador(chefe, dados.soltas % 2 ? ESPALHAR_DAS_ESTALACTITES : 0.2);
-      extras.estalactites.soltar(dados.soltas, x, z);
-      dados.soltas += 1;
-    }
-    if (chefe.tempoNoEstado >= ESTALACTITES * TEMPO_ENTRE_ESTALACTITES + 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
-  },
-};
-
-// Floco de neve (fase 2, versão 1.0.50)
-const ESTADO_FLOCO = criarFlocoDeNeve({
-  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
-});
-
-// Nevasca (fase 3, versão 1.0.57): vento de bolas de neve de um lado só
-const ESTADO_NEVASCA = criarNevasca({
-  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
-});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_FOCA_LEOPARDO = {
   nome: 'FOCA-LEOPARDO',
   criarModelo: criarFocaAbissal,
   posar: posarFocaLeopardo,
-  criarExtras: criarExtrasDaFoca,
-  atualizarExtras: (chefe, segundos) => chefe.extras.estalactites.atualizar(chefe.contexto, segundos),
-  esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
-  estourarExtras: (chefe, estouro) => chefe.extras.estalactites.estourar(estouro),
+  criarExtras: (cena, opcoes) => ({ desenho: criarEfeitosDosMinichefes(cena, opcoes, PECAS) }),
+  atualizarExtras(chefe) {
+    chefe.extras.desenho.limpar(); // o golpe deste quadro desenha de novo
+    voltarDoMergulho(chefe);
+  },
+  esconderExtras({ extras: { desenho } }) {
+    desenho.limpar();
+    desenho.tirarDaPlaca();
+  },
+  mostrarEscondido: () => true, // a câmera acompanha a rachadura
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   golpes: [
-    { nome: 'Deslize', estado: ESTADO_AVISO_DO_DESLIZE },
-    { nome: 'Mordida', estado: ESTADO_AVISO_DA_MORDIDA },
-    { nome: 'Sopro de cacos', estado: ESTADO_AVISO_DO_SOPRO },
-    { nome: 'Rabada', estado: ESTADO_AVISO_DA_RABADA },
-    { nome: 'Estalactites', estado: ESTADO_AVISO_DAS_ESTALACTITES },
-    { nome: 'Floco de neve', estado: ESTADO_FLOCO },
-    { nome: 'Nevasca', estado: ESTADO_NEVASCA },
+    { nome: 'Espiral que fecha', estado: GOLPE_ESPIRAL },
+    { nome: 'Bumerangue de gelo', estado: GOLPE_BUMERANGUE },
+    { nome: 'Rabada', estado: GOLPE_RABADA },
+    { nome: 'Mergulho', estado: GOLPE_MERGULHO },
+    { nome: 'Nevasca de olhos', estado: GOLPE_NEVASCA },
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
@@ -369,13 +110,14 @@ export function posarFocaNoVisualizador(partes, valores) {
 export const POSES_DA_FOCA_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },
   { nome: 'Provocação (apresentação)', valores: { provocacao: 1 } },
-  { nome: 'Aviso: deslize', valores: { achatado: 1, recuo: 1, boca: 0.4, tremor: 1 } },
-  { nome: 'Deslize', valores: { achatado: 1, boca: 0.8 } },
-  { nome: 'Aviso: mordida', valores: { erguido: 1, recuo: 0.8, boca: 0.9, tremor: 1 } },
-  { nome: 'Mordida', valores: { recuo: -1, boca: 1 } },
-  { nome: 'Aviso: sopro de gelo', valores: { peito: 1, recuo: 0.6, tremor: 1 } },
-  { nome: 'Aviso: rabada na neve', valores: { raboAlto: 1, tremor: 1 } },
-  { nome: 'Aviso: estalactites', valores: { urro: 1, tremor: 1 } },
+  { nome: 'Aviso: espiral', valores: { achatado: 1, recuo: 1, boca: 0.4, tremor: 1 } },
+  { nome: 'Espiral que fecha', valores: { achatado: 1, boca: 0.7 } },
+  { nome: 'Aviso: bumerangue', valores: { recuo: 0.8, erguido: 0.6, boca: 0.3, tremor: 1 } },
+  { nome: 'Aviso: rabada', valores: { raboAlto: 1, tremor: 1 } },
+  { nome: 'Aviso: mergulho', valores: { erguido: 1, recuo: 0.6, tremor: 1 } },
+  { nome: 'Saltando do gelo', valores: { erguido: 1, boca: 1 } },
+  { nome: 'Aviso: nevasca', valores: { peito: 1, recuo: 0.6, tremor: 1 } },
+  { nome: 'Nevasca de olhos', valores: { boca: 1, urro: 0.4 } },
   { nome: 'Rindo (acertou)', valores: { riso: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1, transformacao: 1 } },
   { nome: 'Da 2ª fase em diante', valores: { transformacao: 1 } },
