@@ -44,14 +44,14 @@ export const CHEFES_DO_CATALOGO = [
   },
   {
     id: 'focaLeopardo', chave: 'FOCA-LEOPARDO', nome: 'Foca-leopardo', ilha: 'Ilha de Gelo',
-    ataques: [['Deslize', 'deita de barriga e recua'], ['Mordida', 'ergue o pescoço'], ['Sopro de gelo', 'enche o peito'], ['Rabada na neve', 'levanta o rabo'], ['Estalactites (fúria)', 'urra para o alto'], ['Nevasca (fase final)', 'enche o peito com o pescoço erguido']],
-    dica: 'Na neve da beira você não escorrega. No deslize, saia da linha dela e bata quando ela parar.',
+    ataques: [['Espiral que fecha', 'deita de barriga; um anel branco no chão mostra o meio'], ['Bumerangue de gelo', 'recua o pescoço; linhas vermelhas mostram o caminho'], ['Rabada (de perto)', 'levanta o rabo, com um círculo vermelho em volta'], ['Mergulho (fúria)', 'ergue o pescoço, com uma sombra embaixo'], ['Nevasca de olhos (fúria)', 'enche o peito']],
+    dica: 'Na espiral, fique no meio: fora dela só há espinhos. As lâminas se cruzam onde você estava: dê uns passos para a frente. No mergulho, corra até a rachadura parar e saia de cima.',
   },
   {
     id: 'tamboril', chave: 'TAMBORIL', nome: 'Tamboril', ilha: 'Abismo',
     soDepoisDaChegada: true, // a ilha dele só aparece depois da 1ª chegada à macaquinha
-    ataques: [['Isca', 'apaga a luz e some; ela volta parecendo um cogumelo'], ['Mordida', 'os olhos abrem'], ['Bote', 'a luz da testa pisca'], ['Roda de luzes', 'ergue a frente'], ['Apagão (fúria)', '5 luzes em volta: a dele tem olhos e dentes'], ['Carrossel de luzes (fase final)', 'ergue a frente e pisca']],
-    dica: 'Um golpe nos cogumelos e corais acende a ilha. No bote, faça ele bater numa planta ou pedra: ele para ali.',
+    ataques: [['Farol', 'tudo escurece e a banana pisca'], ['Bananas falsas', 'recua e a banana pisca'], ['Bocada (de perto)', 'fecha a boca e recua, com um cone vermelho na frente'], ['Redemoinho (fúria)', 'fica de pé; anéis claros se fecham em volta dele'], ['Mandíbula (fúria)', 'abre a boca; linhas vermelhas cruzam o chão']],
+    dica: 'A luz do farol não machuca: pule os dentes que vêm atrás dela. Das cinco bananas, a que não balança é de verdade e cura. Na mandíbula, fique na faixa sem linha vermelha.',
   },
   {
     id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Ilha Tropical (raro)',

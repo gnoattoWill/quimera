@@ -59,13 +59,13 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** cone de vapor (Tamarutaca, branco), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
+- **O tiro é do bicho que atira:** cone de vapor (Tamarutaca, branco), brasa (Moreia, vermelho-alaranjado), bola de neve (Foca-leopardo, azul-clara; às vezes com um olho vermelho), bolinhas laranja e verdes (Tamboril), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; de 60 pontos de vida, cada tiro de bicho, do mar ou de chefe tira **6** e o golpe físico do chefe tira **12** (versão 1.1.23, pedido do dono: os do chefe tiravam o dobro) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
 **Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é o dobro, e desde a 1.1.6 foi 624, 732 e 840 nos 3 temas (624, 680, 740 e 800 desde a 1.1.29; Kraken, 880), com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
-- **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
+- **Versão 1.0.50 (pedido do dono):** cada chefe tinha um grande desenho de tiros na fase final (desde a 1.2.13, só o Crocodilo-marinho; os outros têm os golpes novos), os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
 
@@ -117,26 +117,17 @@ Saiu na versão 1.1.7, com o Recife (pedido do dono).
 ### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
 Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um trapo de rede no rabo.
 
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Deslize** | deita de barriga e recua | desliza reto e **ricocheteia** nos blocos e na beira, 2 vezes; na fase 2 cada batida solta 5 cacos |
-| **Mordida** (de perto) | ergue o pescoço | bote curto para a frente |
-| **Sopro de gelo** | enche o peito | 3 rajadas de 5, 4 e 5 cacos em leque (4 na fase 2), uma pelos vãos da outra |
-| **Rabada na neve** | levanta o rabo | 2 rodas de 8 bolas de neve (3 na fase 2) que fazem curva |
-| **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
-
+**5 ataques** (versão 1.2.13, desenhados pelo dono; tabela no GDD 9.2.13):
+- **Desde a fase 1:** Espiral que fecha, Bumerangue de gelo e, de perto, Rabada.
+- **Da fase 2 em diante:** também Mergulho e Nevasca de olhos.
 - **A ilha:** neve em volta de **blocos de gelo liso, onde se escorrega** (demora para arrancar, virar e parar), pedras de gelo que quebram com 3 golpes, até 3 colunas de gelo (lugares sorteados desde a versão 1.1.8), mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
 
 ### 4.7 Tamboril (Abismo) — feito na R12, versão 1.0.47
 Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa, um peixe meio engolido e parasitas grudados na barriga.
 
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Isca** | apaga e some; volta parecendo uma planta da ilha | quem chega perto leva uma mordida (os olhos abrem antes) |
-| **Bote** | a luz pisca | avança reto; na fase 2, dois seguidos |
-| **Roda de luzes** | ergue a frente | bolinhas brilhantes para todos os lados |
-| **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
-
+**5 ataques** (versão 1.2.13, desenhados pelo dono; tabela no GDD 9.2.13):
+- **Desde a fase 1:** Farol, Bananas falsas e, de perto, Bocada.
+- **Da fase 2 em diante:** também Redemoinho e Mandíbula.
 
 ### 4.8 Crocodilo-marinho (encontro raro na Tropical desde a versão 1.1.28) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.

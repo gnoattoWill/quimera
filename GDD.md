@@ -512,9 +512,35 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.13 Golpes novos da Foca-leopardo e do Tamboril (versão 1.2.13, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- A segunda metade dos golpes desenhados pelo dono (`demonstracao/golpes.js`). **Trocam todos os antigos.** As regras são as da 9.2.12: 3 golpes de início, 2 a mais da 2ª fase em diante, aviso de 1 s, 2 s parado, 12 de dano do corpo e 6 dos outros.
+- Encostado neles (até 2,7 m), quase sempre vem o golpe de perto.
+
+| Foca-leopardo | Efeito | Saída |
+|---|---|---|
+| **Espiral que fecha** | desliza em volta do jogador, cada vez mais perto; o rastro vira espinho de gelo | ficar no meio (o anel branco do aviso) e bater quando ela parar |
+| **Bumerangue de gelo** | duas lâminas vão abertas, se cruzam onde ele estava e voltam | dar uns passos para a frente, entre as duas |
+| **Rabada** (de perto) | gira e varre em volta com o rabo | sair do círculo ou pular |
+| **Mergulho** (fase 2) | some no gelo, uma rachadura o persegue por 1,75 s e ela salta por baixo; embaixo do gelo ninguém a acerta | correr até a rachadura parar e sair do círculo |
+| **Nevasca de olhos** (fase 2) | 9 fileiras de neve com um corredor que serpenteia | seguir o corredor vazio, ou pular |
+
+| Tamboril | Efeito | Saída |
+|---|---|---|
+| **Farol** | tudo escurece e a banana varre a ilha 2 vezes; meio segundo depois, dentes saem do chão por onde a luz passou. A luz não machuca | pular a fileira de dentes |
+| **Bananas falsas** | joga 5 bananas; 4 abrem um olho e explodem. **A que não balança é de verdade: cura 6 de vida** (uma vez por golpe). A que cai no jogador é sempre falsa | ir até a verdadeira |
+| **Bocada** (de perto) | engole o jogador por meio segundo e cospe longe | sair da frente quando a boca fechar |
+| **Redemoinho** (fase 2) | puxa para a boca (1,7 m/s) e 4 braços de tiros vêm de fora; encostar na boca é uma mordida | correr contra o puxão, entre os braços |
+| **Mandíbula** (fase 2) | dentes gigantes fecham a ilha pelos dois lados, 2 vezes; falta um dente | a faixa sem linha vermelha |
+
+- **Um bicho jogado** estoura também os tiros do Redemoinho e as bananas falsas.
+- O Tamboril não bate mais nas plantas: quem acende os cogumelos e corais é só o jogador.
+- Código: `js/golpesDaFoca.js` e `js/golpesDoTamboril.js`.
+- **Apagado:** os golpes finais antigos dos dois (Floco de neve, Nevasca antiga, Espirais cruzadas, Carrossel de luzes) e os tiros caco de gelo e bolinha de luz. `js/desenhosDosChefes.js` e `js/golpesDaFaseFinal.js` são agora só do Crocodilo-marinho.
+
 ### 9.2.12 Golpes novos da Tamarutaca e da Moreia (versão 1.2.12, pedido do dono; vale mais que as seções abaixo onde discordar)
 
-- São os golpes que o dono desenhou (`demonstracao/golpes.js` do pacote abissal). **Trocam os antigos**; da Tamarutaca ficam a Investida e o Um-dois. Os da Foca-leopardo e do Tamboril vêm na 1.2.13.
+- São os golpes que o dono desenhou (`demonstracao/golpes.js` do pacote abissal). **Trocam os antigos**; da Tamarutaca ficam a Investida e o Um-dois. Os da Foca-leopardo e do Tamboril: 9.2.13.
 - **3 golpes de início e 2 a mais da 2ª fase em diante.** O primeiro ataque de cada fase nova é um dos 2 novos, e na 3ª fase eles saem duas vezes mais.
 - Aviso de 1 s antes de cada golpe novo e 2 s parado depois. Os de perto e o corpo da Moreia tiram 12; os outros, 6 por acerto. Golpe do jogador não interrompe.
 
@@ -584,7 +610,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 - **Gelo:** no máximo 2 blocos com bicho por ilha.
 - **Navio:** as peças de cima do convés caem com o bloco delas e voltam no fim.
-- **Abismo mais claro:** a penumbra é de 62% (`PENUMBRA_DO_ABISMO`), para as cores aparecerem. No Apagão do Tamboril continua apagando tudo. Muda o "Abismo mais escuro" da 9.0.83.
+- **Abismo mais claro:** a penumbra é de 62% (`PENUMBRA_DO_ABISMO`), para as cores aparecerem. No Farol do Tamboril (era o Apagão) continua apagando tudo. Muda o "Abismo mais escuro" da 9.0.83.
 - **Peso:** as peças iguais viram uma malha só; são pintadas uma por quadro, enquanto a ilha sobe, e a pintura do bioma anterior sai da placa de vídeo.
 - Código: `js/cenariosAbissais.js` (os modelos do dono), `js/cenarioDaIlha.js`, `js/fundoDaIlha.js`, `js/navio.js`.
 
@@ -750,7 +776,7 @@ faixas de cor, bordas nítidas e contorno.
 | **Cavalo-marinho** (modelo do dono) | enche o peito e sopra **bolhas** de um lado ao outro | 3 golpes e 3 bolhas | Tropical |
 | **Polvo** (modelo do dono) | ergue os tentáculos e **gira** soltando **gotas de tinta** em espiral | 3 golpes e 3 bolhas | Vulcânica |
 
-- **Cego de tinta** (`js/cegueira.js`): a gota do Polvo tira 6 e, por **3 segundos**, tudo escurece como no Apagão do Tamboril, menos um círculo pequeno em volta do macaquinho. Tiros, olhos e marcas de aviso continuam aparecendo. Outra gota recomeça os 3 s, sem somar. A bolha do vendedor protege. Acaba ao perder ou voltar ao hub.
+- **Cego de tinta** (`js/cegueira.js`): a gota do Polvo tira 6 e, por **3 segundos**, tudo escurece como no Farol do Tamboril, menos um círculo pequeno em volta do macaquinho. Tiros, olhos e marcas de aviso continuam aparecendo. Outra gota recomeça os 3 s, sem somar. A bolha do vendedor protege. Acaba ao perder ou voltar ao hub.
 - **Ondas** (`js/arcade.js`): um de cada bicho liberado, em ordem sorteada, e repete até encher. O Kraken cospe os três.
 - **Gorros:** Peixe, Cavalo-marinho (coroa e focinho) e Polvo (tentáculos em volta do rosto).
 - **Modelos:** `js/cavaloMarinho.js` e `js/polvo.js`, com o kit `js/bichoPintado.js` (MODELAGEM 5.1). Cada modelo diz onde a mão segura (`pegada`) e como ele vira na mão (`giroNaMao`).
@@ -1212,7 +1238,7 @@ faixas de cor, bordas nítidas e contorno.
 - **A regra:** cada onda sai de um soco, da luva que bateu, para onde ela olha. Nada mais sai em leque ou roda de uma vez.
 - **Golpes** (lista no ROGUELITE 4.1): um-dois com uma onda por soco; 2 socos (3 da fase 2 em diante) antes do canhão; 1 soco se a investida frear sem bater; 8 socos girando depois do anel do terremoto; o paredão é montado onda por onda (9 ondas e um buraco de 2 lugares, 3 muros) e empurrado de uma vez; o temporal varre a ilha 3 vezes, 8 socos em cada.
 - **Avisos próprios:** paredão agachada de braços abertos; temporal com as duas luvas para trás.
-- Código: `js/socosDaTamarutaca.js`; `soltarParado` e `empurrarParados` em `js/projeteis.js`.
+- Código: `js/socosDaTamarutaca.js` (apagado na 1.2.13); `soltarParado` e `empurrarParados` em `js/projeteis.js`.
 
 ### 9.0.65 Mira automática de volta, só de perto (versão 1.0.65, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Faça a mira automática voltar ao que era antes mas diminua o raio do efeito pra quando estiver mais perto".

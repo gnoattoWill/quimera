@@ -48,7 +48,7 @@ const BILHETES = [
   { id: 'derrotaTamarutaca', quando: 'derrota', chefe: 'TAMARUTACA', texto: 'Ouvi o soco daqui! Depois que ela corre, fica vendo estrelinhas e nem se defende. Capricha!' },
   { id: 'derrotaMoreia', quando: 'derrota', chefe: 'MOREIA', texto: 'A Moreia parece brava, mas é só fome. Olhe a fumacinha dos buracos. E não seja o almoço.' },
   { id: 'derrotaFoca', quando: 'derrota', chefe: 'FOCA-LEOPARDO', texto: 'Leve um casaco da próxima vez! Você não tem casaco. Então leve um caranguejo.' },
-  { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: cogumelo que tem dente não é cogumelo.' },
+  { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: banana que tem olho não é banana.' },
   { id: 'derrotaCrocodilo', quando: 'derrota', chefe: 'CROCODILO-MARINHO', texto: 'Dois olhinhos na lama? Não é sapo! Eu já dei bom dia para um desses. Ande pelas raízes.' },
   { id: 'derrotaBaiacu', quando: 'derrota', chefe: 'BAIACU-ANCIÃO', texto: 'Quem abraça baiacu vira peneira! Quando ele prender o ar, dê dois passos para trás.' },
   { id: 'derrotaFornalha', quando: 'derrota', chefe: 'CARANGUEJO-CHAMINÉ', texto: 'O chão ficou cor-de-rosa e você achou bonito, não foi? Rosa quer dizer: saia daí!' },

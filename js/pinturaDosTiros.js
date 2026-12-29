@@ -1,6 +1,6 @@
 // O desenho dos tiros (versão 1.1.39, pedido do dono: "faça todos os golpes bullet hell realistas como o do cavalo-marinho e
 // tamarutaca"). A bolha do Cavalo-marinho está em bolha.js, e o cone de vapor da Tamarutaca, em ondaDeChoque.js; aqui, os outros:
-// tinta, lama e água (líquidos moles que refletem o céu), brasa em chamas, caco de gelo, bola de neve, luz viva e espuma.
+// tinta, lama e água (líquidos moles que refletem o céu), brasa em chamas, bola de neve, luz viva e espuma.
 // Desde a versão 1.1.40 (pedido do dono) eles são o meio-termo entre o realista e o visual do jogo: a mesma matéria (reflexo,
 // brasa, espuma), mas com a luz em faixas de cor, poucas manchas grandes e o contorno escuro do macaquinho.
 // Cada um é uma forma simples, e o resto é conta de shader (programa que roda na placa de vídeo): nenhuma textura, nenhuma luz.
@@ -50,31 +50,6 @@ export function criarBolasJuntas(lista) {
   juntas.setAttribute('position', new THREE.Float32BufferAttribute(pontos, 3));
   juntas.setAttribute('normal', new THREE.Float32BufferAttribute(normais, 3));
   return juntas;
-}
-// Cristal de 6 lados e duas pontas, com uma lasca de cada lado
-export function criarCristal() {
-  const pontos = [];
-  const adicionar = (raio, tras, frente, deX, deY, deZ, torto) => {
-    const anel = (z, quanto) => Array.from({ length: 6 }, (_, i) => {
-      const angulo = (i / 6) * Math.PI * 2 + 0.3;
-      const longe = raio * quanto * (i % 2 ? 0.86 : 1.08);
-      return [Math.cos(angulo) * longe + deX + z * torto, Math.sin(angulo) * longe + deY, z + deZ];
-    });
-    const aneis = [anel(-tras, 0.01), anel(-tras * 0.35, 0.95), anel(frente * 0.35, 1), anel(frente, 0.01)];
-    for (let k = 0; k < 3; k++) {
-      for (let i = 0; i < 6; i++) {
-        const [a, b, c, d] = [aneis[k][i], aneis[k][(i + 1) % 6], aneis[k + 1][i], aneis[k + 1][(i + 1) % 6]];
-        pontos.push(...a, ...b, ...c, ...b, ...d, ...c);
-      }
-    }
-  };
-  adicionar(0.17, 0.3, 0.5, 0, 0, 0, 0);
-  adicionar(0.09, 0.14, 0.26, 0.13, 0.05, -0.06, 0.35);
-  adicionar(0.08, 0.14, 0.22, -0.11, -0.06, -0.1, -0.4);
-  const cristal = new THREE.BufferGeometry();
-  cristal.setAttribute('position', new THREE.Float32BufferAttribute(pontos, 3));
-  cristal.computeVertexNormals();
-  return cristal;
 }
 
 // ---------- As contas ----------
@@ -206,21 +181,6 @@ const JEITOS = {
       float corpo = (1.0 - beiraLisa) * 1.15 + (labareda - 0.5) * 1.7 - atras * 0.55 - (1.0 - smoothstep(0.0, 0.5, atras)) * 0.55; // na frente, só uns fiapos: a pedra aparece
       diffuseColor.a = smoothstep(0.12, 0.45, corpo) * 0.92;
       outgoingLight = pintarFogo(corpo * 0.85 + 0.12);`,
-  },
-  // Gelo: facetas que espelham, trincas por dentro e a beirada quase branca
-  gelo: {
-    mole: 0, transparente: true,
-    pintar: () => `
-      vec3 faceta = normalize(cross(dFdx(pontoDoTiro), dFdy(pontoDoTiro)));
-      faceta *= sign(dot(faceta, ateOOlho));
-      vec3 reflexo = reflect(-ateOOlho, faceta);
-      float beira = 1.0 - dot(faceta, ateOOlho);
-      // Cada faceta tem o seu tom; lá dentro, uma trinca ou outra (deslocada para o fundo, como através de um vidro)
-      float trinca = 1.0 - degrau(0.0, 0.04, abs(medirRuido(onde * 7.0 - ateOOlho * 0.8) - 0.5));
-      outgoingLight = mix(vec3(0.0, 0.07, 0.42), vec3(0.08, 0.5, 0.95), porEmFaixas(dot(faceta, doSol) * 0.55 + 0.45));
-      outgoingLight = mix(outgoingLight, vec3(0.75, 0.94, 1.0), max(trinca * 0.4, degrau(0.62, 0.86, beira) * 0.75));
-      outgoingLight = mix(outgoingLight, vec3(1.0), degrau(0.6, 0.85, dot(reflexo, doSol)) * 0.9);
-      diffuseColor.a = 0.95;`,
   },
   // Neve socada: fofa, com a sombra azul
   neve: {

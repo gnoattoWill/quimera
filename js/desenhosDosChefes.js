@@ -1,13 +1,6 @@
-// Os grandes desenhos de tiros da fase final de cada chefe (versão 1.0.50, pedido do dono: "faça
-// mais elementos de bullet hell no jogo"). Um por chefe, com o tiro dele (projeteis.js), menos a Tamarutaca, que tem
-// só 4 ataques:
-//
-// Chefe      | Desenho                                                             | Como se escapa
-// Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
-// Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
-// Tamboril   | ESPIRAIS CRUZADAS: vaga-lumes girando para os dois lados            | nos losangos
-// Crocodilo  | GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra   | longe das poças
-//
+// O grande desenho de tiros da fase final do Crocodilo-marinho (versão 1.0.50, pedido do dono: "faça mais elementos de bullet
+// hell no jogo") e o molde dele (criarEstadoDoDesenho). Os dos outros chefes saíram com os golpes novos (1.2.12 e 1.2.13).
+// GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra. Escapa-se ficando longe das poças.
 // O primeiro ataque depois da fúria é sempre o desenho; depois ele volta de vez em quando. Todos
 // têm aviso, vãos e tiros lentos (ROGUELITE.md, 4.0), e um bicho jogado estoura os que estão na tela.
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes.js';
@@ -15,9 +8,6 @@ import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
-const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
-const FLOCO = { bracos: 5, velocidade: 2.9 };
-const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.4 };
 const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
 // ========================================
 
@@ -64,54 +54,6 @@ export function criarEstadoDoDesenho({ nome, aviso, vezes, intervalo, descanso =
     },
   };
 }
-// O barulho e o tranco de cada batida
-function baterNoChao(chefe, tremor = 0.12) {
-  const { efeitos } = chefe.contexto;
-  efeitos.projeteis();
-  efeitos.tremer(tremor);
-}
-
-// ----- Moreia: pétalas que se abrem para os dois lados -----
-export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
-  nome: 'florDeBrasas', aviso: 0.7, vezes: 4, intervalo: 0.9, descanso: 0.9,
-  soltar(chefe, vez) {
-    const giro = chefe.angulo + (vez % 2 ? 0 : Math.PI / FLOR.petalas);
-    for (const lado of [-1, 1]) chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, FLOR.petalas, FLOR.velocidade, giro, 0.6, lado * FLOR.curva);
-    baterNoChao(chefe, 0.08);
-  },
-}, poses);
-
-// ----- Foca-leopardo: flocos de neve -----
-export const criarFlocoDeNeve = (poses) => criarEstadoDoDesenho({
-  nome: 'flocoDeNeve', aviso: 0.8, vezes: 3, intervalo: 1.6, descanso: 0.8,
-  soltar(chefe, vez) {
-    const { projeteis, efeitos } = chefe.contexto;
-    const meioVao = Math.PI / FLOCO.bracos;
-    const giro = chefe.angulo + (vez % 2 ? 0 : meioVao);
-    const soltarPontas = (desvio, parteDaVelocidade) => projeteis.soltarRoda('caco', chefe.x, chefe.z, FLOCO.bracos, FLOCO.velocidade * parteDaVelocidade, giro + desvio, 0.8);
-    soltarPontas(0, 1); // cada braço: a ponta, dois galhos e o miolo
-    soltarPontas(-0.25, 0.85);
-    soltarPontas(0.25, 0.85);
-    soltarPontas(0, 0.65);
-    efeitos.espinhos();
-    efeitos.tremer(0.12);
-  },
-}, poses);
-
-// ----- Tamboril: duas espirais que se cruzam -----
-export const criarEspiraisCruzadas = (poses) => criarEstadoDoDesenho({
-  nome: 'espiraisCruzadas', aviso: 0.85, vezes: 11, intervalo: 0.32,
-  preparar(chefe) {
-    chefe.dados.giro = Math.random() * Math.PI;
-  },
-  soltar(chefe, vez) {
-    for (const lado of [-1, 1]) {
-      chefe.contexto.projeteis.soltarRoda('luzinha', chefe.x, chefe.z, CRUZADAS.bracos, CRUZADAS.velocidade, chefe.dados.giro + lado * (vez + 0.5) * CRUZADAS.giro, 0.8);
-    }
-    if (vez % 3 === 0) baterNoChao(chefe, 0.05);
-  },
-}, poses);
-
 // ----- Crocodilo-marinho: as poças estouram -----
 export const criarGeiseresDeLama = (poses) => criarEstadoDoDesenho({
   nome: 'geiseresDeLama', aviso: 1.1, vezes: 5, intervalo: 0.8, descanso: 0.8,

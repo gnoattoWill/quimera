@@ -968,6 +968,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Pisca enquanto a vida extra ou a concha o protegem (versão 1.0.82: depois de um golpe comum, não há proteção)
   function piscarAoLevarDano() {
+    if (mapa.chefe?.dados.engoliu && tempoDesmaiado < 0) { // na boca do Tamboril (golpesDoTamboril.js)
+      jogador.modelo.visible = false;
+      estavaPiscando = true; // aparece de novo no quadro em que ele for cuspido
+      return;
+    }
     const estaPiscando = combate.tempoSemDano > 0 && tempoDesmaiado < 0;
     if (estaPiscando) jogador.modelo.visible = Math.floor(combate.tempoSemDano * PISCADAS_POR_SEGUNDO * 2) % 2 === 0;
     else if (estavaPiscando || tempoDesmaiado < 0) jogador.modelo.visible = true;
@@ -1533,8 +1538,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
     pocas: [], // as de lama, no mundo (o Crocodilo-marinho salta delas)
-    // Pulando passa por cima da rabada da Moreia
-    jogadorEstaNoAr: () => !combate.comboNoAr && estaNoAr(jogador.modelo.position),
     lerAlturaParaApanhar,
     // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {
@@ -1544,14 +1547,20 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       return acertou;
     },
     ferirDeLeve, // versão 1.0.36
+    // A banana de verdade do Tamboril (versão 1.2.13)
+    curarJogador(quanto) {
+      if (tempoDesmaiado >= 0) return;
+      const { x, y, z } = jogador.modelo.position;
+      combate.vida = Math.min(combate.vidaMaxima, combate.vida + quanto);
+      coracoes.soltar(x, y + 1.4, z, 4);
+      tocarFrutaEscolhida();
+    },
     get conves() {
       return mapa.conves; // os blocos do navio que caem (versão 1.2.8)
     },
     get projeteis() {
       return mapa.projeteis;
     },
-    // O chefe bateu num sólido correndo. A planta do Abismo (versão 1.0.47) não quebra, acende
-    baterEmSolido: (solido) => mapa.objetosDestrutiveis.acenderSolido(solido),
     quebrarObjetos: (ehDentro) => mapa.objetosDestrutiveis.quebrarOnde(ehDentro), // o Kraken
     acharPontoNoMar: (x, z, distancia, saida) => acharMarNaTela(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,

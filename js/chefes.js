@@ -85,7 +85,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   distanciaDoMeio (metros ao norte do meio da ilha), alturaDoAcerto(chefe) (metros: onde o bicho jogado bate),
 //   enquadrarNoNavio (a câmera mostra o convés e a cabeça)
 // }
-// contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
+// contexto (a tela preenche): posicaoDoJogador, ferirJogador(x, z, forca),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
 //   efeitos: { poeira(x, y, z, tamanho), ondaNoChao(x, y, z), tremer(forca), espirro(x, z, tamanho),
 //   soco(), terremoto(), risada() }
