@@ -75,6 +75,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   acima do chão onde sai o número)
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js)
 //   golpes: [{ nome, estado }] ou [{ nome, comecar(chefe) }], os botões da sala de testes (versão 1.1.18);
+//   posarParado?(poseAlvo): a pose dos 2 s parado (moldeDosGolpes.js);
 //   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   fases (3, se não disser) e ehMinichefe (metade da vida do chefe da ilha): os de minichefes.js
@@ -202,7 +203,7 @@ export const criarEstadoRecuperando = (lerProximo, posar = null) => ({
   tempoReal: true,
   atualizar(chefe) {
     posar?.(chefe);
-    if (chefe.tempoNoEstado >= TEMPO_PARADO_DEPOIS_DO_GOLPE) mudarDeEstadoDoChefe(chefe, lerProximo());
+    if (chefe.tempoNoEstado >= TEMPO_PARADO_DEPOIS_DO_GOLPE) mudarDeEstadoDoChefe(chefe, lerProximo(chefe));
   },
 });
 
@@ -219,9 +220,8 @@ export function mudarDeEstadoDoChefe(chefe, estado) {
 }
 
 // Versão 1.2.1 (pedido do dono): nenhum ataque do jogador corta um golpe do chefe. Livre: não está no meio de um
-// (a Moreia, entre um bote e outro da caçada, está)
-const ESTADOS_LIVRES = new Set(['rondando', 'recuperando', 'atordoada', 'esticada', 'entrando', 'escondida', 'parada']);
-const estaLivre = (chefe, estado = chefe.estado) => ESTADOS_LIVRES.has(estado.nome) && !chefe.botesDaCacada?.length;
+const ESTADOS_LIVRES = new Set(['rondando', 'recuperando', 'atordoada', 'entrando', 'escondida', 'parada']);
+const estaLivre = (chefe, estado = chefe.estado) => ESTADOS_LIVRES.has(estado.nome);
 
 // ---------- Começo, fim e a cada quadro ----------
 

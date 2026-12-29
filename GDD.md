@@ -512,6 +512,33 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.12 Golpes novos da Tamarutaca e da Moreia (versão 1.2.12, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+- São os golpes que o dono desenhou (`demonstracao/golpes.js` do pacote abissal). **Trocam os antigos**; da Tamarutaca ficam a Investida e o Um-dois. Os da Foca-leopardo e do Tamboril vêm na 1.2.13.
+- **3 golpes de início e 2 a mais da 2ª fase em diante.** O primeiro ataque de cada fase nova é um dos 2 novos, e na 3ª fase eles saem duas vezes mais.
+- Aviso de 1 s antes de cada golpe novo e 2 s parado depois. Os de perto e o corpo da Moreia tiram 12; os outros, 6 por acerto. Golpe do jogador não interrompe.
+
+| Tamarutaca | Efeito | Saída |
+|---|---|---|
+| **Investida** | como antes; depois, atordoada | sair da linha |
+| **Um-dois** (até 3 m, sempre) | como antes; agora cada soco empurra um cone de vapor (só enfeite) | sair da frente |
+| **Soco de ar** | dois socos de ar miram no jogador; depois, um muro de ondas com um buraco | sair da linha e correr para o buraco |
+| **Bolhas paradas** | 12 bolhas param no ar, tremem e disparam para onde ele está | correr para o lado quando tremerem |
+| **Auréola** (fase 2) | 8 raios saem do leque e balançam por 3,8 s | andar junto com o vão |
+| **Ondas que se cruzam** (fase 2) | duas ondas no chão, uma de cada luva, e outra do meio | pular as três |
+
+| Moreia | Efeito | Saída |
+|---|---|---|
+| **Agulha e linha** | some e dá 4 saltos de buraco em buraco; o corpo inteiro machuca | sair de cima das linhas: a vermelha é o salto de agora, a rosa o próximo |
+| **Flor** | 3 flores de brasas que abrem girando | passar entre as pétalas |
+| **Chicotada** (perto do buraco) | o rabo varre em volta e joga longe | pular ou sair do círculo |
+| **Três bocas** (fase 2) | ela e as duas menores atiram em leque, uma de cada vez | passar entre as brasas |
+| **A cor que sobe** (fase 2) | a cor cobre a ilha inteira | subir numa das 3 pedras, que são os únicos blocos secos |
+
+- **Tiros:** continuam o cone de vapor e a brasa de sempre; as bolhas são as do Baiacu-ancião.
+- **Um bicho jogado** estoura também as bolhas paradas.
+- Código: `js/moldeDosGolpes.js` (o que é comum, tirado dos minichefes), `js/golpesDaTamarutaca.js`, `js/golpesDaMoreia.js`; desenho em `js/efeitosDosMinichefes.js`.
+
 ### 9.2.11 Martelo-âncora antes do Kraken (versão 1.2.11, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - Em **15%** das partidas do Navio, o **Martelo-âncora** luta no convés inteiro **antes do Kraken**, com metade da vida dele (440). A apresentação diz "RARO!".
