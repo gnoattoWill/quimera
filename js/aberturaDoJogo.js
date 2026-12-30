@@ -1,12 +1,10 @@
 // Cutscene de abertura (versão 1.0.27, pedido do dono: "quando abre o jogo mostrar cutscene da
 // macaquinha mandando um beijinho e a câmera passando por todas as ilhas até chegar no hub; se
 // tocar na tela pula a cutscene"; GDD 3). Refeita na versão 1.3.0 (pedido do dono).
-// Até o final verdadeiro:
 // 1. Perto da macaquinha, na ilha dela: ela leva a mão à boca e manda um beijinho;
 // 2. O beijo vira um coração grande, que voa por cima das ilhas (ilhasDaAbertura.js) atrás da câmera, soltando
 //    coraçõezinhos;
-// 3. Chega ao macaquinho, parado na frente de casa, estala na bochecha dele, e ele pula e começa a dançar.
-// Depois do final, os dois já moram juntos: a câmera chega perto deles, e ela lhe dá um beijo na bochecha.
+// 3. Chega ao macaquinho, parado na ilha Tropical do hub, estala na bochecha dele, e ele pula e começa a dançar.
 // A câmera termina exatamente no enquadramento da tela de início (a troca não dá pulo).
 // Só toca uma vez, quando o jogo abre. A tela de missão chama: comecarAbertura, atualizarAbertura
 // (a cada quadro, depois do cenário) e terminarAbertura (acabou ou o jogador tocou).
@@ -19,9 +17,8 @@ import { enquadrarLivre, medirEnquadramentoDoRosto } from './camera.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_NA_MACAQUINHA = 1.7; // segundos perto dela
-const DURACAO_DO_VOO = 3.4; // segundos da ilha dela até a casa
+const DURACAO_DO_VOO = 2.9; // segundos da ilha dela até ele
 const DURACAO_DA_CHEGADA = 1.2; // depois de o beijo chegar: ele pula de alegria
-const DURACAO_JUNTOS = 4.2; // a de depois do final
 // O beijinho (segundos desde o começo)
 const MOMENTO_DA_MAO_NA_BOCA = 0.38;
 const MOMENTO_DO_BEIJO = 0.8; // a mão vai para a frente: estalinho, e o coração sai
@@ -45,12 +42,6 @@ const CORACAO_NO_VOO = [[0.12, 0, -0.5, -3.4, 1.6], [0.3, 0.4, -4.4, -7.5, 4.2],
 const BOCHECHA_DELE = new THREE.Vector3(0.2, 1.32, 0.36); // em volta dos pés dele
 const BALANCO_DO_CORACAO = 0.55; // metros para cada lado, no alto
 const ENTRE_CORACOEZINHOS = 0.2; // segundos: o rastro dele
-// Depois do final
-export const AO_LADO_DELE = -0.8; // metros: onde ela fica (mapaDaArena.js)
-const MOMENTO_DO_BEIJO_NELE = 2.2;
-const CAMERA_LONGE = new THREE.Vector3(2.6, 3.6, 8);
-const CAMERA_NOS_DOIS = new THREE.Vector3(-0.4, 1.45, 2.7);
-const ALVO_NOS_DOIS = new THREE.Vector3(-0.4, 1.1, 0);
 // ========================================
 
 const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
@@ -62,7 +53,6 @@ const FIM_DO_VOO = DURACAO_NA_MACAQUINHA + DURACAO_DO_VOO;
 export function criarAbertura() {
   return {
     tempo: -1, // >= 0: passando
-    estaoJuntos: false, // depois do final verdadeiro
     recebeuOBeijo: false, // daí em diante ele dança
     curvaDoVoo: null, // por onde a câmera passa (criada no começo, uma vez)
     lugarDele: new THREE.Vector3(),
@@ -79,10 +69,9 @@ export function criarAbertura() {
 
 export const estaNaAbertura = (abertura) => abertura.tempo >= 0;
 
-// lugarDela: os pés da macaquinha (na ilha dela, ou ao lado dele); posicaoDoJogador: na frente de casa
-export function comecarAbertura(abertura, cena, lugarDela, posicaoDoJogador, estaoJuntos) {
+// lugarDela: os pés da macaquinha (na ilha dela); posicaoDoJogador: no hub
+export function comecarAbertura(abertura, cena, lugarDela, posicaoDoJogador) {
   abertura.tempo = 0;
-  abertura.estaoJuntos = estaoJuntos;
   abertura.recebeuOBeijo = false;
   abertura.lugarDele.copy(posicaoDoJogador);
   abertura.lugarDela.copy(lugarDela);
@@ -90,7 +79,6 @@ export function comecarAbertura(abertura, cena, lugarDela, posicaoDoJogador, est
   abertura.coracao.visible = false;
   cena.add(abertura.coracao);
   medirEnquadramentoDoRosto(posicaoDoJogador, abertura.cameraDoRosto, abertura.alvoDoRosto);
-  if (estaoJuntos) return;
   // O voo: sai de perto dela, sobe, passa por cima das ilhas para o sul e desce no rosto dele
   const inicio = lugarDela.clone().add(CAMERA_PERTO_NO_FIM);
   const fim = abertura.cameraDoRosto;
@@ -103,7 +91,7 @@ export function comecarAbertura(abertura, cena, lugarDela, posicaoDoJogador, est
     pontoNoCaminho(0.27, ALTURA_DO_VOO),
     pontoNoCaminho(0.55, ALTURA_DO_VOO),
     pontoNoCaminho(0.86, ALTURA_DO_VOO * 0.72),
-    new THREE.Vector3(fim.x, 6.4, fim.z + 1.2), // por cima da casa, e só então desce
+    new THREE.Vector3(fim.x, 6.4, fim.z + 1.2), // passa um pouco dele, e só então desce
     new THREE.Vector3(fim.x, 3, fim.z + 1.9),
     fim.clone(),
   ], false, 'centripetal');
@@ -116,11 +104,6 @@ export function atualizarAbertura(abertura, segundosDoQuadro, camera, macaquinha
   abertura.tempo += segundos;
   const { tempo } = abertura;
   const naHora = (instante) => tempoAntes < instante && tempo >= instante;
-  if (abertura.estaoJuntos) {
-    mostrarOsDois(abertura, naHora, macaquinha, jogador, coracoes);
-    enquadrarLivre(camera, abertura.posicaoDaCamera, abertura.alvoDaCamera, segundos);
-    return tempo >= DURACAO_JUNTOS;
-  }
   animarBeijinho(tempo, macaquinha);
   if (naHora(MOMENTO_DO_BEIJO)) {
     tocarBeijo();
@@ -203,33 +186,11 @@ function moverCoracao(abertura, progresso, tempoAntes, camera, coracoes) {
 }
 const lugarSeguinte = new THREE.Vector3(); // reaproveitado
 
-// Depois do final: a câmera chega, ela se inclina e dá um beijo na bochecha dele, e ele pula de alegria
-function mostrarOsDois(abertura, naHora, macaquinha, jogador, coracoes) {
-  const { tempo, lugarDele, lugarDela } = abertura;
-  const { modelo, juntas } = macaquinha;
-  const perto = passar(tempo, MOMENTO_DO_BEIJO_NELE - 0.6, MOMENTO_DO_BEIJO_NELE) * (1 - passar(tempo, MOMENTO_DO_BEIJO_NELE + 0.35, MOMENTO_DO_BEIJO_NELE + 0.8));
-  modelo.position.x = lugarDela.x + 0.28 * perto;
-  modelo.rotation.y = 0.35 + 0.95 * perto;
-  juntas.tronco.rotation.x += 0.12 * perto;
-  juntas.cabeca.rotation.x -= 0.06 * perto;
-  definirExpressao(juntas.rosto, perto > 0.6 ? 'olhosFechados' : 'feliz');
-  if (naHora(MOMENTO_DO_BEIJO_NELE)) {
-    coracoes.soltar(lugarDele.x - 0.2, lugarDele.y + 1.5, lugarDele.z - 0.7, 5);
-    receberOBeijo(abertura, jogador);
-  }
-  if (abertura.recebeuOBeijo) pularDeSusto(jogador, tempo - MOMENTO_DO_BEIJO_NELE);
-  const chegando = passar(tempo, 0, MOMENTO_DO_BEIJO_NELE - 0.5);
-  const noRosto = passar(tempo, MOMENTO_DO_BEIJO_NELE + 0.7, DURACAO_JUNTOS);
-  abertura.posicaoDaCamera.copy(CAMERA_LONGE).lerp(CAMERA_NOS_DOIS, chegando).add(lugarDele).lerp(abertura.cameraDoRosto, noRosto);
-  abertura.alvoDaCamera.copy(ALVO_NOS_DOIS).add(lugarDele).lerp(abertura.alvoDoRosto, noRosto);
-}
-
 // Acabou ou foi pulada: ela e o coração voltam ao normal
 export function terminarAbertura(abertura, macaquinha, jogador, coracoes) {
-  if (abertura.estaoJuntos) macaquinha.modelo.position.x = abertura.lugarDela.x;
   abertura.tempo = -1;
   abertura.coracao.visible = false;
-  definirExpressao(macaquinha.juntas.rosto, abertura.estaoJuntos ? 'feliz' : 'normal');
+  definirExpressao(macaquinha.juntas.rosto, 'normal');
   definirExpressao(jogador.juntas.rosto, 'normal');
   coracoes.esconderTudo();
 }

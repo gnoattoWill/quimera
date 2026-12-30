@@ -1,21 +1,25 @@
-// Tela do catálogo (versão 1.0.40, GDD 9.0.39). Em casa, a opção "Catálogo" da barra do menu
+// Tela do catálogo (versão 1.0.40, GDD 9.0.39). No hub, a opção "Catálogo" da barra do menu
 // abre a caixa com duas abas (Bichos e Chefes) de cartões; tocar num cartão aberto mostra a ficha,
-// com o modelo girando. O jogo para enquanto ela está aberta.
+// com o modelo girando. A terceira são as conquistas (marcos.js; versão 1.3.1: ficavam na loja da
+// decoração). O jogo para enquanto ela está aberta.
 import {
   BICHOS_DO_CATALOGO, CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, bichoFoiVisto, bichoEstaAberto, chefeEstaAberto,
   contarCapturas, contarDescobertos, lerFeitosContraOChefe,
 } from './catalogo.js';
+import { MARCOS, marcoFoiCumprido } from './marcos.js';
 import { criarRetratos } from './retratosDoCatalogo.js';
 import { escreverTempoCurto } from './tempoDaPartida.js';
 
 const LADO_DO_RETRATO = 256; // pixels
 const LADO_DA_FICHA = 512;
+const ABA_DAS_CONQUISTAS = 2;
 
 export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
   const achar = (id) => document.getElementById(id);
   const tela = achar('telaDoCatalogo');
-  const abas = [achar('abaDosBichos'), achar('abaDosChefes')];
+  const abas = [achar('abaDosBichos'), achar('abaDosChefes'), achar('abaDosMarcos')];
   const lista = achar('listaDoCatalogo');
+  const listaDeMarcos = achar('listaDeMarcos');
   const ficha = achar('fichaDoCatalogo');
   const textoDaFicha = achar('textoDaFicha');
   const canvasDaFicha = achar('modeloDaFicha');
@@ -53,11 +57,15 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
     abaAtual = aba;
     fichaAberta = null;
     ficha.hidden = true;
-    lista.hidden = false;
+    lista.hidden = aba === ABA_DAS_CONQUISTAS;
+    listaDeMarcos.hidden = !lista.hidden;
     botaoDeFechar.textContent = 'Fechar';
     abas.forEach((botao, i) => botao.classList.toggle('escolhida', i === aba));
-    achar('descobertosDoCatalogo').textContent = 'Descobertos: ' + contarDescobertos() + ' de ' + TOTAL_DO_CATALOGO;
+    const cumpridos = MARCOS.filter(({ id }) => marcoFoiCumprido(id)).length;
+    achar('descobertosDoCatalogo').textContent = aba === ABA_DAS_CONQUISTAS ? 'Conquistas: ' + cumpridos + ' de ' + MARCOS.length
+      : 'Descobertos: ' + contarDescobertos() + ' de ' + TOTAL_DO_CATALOGO;
     retratosPorFazer.length = 0;
+    if (aba === ABA_DAS_CONQUISTAS) mostrarMarcos();
     for (const dados of cartoes) {
       const { item, cartao, nome, situacao } = dados;
       cartao.hidden = dados.aba !== aba;
@@ -71,6 +79,33 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
       if (dados.retratoFeito !== retratoCerto) retratosPorFazer.push([dados, retratoCerto]);
     }
     lista.scrollTop = 0;
+  }
+
+  // Primeiro os que faltam, com o quanto já foi feito
+  function mostrarMarcos() {
+    listaDeMarcos.replaceChildren();
+    for (const cumprido of [false, true]) {
+      for (const marco of MARCOS) {
+        if (marcoFoiCumprido(marco.id) !== cumprido) continue;
+        const linha = document.createElement('div');
+        linha.className = 'linhaDoMarco' + (cumprido ? ' cumprido' : '');
+        const texto = document.createElement('span');
+        texto.textContent = marco.nome;
+        if (!cumprido && marco.meta > 1) {
+          const quanto = document.createElement('small');
+          quanto.textContent = Math.min(marco.medir(), marco.meta) + ' de ' + marco.meta;
+          texto.appendChild(quanto);
+        }
+        linha.append(texto);
+        if (cumprido) {
+          const certo = document.createElement('b');
+          certo.textContent = '✓';
+          linha.append(certo);
+        }
+        listaDeMarcos.appendChild(linha);
+      }
+    }
+    listaDeMarcos.scrollTop = 0;
   }
 
   // Um pedaço da ficha: título e texto

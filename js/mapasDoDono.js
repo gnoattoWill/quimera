@@ -1,6 +1,6 @@
 // Os mapas que o dono desenhou no editor (versão 1.1.13; editorDeMapas.js). Ficam só neste aparelho, fora do save. O jogo
 // usa o desenho dele no lugar do original (mapasDoMundo.js), desde que dê para jogar nele (conferirMapa).
-// Um "id" é: 'casa', 'vendedor', 'macaquinha', uma das 3 pontes, 'chefe-<tema>' ou 'onda-<tema>-<número>'. Nas ondas pode
+// Um "id" é: 'vendedor', 'macaquinha', uma das 3 pontes, 'chefe-<tema>' ou 'onda-<tema>-<número>'. Nas ondas pode
 // haver vários por tema: a partida sorteia entre eles. Sem nenhum, a ilha é sorteada como sempre (sorteioDaIlha.js).
 // Um desenho pronto para todos entra em mapasDoMundo.js, com o mesmo id.
 import { lerMapa, VIZINHOS } from './gradeDeBlocos.js';
@@ -21,8 +21,7 @@ function lerDoAparelho() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CHAVE_DOS_MAPAS));
     if (guardado?.versao !== VERSAO_DOS_MAPAS) return {};
-    // Um desenho da casa de antes da versão 1.1.30, com 3 partes, taparia a fila de ilhas
-    if (guardado.desenhos.casa?.canto[0] < MAPAS.casa.canto[0]) delete guardado.desenhos.casa;
+    delete guardado.desenhos.casa; // ela saiu na versão 1.3.1
     return guardado.desenhos;
   } catch {
     return {}; // texto estragado: como se não houvesse nenhum
@@ -84,7 +83,6 @@ export function listarMapasDeOnda(tipo) {
 export function conferirMapa(id, mapa) {
   const { parte, tipo } = lerFichaDoMapa(id);
   if (parte === 'ponte') return ligaAsIlhas(mapa) ? null : 'A ponte não liga as duas ilhas';
-  if (parte === 'casa') return null; // o caminho dela não dá para apagar
   const ilha = lerIlhaDoMapa(mapa, tipo);
   if (ilha.grade.blocos.length < MINIMO_DE_BLOCOS) return 'Ilha pequena: faltam ' + (MINIMO_DE_BLOCOS - ilha.grade.blocos.length) + ' blocos de chão';
   // Um bicho pode nascer em qualquer chão: se não desse para chegar lá, a onda nunca acabaria

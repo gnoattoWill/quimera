@@ -1,11 +1,11 @@
-// As ilhas dos biomas, lado a lado no hub (versão 1.1.29, pedido do dono). À direita da casa, uma ilha de cada bioma (no estilo da de casa desde a versão 1.1.30),
+// As ilhas do hub, uma de cada bioma, lado a lado (versão 1.1.29, pedido do dono; sem a casa desde a versão 1.3.1),
 // ligadas por pontes. A que ainda não foi liberada é só um vulto escuro, sem ponte (o
 // cadeado saiu na versão 1.1.32, pedido do dono). Quando ela é liberada, a ponte sobe e ela ganha cor (cenaDaIlhaNova.js).
 // Aqui ficam os modelos; os desenhos são MAPAS_DA_FILA (mapasDoMundo.js) e a ordem, progressoDasIlhas.js. Quem as põe no chão
 // do hub, e faz a primeira ilha da partida subir ao norte da escolhida, é mapaDaArena.js.
 import { Color } from 'three';
 import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
-import { COLUNA_DA_PRIMEIRA_ILHA, COLUNAS_ENTRE_ILHAS } from './ilhaDeCasa.js';
+import { COLUNAS_ENTRE_ILHAS } from './partesDoHub.js';
 import { medirCostaDaIlha } from './ilhas.js';
 import { MAPAS_DA_FILA } from './mapasDoMundo.js';
 import { obterMaterial } from './personagem.js';
@@ -29,21 +29,21 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
   const materialClareando = obterMaterial(ESCURO_DO_CHAO, opcoes, { degrade: true, brilho: 0x000001 });
   const [corEscura, corClara] = [new Color(ESCURO_DO_CHAO), new Color(0xffffff)];
   const ilhas = ILHAS_DA_FILA.map(({ id }, i) => {
-    const coluna = COLUNA_DA_PRIMEIRA_ILHA + i * COLUNAS_ENTRE_ILHAS;
+    const coluna = i * COLUNAS_ENTRE_ILHAS;
     const paleta = paletas[id];
     const modelo = criarModeloDeBlocos(paleta, opcoes, id, { temArmadilhas: false, temSorteio: false });
     modelo.sortear(i + 1, false, MAPAS_DA_FILA[id]);
-    const ponte = criarPonte(opcoes);
-    ponte.escolher(MAPAS_DA_FILA.ponte, () => false);
+    const ponte = i > 0 ? criarPonte(opcoes) : null; // a que vem da ilha da esquerda: a primeira não tem
+    ponte?.escolher(MAPAS_DA_FILA.ponte, () => false);
     const x = coluna * TAMANHO_DO_BLOCO;
-    for (const grupo of [modelo.grupo, ponte.grupo]) {
+    for (const grupo of [modelo.grupo, ...(ponte ? [ponte.grupo] : [])]) {
       grupo.position.x = x;
       cena.add(grupo);
     }
     return { id, coluna, x, paleta, modelo, ponte, estaLiberada: true, temPonte: true };
   });
-  const [primeira] = ilhas;
-  agua.definirFila(primeira.x, COLUNAS_ENTRE_ILHAS * TAMANHO_DO_BLOCO, primeira.ponte.meio, primeira.modelo.mapaDaCosta, primeira.ponte.mapaDaCosta);
+  const [primeira, segunda] = ilhas;
+  agua.definirFila(primeira.x, COLUNAS_ENTRE_ILHAS * TAMANHO_DO_BLOCO, segunda.x + segunda.ponte.meio.x, segunda.ponte.meio.z, primeira.modelo.mapaDaCosta, segunda.ponte.mapaDaCosta);
   let altura = 0;
   let liberadas = 0;
   let desenhada = null; // a grade do último desenho
@@ -68,14 +68,17 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
   const achar = (id) => ilhas.find((ilha) => ilha.id === id);
   function mudarAltura(nova) {
     altura = nova;
-    for (const { modelo, ponte } of ilhas) modelo.grupo.position.y = ponte.grupo.position.y = altura;
+    for (const { modelo, ponte } of ilhas) {
+      modelo.grupo.position.y = altura;
+      if (ponte) ponte.grupo.position.y = altura;
+    }
     const estaEmCima = altura > alturaDoFundo + 0.5;
     if (!estaEmCima) for (const ilha of ilhas) mostrar(ilha, false);
-    agua.definirCostaDaFila(medirCostaDaIlha(altura), estaEmCima && altura > alturaEmQueORasoAparece ? raioDoRaso : 0, esperandoPonte ? liberadas - 1 : liberadas);
+    agua.definirCostaDaFila(medirCostaDaIlha(altura), estaEmCima && altura > alturaEmQueORasoAparece ? raioDoRaso : 0, liberadas - (esperandoPonte ? 2 : 1));
   }
   function mostrar(ilha, aparece) {
     ilha.modelo.grupo.visible = aparece;
-    ilha.ponte.grupo.visible = aparece && ilha.temPonte;
+    if (ilha.ponte) ilha.ponte.grupo.visible = aparece && ilha.temPonte;
   }
 
   function terminarCores(ilha) {
@@ -90,7 +93,7 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     const ehDaPonteQueFalta = (daColuna, daLinha) => nova && nova.ponte.grade.tem(daColuna - nova.coluna, daLinha)
       && !nova.modelo.grade.tem(daColuna - nova.coluna, daLinha) && !vizinha.modelo.grade.tem(daColuna - vizinha.coluna, daLinha);
     modelo.desenharPiso(x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha) && !ehDaPonteQueFalta(daColuna + coluna, daLinha));
-    ponte.desenhar(paleta, id, x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha));
+    ponte?.desenhar(paleta, id, x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha));
   }
   function redesenharAsDuas(ilha) {
     desenharIlha(ilhas[ilhas.indexOf(ilha) - 1]);
@@ -112,7 +115,7 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
       mudarAltura(0);
       desenhada = null;
       return ilhas.flatMap(({ coluna, modelo, ponte, estaLiberada }) => [
-        { grade: modelo.grade, coluna, linha: 0 }, ...(estaLiberada ? [{ grade: ponte.grade, coluna, linha: 0 }] : []),
+        { grade: modelo.grade, coluna, linha: 0 }, ...(ponte && estaLiberada ? [{ grade: ponte.grade, coluna, linha: 0 }] : []),
       ]);
     },
     // grade: a do hub inteiro. A beira de cada peça se abre onde há vizinha

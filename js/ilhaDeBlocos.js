@@ -3,7 +3,7 @@
 // (peças de ilhas.js) e as armadilhas (armadilhas.js). Quem as sobe, afunda e troca é mapaDaArena.js.
 // Cada modelo nasce com o MÁXIMO de pedras e coqueiros, e o sorteio só os muda de lugar: nada é criado no meio da
 // partida além do desenho do chão. Os que sobram ficam guardados bem no fundo (estaFora).
-// A casa, a do vendedor, a da macaquinha e as que o dono desenhou vêm de um mapa (mapasDoMundo.js e mapasDoDono.js); se
+// A do vendedor, a da macaquinha e as que o dono desenhou vêm de um mapa (mapasDoMundo.js e mapasDoDono.js); se
 // ele pede mais peças, elas são criadas na hora.
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
@@ -110,9 +110,8 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
       armadilhas?.arrumar(ehDoChefe ? [] : ilha.armadilhas);
       const ocupados = [...ilha.solidos, ...ilha.armadilhas.map(({ x, z }) => ({ x, z, raio: 1.1 })), ...evitar];
       if (mapa?.meioOcupado) ocupados.push({ x: 0, z: 0, raio: mapa.meioOcupado });
-      const podeEnfeitar = (x, z) => !mapa?.enfeitaSoAAreia || ilha.lerLetra(acharBloco(x), acharBloco(z)) === 'a';
       desenho = { grade: ilha.grade, temTapete: ilha.ehPiso };
-      estaLivre = (x, z) => podeEnfeitar(x, z) && ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15)
+      estaLivre = (x, z) => ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15)
         && !modelo.solidosLocais.some((solido) => !solido.estaFora && acharBloco(solido.x) === acharBloco(x) && acharBloco(solido.z) === acharBloco(z)); // ali pode abrir uma cratera (crateras.js)
       medirCosta(ilha.grade, mapaDaCosta);
     },

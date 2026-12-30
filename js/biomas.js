@@ -62,7 +62,7 @@ export const CEU_DA_TINTA = {
 };
 
 // Pôr do sol cor-de-rosa (versão 1.0.34, pedido do dono): o céu vulcânico clareia nele assim que a
-// ilha final começa a subir, e fica assim até voltar para casa (mapaDaArena.js e porDoSol.js).
+// ilha final começa a subir, e fica assim até voltar ao hub (mapaDaArena.js e porDoSol.js).
 export const CEU_DO_POR_DO_SOL = {
   ceuAlto: 0xf48fbe,
   corDaNeblina: 0xffdccb,

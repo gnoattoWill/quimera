@@ -1,8 +1,7 @@
 // Ilhas da cutscene de abertura (versão 1.0.27, pedido do dono: "a câmera passando por todas as
 // ilhas até chegar no hub"; decisão do dono: todas em cima só na cena; GDD 3).
-// No jogo, as ilhas sobem uma de cada vez. Na abertura, a fila inteira aparece de uma vez, reto
-// para o norte: a casa (0), a ilha tropical (essas duas são as do arquipélago, mapaDaArena.js), a
-// vulcânica e a da macaquinha (versão 1.3.0; eram mais três). Só o desenho: ninguém anda nelas.
+// No jogo, as ilhas sobem uma de cada vez. Na abertura, a fila inteira aparece de uma vez, reto para o norte: a Tropical do
+// hub (filaDeIlhas.js), uma vulcânica e a da macaquinha (versão 1.3.1). Só o desenho: ninguém anda nelas.
 // Quando a cena acaba elas afundam e somem.
 // Os modelos são criados uma vez; o chão, em blocos e sem emenda com as pontes, é desenhado quando a cena começa.
 import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
@@ -19,7 +18,7 @@ const SEMENTE = 11; // do sorteio das pedras: na abertura elas são sempre iguai
 const [, LINHAS_ATE_A_PROXIMA] = MAPAS.ponteReta.leva; // para o norte: menos que zero
 
 // config: { cena, agua, paletas: { tropical, vulcanica }, opcoes, alturaDoFundo, raioDoRaso, alturaEmQueORasoAparece }
-// Devolve { centroDaFinal, grupoDaFinal, primeiraPonte, mostrar(gradeDaIlha1), afundar(), esconder(), atualizar(segundos) }.
+// Devolve { centroDaFinal, grupoDaFinal, primeiraPonte, mostrar(gradeDoHub), afundar(), esconder(), atualizar(segundos) }.
 export function criarIlhasDaAbertura(config) {
   const { cena, agua, alturaDoFundo } = config;
   const metrosAteAProxima = LINHAS_ATE_A_PROXIMA * TAMANHO_DO_BLOCO;
@@ -28,20 +27,20 @@ export function criarIlhasDaAbertura(config) {
     cena.add(grupo);
     return grupo;
   };
-  // numero: quantas pontes depois da casa
+  // numero: quantas pontes depois do hub
   const criarIlha = (tipo, numero, opcoesDoModelo) => {
     const modelo = criarModeloDeBlocos(config.paletas[tipo], config.opcoes, tipo, { temArmadilhas: false, ...opcoesDoModelo });
     const ilha = { tipo, modelo, grupo: guardar(modelo.grupo), x: 0, z: numero * metrosAteAProxima };
     ilha.grupo.position.set(0, alturaDoFundo, ilha.z);
     return ilha;
   };
-  const vulcanica = criarIlha('vulcanica', 2);
+  const vulcanica = criarIlha('vulcanica', 1);
   vulcanica.modelo.sortear(SEMENTE, true);
-  const final = criarIlha('tropical', 3, { temSorteio: false });
+  const final = criarIlha('tropical', 2, { temSorteio: false });
   final.grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   const ilhas = [vulcanica, final];
 
-  // Pontes da tropical para a vulcânica e dela para a final (para -z)
+  // Pontes do hub para a vulcânica e dela para a final (para -z)
   const pontes = ilhas.map((ilha) => {
     const ponte = criarPonte(config.opcoes);
     ponte.escolher(obterMapa('ponteReta'), () => false); // as ilhas entram em desenharTudo
@@ -51,9 +50,9 @@ export function criarIlhasDaAbertura(config) {
   const pecas = [...ilhas, ...pontes]; // tudo o que sobe e desce junto
 
   // O chão da fila: cada peça olha as vizinhas, a de trás e a da frente
-  function desenharTudo(gradeDaIlha1) {
+  function desenharTudo(gradeDoHub) {
     final.modelo.sortear(SEMENTE, false, obterMapa('macaquinha')); // o dono pode ter mudado o desenho (editorDeMapas.js)
-    const grades = [gradeDaIlha1, ...ilhas.map((ilha) => ilha.modelo.grade)];
+    const grades = [gradeDoHub, ...ilhas.map((ilha) => ilha.modelo.grade)];
     const temIlha = (indice, coluna, linha) => Boolean(grades[indice]?.tem(coluna, linha));
     const temPonte = (indice, coluna, linha) => Boolean(pontes[indice]?.grade.tem(coluna, linha));
     pontes.forEach((ponte, i) => ponte.escolher(obterMapa('ponteReta'), (coluna, linha) => temIlha(i, coluna, linha) || temIlha(i + 1, coluna, linha - LINHAS_ATE_A_PROXIMA)));
@@ -84,10 +83,10 @@ export function criarIlhasDaAbertura(config) {
   return {
     centroDaFinal: final,
     grupoDaFinal: final.grupo,
-    primeiraPonte: pontes[0], // sai da ilha 1, que é do arquipélago
+    primeiraPonte: pontes[0], // sai da Tropical, que é do hub
     // Todas em cima, já (começo da cena)
-    mostrar(gradeDaIlha1) {
-      desenharTudo(gradeDaIlha1);
+    mostrar(gradeDoHub) {
+      desenharTudo(gradeDoHub);
       tempoAfundando = -1;
       mudarAltura(0);
     },

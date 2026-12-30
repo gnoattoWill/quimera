@@ -5,8 +5,7 @@
 // cima (versão 0.20.34; antes era uma janela) e pausa o jogo (telaDeMissao.js pergunta
 // estaComPainelAberto). Tocar no mesmo tópico (ou na alça) fecha. Voltar ao início (desde a
 // versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
-// Em casa há também o Arrumar (versão 1.0.75), que abre a loja da decoração, e o Catálogo (versão 1.0.77;
-// era um livro num toco da ilha).
+// No hub há também o Catálogo (versão 1.0.77; era um livro num toco da ilha).
 // Testes (versão 1.1.11) também abre dentro da barra: o que aparece nele é de salaDeTestes.js.
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
@@ -16,15 +15,14 @@ const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
 // aoPedirVoltar(): abre a pergunta de voltar à tela de início
-// aoArrumar(): abre a arrumação da ilha ou do quarto (versão 1.0.75; era um botão solto na tela)
 // aoAbrirCatalogo(): abre o catálogo de bichos e chefes
 // montarTestes(): escreve o tópico Testes (versão 1.1.11)
-export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, montarTestes }) {
+export function criarBarraDoMenu({ aoPedirVoltar, aoAbrirCatalogo, montarTestes }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
   // As opções que fecham a barra e fazem uma coisa na hora (as outras abrem um tópico dentro dela)
-  const ACOES = { voltar: aoPedirVoltar, arrumar: aoArrumar, catalogo: aoAbrirCatalogo };
+  const ACOES = { voltar: aoPedirVoltar, catalogo: aoAbrirCatalogo };
   const partesDoPainel = {
     configuracoes: document.getElementById('conteudoDasConfiguracoes'),
     testes: document.getElementById('conteudoDosTestes'),
@@ -150,9 +148,9 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, mo
       barra.hidden = true;
       fecharTopico();
     },
-    // Arrumar e Catálogo só aparecem em casa, quando dá para usar
-    mostrarOpcoesDeCasa(daParaUsar) {
-      for (const opcao of ['arrumar', 'catalogo']) barra.querySelector(`[data-opcao="${opcao}"]`).hidden = !daParaUsar;
+    // O Catálogo só aparece no hub, quando dá para usar
+    mostrarCatalogo(daParaUsar) {
+      barra.querySelector('[data-opcao="catalogo"]').hidden = !daParaUsar;
     },
     estaComPainelAberto() {
       return !painel.hidden;

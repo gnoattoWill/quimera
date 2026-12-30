@@ -145,54 +145,15 @@ export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro)
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// Em casa (versão 1.0.53): parada, de frente para uma parte da ilha; o centro muda quando se desliza
-const RAPIDEZ_EM_CASA = 1.5; // em relação ao tempo do jogo
-export function enquadrarParteDeCasa(camera, x, segundosDesdeUltimoQuadro) {
+// No hub: parada, de frente para uma ilha; o centro muda quando se desliza
+const RAPIDEZ_NO_HUB = 1.5; // em relação ao tempo do jogo
+export function enquadrarIlhaDoHub(camera, x, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(x, 6.2, 9.2);
   alvoDesejado.set(x, 0.9, -1.7);
   centroDaCurvaturaDesejado.set(x, 0);
-  moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_EM_CASA);
+  moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_NO_HUB);
 }
-// Dentro da casa (maior desde a versão 1.0.62): segue o macaquinho, sem mostrar o lado de fora das
-// paredes. Quanto mais estreita a tela, mais longe
-const MEIA_LARGURA_DO_QUARTO_NA_TELA = 3;
-const LIMITES_DA_CAMERA_NO_QUARTO = { x: 1.9, tras: -1.4, frente: 0.9 };
-export function enquadrarQuarto(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
-  const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  const x = THREE.MathUtils.clamp(posicaoDoJogador.x, -LIMITES_DA_CAMERA_NO_QUARTO.x, LIMITES_DA_CAMERA_NO_QUARTO.x);
-  const z = THREE.MathUtils.clamp(posicaoDoJogador.z - 0.8, LIMITES_DA_CAMERA_NO_QUARTO.tras, LIMITES_DA_CAMERA_NO_QUARTO.frente);
-  posicaoDesejada.set(x, 1 + distancia * 0.5, z + distancia * 0.87);
-  alvoDesejado.set(x, 1, z);
-  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-
-// Arrumando os enfeites (versão 1.0.56): mais de cima, para ver a grade. A loja ocupa a parte de baixo da
-// tela, então tudo sobe: parteCoberta é quanto da altura ela tapa (0 a 1)
-function subirEnquadramento(camera, parteCoberta) {
-  const distancia = posicaoDesejada.distanceTo(alvoDesejado);
-  const inclinacao = (posicaoDesejada.y - alvoDesejado.y) / distancia;
-  const descida = (parteCoberta * distancia * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / Math.sqrt(1 - inclinacao * inclinacao);
-  posicaoDesejada.y -= descida;
-  alvoDesejado.y -= descida;
-}
-export function enquadrarIlhaAoArrumar(camera, x, parteCoberta, segundosDesdeUltimoQuadro) {
-  posicaoDesejada.set(x, 13.5, 8.9);
-  alvoDesejado.set(x, 0, -2.1);
-  subirEnquadramento(camera, parteCoberta);
-  centroDaCurvaturaDesejado.set(x, 0);
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-export function enquadrarQuartoAoArrumar(camera, x, parteCoberta, segundosDesdeUltimoQuadro) {
-  const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  posicaoDesejada.set(x, 1.7 + distancia * 0.86, distancia * 0.92 - 1);
-  alvoDesejado.set(x, 1.7, -1);
-  subirEnquadramento(camera, parteCoberta);
-  centroDaCurvaturaDesejado.set(x, -1);
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-
-// Loja da decoração (versão 1.0.46): desliza até um lugar da ilha. O lugar fica na metade de cima da
+// Loja do vendedor: desliza até a barraca. O lugar fica na metade de cima da
 // tela, porque a loja ocupa a de baixo.
 const ALTURA_DA_CAMERA_NA_LOJA = 0.5; // vezes a distância
 const MIRA_ABAIXO_NA_LOJA = 0.17; // idem

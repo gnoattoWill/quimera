@@ -512,6 +512,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.3.1 Hub só com as duas ilhas (versão 1.3.1, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- Pedido: "Remova do hub: casa, melhorias, bilhetes e macaquinha, deixe apenas as 2 ilhas pra selecionar".
+- **Hub:** só a **Tropical** e a **Vulcânica**, lado a lado, ligadas por uma ponte quando a segunda é liberada. Deslizar ou tocar nos botões escolhe; tocar na tela joga ("Toque para jogar"). O jogo abre na Tropical e volta para ela depois de cada partida. Código: `js/partesDoHub.js`, `js/passeioNoHub.js` e `js/filaDeIlhas.js`.
+- **Saíram:** a casa (cabana, quarto, decoração e o Arrumar do menu), as melhorias (ostra), os bilhetes (garrafa), a macaquinha no hub, as conchas e o metal das peças de ouro. O que as seções abaixo dizem deles é histórico.
+- **Vida:** 60 para todo mundo no começo da partida; só os prêmios da partida aumentam.
+- **Moedas:** só para a cura e a bolha do vendedor. Prêmios das passagens: moedas, vida, golpe, cura e bolha. Na ilha do chefe, 10 moedas.
+- **Abertura:** a do beijo, sempre: o coração passa por cima da Vulcânica e chega ao macaquinho na Tropical. A dos dois em casa saiu.
+- **Final:** as cenas são as mesmas; ela continua na ilha dela, onde há um piquenique nas vitórias seguintes.
+- **Conquistas:** a lista passou da loja da decoração para a terceira aba do **Catálogo** (menu, no hub).
+- **Saves de antes:** moedas, ilhas liberadas, catálogo, conquistas e o final já visto continuam. Melhorias, conchas, decoração e bilhetes se perdem.
+
 ### 9.3.0 Só duas ilhas, e cenas novas (versão 1.3.0, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Volta à versão 1.2.5:** saiu o que entrou da 1.2.6 à 1.2.18 (os bichos abissais e os golpes novos dos chefes). Ficou só no histórico do GitHub.
 - **Só a Tropical, com a Tamarutaca, e a Vulcânica, com a Moreia.** Saíram o Gelo, o Abismo, o Cemitério de navios, a Foca-leopardo, o Tamboril, o Kraken e o Crocodilo-marinho, com o que era só deles (gelo liso, lama, plantas de luz, convés, tentáculos, armadilhas de gelo e anêmona). O que as seções abaixo dizem deles é histórico.
@@ -2526,6 +2537,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 25** (versão 1.3.1): a `carteira` fica só com as `moedas`; saem a `decoracao` e os bilhetes da `historia` (ver 9.3.1).
 - **Save versão 23** (versão 1.0.35): sai o `recorde`, entram as **`perolas`** (ver 9.0.33).
 - **Save versão 22** (versão 1.0.7): ganha o **`recorde`** (a maior pontuação, 0 nos saves antigos; ver 8.4).
 - **Save versão 21** (versão 1.0.3, decisão do dono: "Um save só"): os 3 tanques viram **um save só** (`{ versao: 21, personagem }`); fica o primeiro tanque que tinha personagem (o tanque 1, se tiver). Sem save, o jogo cria um sozinho ao abrir. Guarda: nome ("Filho"), tempo jogado, missões completas (a fase do Capelobo), tutoriais e a arma escondida.

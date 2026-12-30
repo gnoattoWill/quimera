@@ -662,7 +662,7 @@ function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
   chiado.stop(agora + duracao + 0.05);
 }
 
-// A concha do vendedor segurou o golpe: um "tim" de metal, com o eco
+// Tocou na ilha bloqueada, ou a bolha segurou o golpe: um "tim" de metal, com o eco
 export function tocarQuiqueNaConcha() {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;

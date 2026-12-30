@@ -2,14 +2,14 @@
 // localStorage (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 24, personagem: dadosDoPersonagem | null }
+// { versao: 25, personagem: dadosDoPersonagem | null }
 // (até a versão 20 eram 3 espaços: { tanques: [ ... 3 itens ] })
 
 import { trocarPerolas } from './trocaDasPerolas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 24;
+const VERSAO_ATUAL_DO_SAVE = 25;
 // Nome do personagem (desde a versão 1.0.2 não há tela de criação)
 const NOME_PADRAO = 'Filho';
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
@@ -29,11 +29,11 @@ function criarPersonagemNovo(nome) {
   return {
     nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
-    carteira: { moedas: 0, conchas: 0, niveis: {} }, // versão 1.1.5 (carteira.js)
+    carteira: { moedas: 0 }, // versão 1.1.5 (carteira.js)
     // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
-    // Moradores do hub (versão 1.0.41, moradores.js)
+    // Quem foi solto das gaiolas (versão 1.0.41, moradores.js)
     moradores: { soltos: [], conhecidos: [] },
     catalogo: { conhecidos: [], capturas: {}, chefes: {} },
   };
@@ -81,8 +81,15 @@ function migrarSave(dados) {
     }
     dados.versao = 23;
   }
-  // Versão 23 -> 24 (versão 1.1.5 do jogo, pedido do dono): saem as pérolas, entram as moedas e as conchas
+  // Versão 23 -> 24 (versão 1.1.5 do jogo, pedido do dono): saem as pérolas, entram as moedas
   if (dados.versao < 24 && dados.personagem) trocarPerolas(dados.personagem);
+  // Versão 24 -> 25 (versão 1.3.1 do jogo, pedido do dono): saem as melhorias, as conchas, a decoração e os bilhetes
+  if (dados.versao < 25 && dados.personagem) {
+    const { carteira, historia } = dados.personagem;
+    dados.personagem.carteira = { moedas: carteira?.moedas ?? 0 };
+    delete dados.personagem.decoracao;
+    if (historia) dados.personagem.historia = { chegadas: historia.chegadas, finalVisto: historia.finalVisto };
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
