@@ -1,7 +1,7 @@
 // Os bichos de cada ilha (etapa 1 dos bichos abissais, pedido do dono): três por ilha, dois do chão e um que voa.
 // Os modelos vêm de bichosAbissais/ (todos.js); os números e a IA, de mobs.js; os golpes, de tirosDosMobs.js, jatoDeAgua.js e
-// golpesDosMobs.js. Desde a versão 1.2.15 (pedido do dono) cada um ganha o seu; os do Navio ainda usam os três de antes:
-// o primeiro do chão, o jato; o segundo, as bolhas; o que voa, a tinta.
+// golpesDosMobs.js. Desde a versão 1.2.15 (pedido do dono) cada um tem o seu; só o do Peixe de pé (jato) e o do
+// Polvinho orelhudo (tinta) são os de antes.
 // Peixe, Cavalo-marinho e Polvo, os de antes, ficam em mobs.js, fora das ondas.
 //
 // id: o nome no jogo e no save (nunca mude); modelo: o nome em bichosAbissais/; topo: metros do chão ao alto da cabeça
@@ -28,9 +28,9 @@ export const BICHOS_DAS_ILHAS = {
     { id: 'polvinhoOrelhudo', modelo: 'orelhudo', nome: 'Polvinho orelhudo', golpe: 'tinta', voa: true, topo: 1.41, aviso: 'Para no ar, ergue os braços e a cabeça incha' },
   ],
   navio: [
-    { id: 'escafandroVazio', modelo: 'bota', nome: 'Escafandro vazio', golpe: 'jato', boca: 'elmo', topo: 0.83, aviso: 'Para e se abaixa, de capacete inclinado' },
-    { id: 'barrilTrancado', modelo: 'siri', nome: 'Barril trancado', golpe: 'bolhas', topo: 0.95, aviso: 'Para, treme e abre a tampa' },
-    { id: 'capaAmarela', modelo: 'lula', nome: 'Capa amarela', golpe: 'tinta', voa: true, topo: 1.32, aviso: 'Para no ar, empina e ergue as mangas' },
+    { id: 'escafandroVazio', modelo: 'bota', nome: 'Escafandro vazio', golpe: 'bolhaGrande', topo: 0.83, aviso: 'Para e se abaixa, de capacete inclinado' },
+    { id: 'barrilTrancado', modelo: 'siri', nome: 'Barril trancado', golpe: 'balaDeCanhao', topo: 0.95, aviso: 'Para, treme e abre a tampa' },
+    { id: 'capaAmarela', modelo: 'lula', nome: 'Capa amarela', golpe: 'chuva', voa: true, topo: 1.32, aviso: 'Para no ar, empina e ergue as mangas' },
   ],
 };
 export const LISTA_DE_BICHOS = Object.values(BICHOS_DAS_ILHAS).flat();

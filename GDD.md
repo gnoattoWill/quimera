@@ -512,6 +512,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.17 Um ataque para cada bicho, parte 3: Navio (versão 1.2.17, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+| Bicho | Ataque | Na mão: giro | Na mão: mergulho |
+|---|---|---|---|
+| Escafandro vazio | Bolha enorme e lenta, que segue o jogador e estoura em cruz depois de ~3 s | 4 bolhas que estouram em outras | 12 bolhas saltam |
+| Barril trancado | Bala de canhão que rola ~4 s e quica nas bordas do chão, nas pedras e nos barris; dá para pular | 12 balas em volta | 12 |
+| Capa amarela | Nuvem que anda reto na direção do jogador, chovendo; o círculo vermelho mostra onde. **Pular não adianta** | chuva em volta, 3,4 m | 4 m |
+
+- Com isto, os 15 bichos têm um ataque só deles. Só o Peixe de pé (jato) e o Polvinho orelhudo (tinta) usam os de antes; só a tinta do Polvinho cega.
+- Código: `js/projeteis.js` (`persegue`, `quica`, `rolaParaAFrente`), `js/tirosDosMobs.js`, `js/golpesDosMobs.js` (chuva).
+
 ### 9.2.16 Um ataque para cada bicho, parte 2: Gelo e Abismo (versão 1.2.16, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 | Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
@@ -540,7 +551,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 - Aviso com brilho branco, dano, 2 vagas para atacar e frequência: iguais aos de antes. Nas ilhas 2 e 3 saem mais por ataque; com o chefe, menos.
 - Um acerto por golpe. Pedras param tudo, menos as bolas de fogo, que vêm do alto. Bicho jogado no chefe e fim da onda apagam os golpes no ar.
-- Só o Polvinho orelhudo, o Pelicano e a Capa amarela ainda cegam com tinta. Gelo e Abismo ganharam os deles na 1.2.16; falta o Navio.
+- Gelo e Abismo ganharam os deles na 1.2.16, e o Navio, na 1.2.17.
 - Código: `js/golpesDosMobs.js` (morteiro, rachadura e raio, do bicho e da mão), `js/tirosDosMobs.js` (leque e lâminas), `js/golpeEspalhado.js` (na mão), `js/catalogo.js`.
 
 ### 9.2.14 O tentáculo das cenas de chegada (versão 1.2.14)

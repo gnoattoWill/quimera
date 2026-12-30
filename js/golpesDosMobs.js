@@ -4,6 +4,7 @@
 // - Lua-que-vê (raio): um raio do olho, com a linha mostrada antes
 // - Enguia barbuda (choque, versão 1.2.16): um anel elétrico que se abre pelo chão, e que dá para pular
 // - Pedra que anda (muro, versão 1.2.16): uma fileira de pedras que avança, com um buraco
+// - Capa amarela (chuva, versão 1.2.17): uma nuvenzinha que anda na direção do jogador, chovendo
 // Cada um é uma conta do tempo, sem objetos novos, como os golpes dos chefes (moldeDosGolpes.js). O mesmo golpe serve ao bicho e
 // ao jogador com ele na mão (o giro e o mergulho, golpeEspalhado.js): só muda quem ele acerta.
 // mobs.js diz a hora (contexto.comecarSopro e contexto.soprar), como em tirosDosMobs.js e jatoDeAgua.js, que têm os outros golpes.
@@ -15,7 +16,7 @@ import { medirAteOSolido } from './jatoDeAgua.js';
 import { medirQuantidade } from './tirosDosMobs.js';
 
 // ===== Valores para ajustar testando =====
-const PECAS = { discos: 14, aneis: 14, linhas: 200, chamas: 130, colunas: 34, cristais: 150 }; // quantas aparecem juntas, no máximo
+const PECAS = { discos: 14, aneis: 14, linhas: 200, chamas: 130, colunas: 34, cristais: 150, bolas: 16 }; // quantas aparecem juntas, no máximo
 const BOLAS_DE_FOGO = 14;
 const FOGO = [0xf07818, 0xffcf4a], BREU = 0x24141c, ROSA = 0xff4f94, BRANCO_ROSADO = 0xffe8f2;
 const RAIO_DA_BOLA = 0.85; // metros: o círculo no chão
@@ -35,6 +36,12 @@ const MURO = { marca: 0.5, velocidade: 4.6, alcance: 8, largura: 0.4, entre: 0.7
 const MURO_DA_MAO = { marca: 0, velocidade: 13, largura: 0.5 };
 const PEDRAS = [0xa4c4ac, 0x66897c];
 const RASTRO_DAS_PEDRAS = [[0, 1.05], [0.3, 0.7], [0.6, 0.35]]; // metros atrás da frente; altura
+const GOTAS = 90; // de chuva, no máximo
+const CHUVA = { marca: 0.6, velocidade: 3.3, alcance: 9, raio: 0.95, gotas: 24, altura: 2.7, nuvem: true };
+const CHUVA_DA_MAO = { marca: 0, velocidade: 8, raio: 0.85, gotas: 9, altura: 1.6 };
+const QUEDA = 9; // m/s
+const CORES_DA_NUVEM = [0x5a6480, 0x7d88a4];
+const PEDACOS_DA_NUVEM = [[0, 0, 0, 0.5], [0.5, -0.06, 0.1, 0.36], [-0.5, -0.04, -0.05, 0.38], [0.1, 0.02, -0.42, 0.34], [-0.12, 0, 0.42, 0.33]];
 const FIM_DO_RAIO = 0.35; // metros do chão
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, passa embaixo (projeteis.js)
 const CORPO_DO_JOGADOR = 0.12; // metros somados à largura: menos que o desenho, para perdoar
@@ -43,6 +50,7 @@ const NA_MAO = {
   rachadura: { noGiro: 10, noMergulho: 10, longeNoGiro: 3.6, longeNoMergulho: 4.2 },
   raio: { noGiro: 4, noMergulho: 8, longeNoGiro: 4.2, longeNoMergulho: 4.4 },
   choque: { noGiro: 1, noMergulho: 1, longeNoGiro: 3.8, longeNoMergulho: 4.4 },
+  chuva: { noGiro: 9, noMergulho: 10, longeNoGiro: 3.4, longeNoMergulho: 4 },
   muro: { noGiro: 12, noMergulho: 12, longeNoGiro: 3.6, longeNoMergulho: 4.2 },
 };
 // ========================================
@@ -53,6 +61,7 @@ const GOLPES = {
   rachadura: { quantidade: 1, aMais: 0.5, intervalo: 0.75, descanso: 0.5 },
   raio: { quantidade: 2, aMais: 0.5, intervalo: 1.05, descanso: 0 },
   choque: { quantidade: 1, aMais: 0.5, intervalo: 0.85, descanso: 0.5 },
+  chuva: { quantidade: 1, aMais: 0.5, intervalo: 1, descanso: 0.5 },
   muro: { quantidade: 1, aMais: 0.5, intervalo: 1.3, descanso: 0.6 },
 };
 export const ehGolpeDesenhado = (golpe) => golpe in GOLPES;
@@ -71,6 +80,13 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
   };
   // A bola de fogo é a da Moreia (projeteis.js): a escolha do dono
   const bolaDeFogo = [criarParteDaBola(criarBolaTorta(0.2, 0.05), 'brasa'), criarParteDaBola(criarGota(0.34, 0.68, 0.32), 'chama')];
+
+  const criarGotaDeChuva = () => {
+    const gota = criarGota(0.075, 0.42, 0.1).rotateX(Math.PI / 2); // o rabinho para cima
+    gota.setAttribute('sorteDoTiro', new THREE.InstancedBufferAttribute(Float32Array.from({ length: GOTAS }, Math.random), 1));
+    return desenho.criarMalha(gota, criarMaterialDoTiro('agua', { funda: 0x1f7fd0, clara: 0xc8f4ff, contorno: 0x0a2a5c }), GOTAS, 2);
+  };
+  const gotaDeChuva = criarGotaDeChuva();
 
   const lancar = (tipo, dados) => emCurso.push({ tipo, tempo: 0, jaAcertou: false, golpe: null, ...dados });
 
@@ -93,7 +109,7 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
       }
       return;
     }
-    if (este.jaAcertou || !podeFerir || altura > ALTURA_QUE_PASSA_POR_CIMA || !estaNaLinha(jogador, deX, deZ, ateX, ateZ, largura + CORPO_DO_JOGADOR) || Math.hypot(jogador.x - deX, jogador.z - deZ) < dentro - CORPO_DO_JOGADOR) return;
+    if (este.jaAcertou || !podeFerir || (altura > ALTURA_QUE_PASSA_POR_CIMA && este.tipo !== 'chuva') || !estaNaLinha(jogador, deX, deZ, ateX, ateZ, largura + CORPO_DO_JOGADOR) || Math.hypot(jogador.x - deX, jogador.z - deZ) < dentro - CORPO_DO_JOGADOR) return;
     const longe = Math.hypot(ateX - deX, ateZ - deZ);
     // Empurra para onde o golpe vai; no círculo, para fora
     este.jaAcertou = longe ? eventos.ferirJogador(jogador.x - (ateX - deX) / longe, jogador.z - (ateZ - deZ) / longe) : eventos.ferirJogador(deX, deZ);
@@ -194,6 +210,35 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
       acertar(este, x, z, x, z, raio + largura, raio - largura);
       return true;
     },
+    // Pular não adianta: vem de cima. Pedra também não segura
+    chuva(este) {
+      const { angulo, alcance, medidas: { marca, velocidade, raio, gotas, altura: alto, nuvem }, vez = 0 } = este;
+      const tempo = este.tempo - marca;
+      const andou = max(0, tempo) * velocidade;
+      if (andou > alcance) return false;
+      const x = este.x + sin(angulo) * andou, z = este.z + cos(angulo) * andou;
+      const cresceu = min(1, este.tempo / (marca || 0.1), (alcance - andou) / velocidade / 0.2);
+      if (nuvem) {
+        PEDACOS_DA_NUVEM.forEach(([paraX, paraY, paraZ, tamanho], i) => desenho.bola(x + paraX, alto + 0.25 + paraY + 0.05 * sin(este.tempo * 4 + i), z + paraZ, tamanho * 0.85 * cresceu, CORES_DA_NUVEM[i % 2]));
+        desenho.disco(x, z, raio * cresceu, BREU);
+        desenho.anel(x, z, raio * cresceu, VERMELHO);
+      }
+      if (tempo < 0) return true;
+      const volta = alto / QUEDA; // segundos de uma gota
+      for (let i = 0; i < gotas; i++) {
+        const conta = tempo / volta + i / gotas;
+        const sorte = Math.floor(conta) * 7.3 + i * 2.4 + vez;
+        const longe = raio * 0.92 * Math.sqrt(Math.abs(sin(sorte * 1.7)));
+        const queda = conta % 1;
+        if (tempo < volta && queda * volta > tempo) continue; // as primeiras saem de cima
+        const [gotaX, gotaZ] = [x + sin(sorte) * longe, z + cos(sorte) * longe];
+        desenho.compor(gotaX, alto * (1 - queda), gotaZ, 1.2);
+        desenho.por(gotaDeChuva);
+        if (queda > 0.88 && nuvem) desenho.anel(gotaX, gotaZ, 0.2, 0xb8ecff);
+      }
+      if (tempo > volta || !nuvem) acertar(este, x, z, x, z, raio - 0.1);
+      return true;
+    },
     // Uma pedra da fileira
     muro(este) {
       const { x, z, angulo, alcance, medidas: { marca, velocidade, largura }, vez } = este;
@@ -245,6 +290,9 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
     raio(mob) {
       const { y } = mob.modelo.position;
       lancar('raio', { mob, x: mob.x, y: y + mob.regras.alturaDoNumero * 0.72, base: y, z: mob.z, angulo: mob.angulo, alcance: medirAteOSolido(mob.x, mob.z, sin(mob.angulo), cos(mob.angulo), RAIO.alcance) });
+    },
+    chuva(mob) {
+      lancar('chuva', { x: mob.x + sin(mob.angulo) * 0.6, z: mob.z + cos(mob.angulo) * 0.6, angulo: mob.angulo, alcance: CHUVA.alcance, medidas: CHUVA });
     },
     choque(mob) {
       lancar('choque', { x: mob.x, z: mob.z, alcance: CHOQUE.alcance, medidas: CHOQUE });
@@ -303,6 +351,7 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
         const daqui = { golpe, x, z, altura: y, angulo };
         if (nome === 'morteiro') lancar(nome, { ...daqui, x: x + sin(angulo) * longe, z: z + cos(angulo) * longe, deX: x, deY: y + 0.7, deZ: z, ...BOLA_DA_MAO });
         else if (nome === 'rachadura') lancar(nome, { ...daqui, alcance: medirChao(x, z, angulo, longe), medidas: RACHADURA_DA_MAO });
+        else if (nome === 'chuva') lancar(nome, { ...daqui, vez: i, alcance: longe, medidas: CHUVA_DA_MAO });
         else if (nome === 'choque') lancar(nome, { ...daqui, alcance: longe, medidas: CHOQUE_DA_MAO });
         else if (nome === 'muro') lancar(nome, { ...daqui, vez: i, alcance: medirChao(x, z, angulo, longe), medidas: MURO_DA_MAO });
         else lancar(nome, { ...daqui, y: y + 0.75, base: y, doMeio, rotacao: modelo.rotation, alcance: longe });

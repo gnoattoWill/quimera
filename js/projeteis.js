@@ -15,7 +15,7 @@ import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
 import { CORES_DA_LAMA, criarBolasJuntas, criarBolaTorta, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
-import { obterSolidos, obterAlturaDoChao } from './terreno.js';
+import { obterSolidos, obterAlturaDoChao, obterIlhaDeBlocosEm } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_POR_TIPO = 72; // ou o "maximo" do tipo
@@ -39,7 +39,9 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // partes: as peças do tiro, [forma, jeito, cores] (pinturaDosTiros.js); criar e obterMaterial: as dos que têm arquivo próprio
 // ehBolha (meio: quanto o meio dela tampa): flutua, treme e estoura crescendo
-// lascas: { tipo, quantas, velocidade }: quando a duração acaba, estoura nestes tiros, em roda
+// lascas: { tipo, quantas, velocidade }: quando a duração acaba, estoura nestes tiros, em roda (deFrente: a primeira vai para onde ele ia)
+// persegue: radianos por segundo que ele vira para o jogador; raioDoAcerto: no lugar de RAIO_DO_ACERTO
+// quica: volta nas bordas do chão e nas pedras; rolaParaAFrente: o raio da bola que rola no chão
 // tomba: balança para os lados, como uma folha
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
@@ -132,6 +134,21 @@ TIPOS.olhoDoMob = {
   ehDeMob: true, cor: 0xf0503c, corDaMancha: 0x2a1a40,
   partes: () => criarOlho({ funda: 0x9a8cc0, clara: 0xfff6ec, contorno: 0x241a48 }),
 };
+// Escafandro vazio (versão 1.2.17): uma bolha enorme e lenta, que segue o jogador e estoura em cruz
+TIPOS.bolhaGrande = {
+  ehDeMob: true, ehBolha: true, cor: 0x9affd8, meio: 0.45, contorno: 0x0c5a50, corDaMancha: 0x0a4a48, maximo: 16,
+  raioDoAcerto: 0.62, persegue: 1.5, duracao: 3.4, lascas: { tipo: 'bolhaDoMob', quantas: 4, velocidade: 3.4, deFrente: true },
+  criar: () => new THREE.SphereGeometry(0.62, 18, 14),
+};
+// Barril trancado (versão 1.2.17): uma bala de canhão, de cinta clara para se ver que rola
+const criarBalaDeCanhao = (cores) => [
+  [new THREE.SphereGeometry(0.34, 14, 10), 'osso', cores],
+  [new THREE.TorusGeometry(0.33, 0.045, 6, 20).rotateY(Math.PI / 2), 'osso', { funda: 0xb06a1c, clara: 0xffd27a, contorno: 0x2a1408 }],
+];
+TIPOS.balaDeCanhao = {
+  ehDeMob: true, cor: 0x8a94a8, corDaMancha: 0x0c0a14, altura: 0.36, rolaParaAFrente: 0.34, quica: true, duracao: 4.2, maximo: 24,
+  partes: () => criarBalaDeCanhao({ funda: 0x1a1c28, clara: 0x7c88a0, contorno: 0x08080e }),
+};
 // O mar (versão 1.0.50, ataqueDoMar.js): bola d'água, a maior de todas
 TIPOS.bolhaDoMar = {
   ehDeMob: true, cor: 0x7deeff, corDaMancha: 0x0a5a86, pulsa: true,
@@ -157,6 +174,14 @@ TIPOS.bolaDeGeloDoJogador = {
 TIPOS.olhoDoJogador = {
   ...TIPOS.olhoDoMob, ehDeMob: false, ehDoJogador: true, duracao: 0.8,
   partes: () => criarOlho({ funda: 0x2f6fe0, clara: 0xe4f0ff, contorno: 0x0a2a78 }),
+};
+TIPOS.bolhaGrandeDoJogador = {
+  ...TIPOS.bolhaGrande, ehDeMob: false, ehDoJogador: true, cor: 0x2f86ff, meio: 0.6, contorno: 0x0a2a78, duracao: 0.42, persegue: 0,
+  lascas: { tipo: 'bolhaDoJogador', quantas: 4, velocidade: 5 },
+};
+TIPOS.balaDoJogador = {
+  ...TIPOS.balaDeCanhao, ehDeMob: false, ehDoJogador: true, duracao: 1.1,
+  partes: () => criarBalaDeCanhao({ funda: 0x163a9c, clara: 0x7ab4ff, contorno: 0x0a1a50 }),
 };
 TIPOS.tintaDoJogador = {
   ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, duracao: 0.8,
@@ -244,8 +269,8 @@ export function criarProjeteis(cena, eventos) {
   }
 
   // O salto do mergulho, ou a descida até a altura do voo de sempre
-  function mudarAltura(tiro, segundos) {
-    const pedida = obterAlturaDoChao(tiro.x, tiro.z, tiro.altura) + ALTURA_DO_VOO;
+  function mudarAltura(tiro, segundos, alturaDoVoo = ALTURA_DO_VOO) {
+    const pedida = obterAlturaDoChao(tiro.x, tiro.z, tiro.altura) + alturaDoVoo;
     if (tiro.subida === 0) {
       const maximo = DESCIDA_DOS_DO_JOGADOR * segundos;
       tiro.altura += Math.max(-maximo, Math.min(maximo, pedida - tiro.altura));
@@ -256,12 +281,39 @@ export function criarProjeteis(cena, eventos) {
     if (tiro.subida < 0 && tiro.altura <= pedida) tiro.subida = 0;
   }
 
-  function estourarEmLascas({ x, z, altura, angulo, golpe }, { tipo, quantas, velocidade }) {
+  function estourarEmLascas({ x, z, altura, angulo, golpe }, { tipo, quantas, velocidade, deFrente }) {
     for (let i = 0; i < quantas; i++) {
-      const lasca = soltar(tipo, x, z, angulo + ((i + 0.5) / quantas) * Math.PI * 2, velocidade);
+      const lasca = soltar(tipo, x, z, angulo + ((i + (deFrente ? 0 : 0.5)) / quantas) * Math.PI * 2, velocidade);
       if (lasca) Object.assign(lasca, { altura, golpe });
     }
     eventos.aoEstourar(x, altura, z);
+  }
+
+  // Vai bater? Troca o rumo antes. Na borda do chão, vira só o lado (x ou z) que sairia; na pedra, volta pelo lado dela
+  function quicar(tiro, segundos) {
+    let [paraX, paraZ] = [Math.sin(tiro.angulo), Math.cos(tiro.angulo)];
+    const passo = tiro.velocidade * segundos + 0.3;
+    const temChao = (x, z) => Boolean(obterIlhaDeBlocosEm(x, z));
+    let bateu = false;
+    if (temChao(tiro.x, tiro.z)) { // já fora (o convés caiu): segue reto
+      const saiEmX = !temChao(tiro.x + Math.sign(paraX) * passo, tiro.z);
+      const saiEmZ = !temChao(tiro.x, tiro.z + Math.sign(paraZ) * passo);
+      const saiNaQuina = !saiEmX && !saiEmZ && !temChao(tiro.x + paraX * passo, tiro.z + paraZ * passo);
+      if (saiEmX || saiNaQuina) paraX = -paraX;
+      if (saiEmZ || saiNaQuina) paraZ = -paraZ;
+      bateu = saiEmX || saiEmZ || saiNaQuina;
+    }
+    for (const solido of obterSolidos()) {
+      const [doMeioX, doMeioZ] = [tiro.x - solido.x, tiro.z - solido.z];
+      const longe = Math.hypot(doMeioX, doMeioZ) || 1;
+      if (longe > (solido.raio || 0) + 0.3) continue;
+      const chegando = (paraX * doMeioX + paraZ * doMeioZ) / longe;
+      if (chegando >= 0) continue; // já está saindo
+      paraX -= (2 * chegando * doMeioX) / longe;
+      paraZ -= (2 * chegando * doMeioZ) / longe;
+      bateu = true;
+    }
+    if (bateu) tiro.angulo = Math.atan2(paraX, paraZ);
   }
 
   function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro, alturaDoJogador) {
@@ -284,31 +336,38 @@ export function criarProjeteis(cena, eventos) {
       tiro.sumindo = 0;
       return true;
     }
-    if (grupo.tipo.ehDoJogador || tiro.desce) mudarAltura(tiro, segundos);
+    if (grupo.tipo.ehDoJogador || tiro.desce) mudarAltura(tiro, segundos, grupo.tipo.altura);
     if (tiro.parado > 0) {
       tiro.parado -= segundos;
       tiro.angulo = Math.atan2(jogador.x - tiro.x, jogador.z - tiro.z); // olha para ele
       return true;
     }
     tiro.angulo += tiro.curva * segundos;
+    if (grupo.tipo.persegue) {
+      const falta = Math.atan2(jogador.x - tiro.x, jogador.z - tiro.z) - tiro.angulo;
+      const maximo = grupo.tipo.persegue * segundos;
+      tiro.angulo += Math.max(-maximo, Math.min(maximo, Math.atan2(Math.sin(falta), Math.cos(falta))));
+    }
+    if (grupo.tipo.quica) quicar(tiro, segundos);
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
     tiro.z += direcaoZ * tiro.velocidade * segundos;
     const acabou = tiro.tempo >= (tiro.duracao || (grupo.tipo.duracao ?? VIDA_MAXIMA));
     if (acabou && grupo.tipo.lascas) estourarEmLascas(tiro, grupo.tipo.lascas);
-    if (acabou || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
+    const passouDaIlha = Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA;
+    if (acabou || (passouDaIlha && !(grupo.tipo.quica && obterIlhaDeBlocosEm(tiro.x, tiro.z)))) {
       tiro.sumindo = 0;
       return true;
     }
     if (grupo.tipo.ehDoJogador && eventos.acertarComTiro(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
     if (tiro.tempo < TEMPO_CRESCENDO || tiro.sumindo >= 0) return true;
-    for (const solido of obterSolidos()) {
+    if (!grupo.tipo.quica) for (const solido of obterSolidos()) {
       if (Math.hypot(tiro.x - solido.x, tiro.z - solido.z) > (solido.raio || 0) + RAIO_DO_TIRO_NO_SOLIDO) continue;
       tiro.sumindo = 0;
       return true;
     }
-    if (podeFerir && !grupo.tipo.ehDoJogador && alturaDoJogador < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
+    if (podeFerir && !grupo.tipo.ehDoJogador && alturaDoJogador < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < (grupo.tipo.raioDoAcerto ?? RAIO_DO_ACERTO)) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) {
         tiro.sumindo = 0;
@@ -334,7 +393,7 @@ export function criarProjeteis(cena, eventos) {
     if (tiro.sumindo >= 0) tamanho *= tipo.ehBolha ? medirEstouroDaBolha(tiro.sumindo) : Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
     if (tipo.pulsa) tamanho *= 1 + Math.sin(tiro.tempo * 11 + indice) * 0.12;
     tamanho = Math.max(0.001, tamanho);
-    angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : tipo.tomba ? Math.sin(tiro.tempo * 9) * 0.5 : 0);
+    angulos.set(tipo.rolaParaAFrente ? (tiro.tempo * tiro.velocidade) / tipo.rolaParaAFrente : 0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : tipo.tomba ? Math.sin(tiro.tempo * 9) * 0.5 : 0);
     giroDoTiro.setFromEuler(angulos);
     posicaoDoTiro.set(tiro.x, tiro.altura, tiro.z);
     tamanhoDoTiro.setScalar(tamanho);
