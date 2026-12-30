@@ -267,7 +267,7 @@
   - [x] **Versão 1.2.12:** golpes novos da Tamarutaca e da Moreia (GDD 9.2.12).
   - [x] **Versão 1.2.13:** golpes novos da Foca-leopardo e do Tamboril (GDD 9.2.13).
   - [x] **Versão 1.2.14:** o tentáculo das cenas de chegada é o mesmo da luta com o Kraken (GDD 9.2.14).
-  - [ ] **Um ataque para cada bicho** (pedido do dono):
+  - [x] **Um ataque para cada bicho** (pedido do dono):
     - [x] **Versão 1.2.15:** Tropical e Vulcânica (GDD 9.2.15).
     - [x] **Versão 1.2.16:** Gelo e Abismo (GDD 9.2.16).
-    - [ ] Navio.
+    - [x] **Versão 1.2.17:** Navio (GDD 9.2.17).

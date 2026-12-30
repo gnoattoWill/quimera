@@ -105,6 +105,10 @@ const REGRAS_DO_GOLPE = {
   catavento: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'catavento', velocidadeCorrendo: 3.2, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
   olhos: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'olhos', velocidadeCorrendo: 3.2, tempoDeRecuperar: 1.5 },
   bolaDeGelo: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolaDeGelo', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  // Versão 1.2.17
+  bolhaGrande: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolhaGrande', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.5 },
+  balaDeCanhao: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'balaDeCanhao', velocidadeCorrendo: 3.2, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  chuva: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'chuva', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
   choque: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'choque', distanciaParaAtacar: 4.5, tempoDeAviso: 0.7 },
   muro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'muro', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.5 },
 };

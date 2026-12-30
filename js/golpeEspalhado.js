@@ -7,7 +7,9 @@
 // - cata-vento        três braços de lascas, girando          lascas que saltam do chão
 // - olhos             uma roda                               olhos que saltam do chão
 // - bola de gelo      quatro, que estouram em lascas          lascas, também
-// - os de golpesDosMobs.js (morteiro, rachadura, raio, choque e muro): em volta toda
+// - bolha grande      quatro, que estouram em bolhas          bolhas que saltam do chão
+// - bala de canhão    doze, que rolam e quicam               doze, também
+// - os de golpesDosMobs.js (morteiro, rachadura, raio, choque, muro e chuva): em volta toda
 // - peixe             o jato dá voltas com ele              um splash em volta (versão 1.1.44)
 // - cavalo-marinho    uma roda de bolhas                    bolhas que saltam do chão
 // - polvo             espiral de gotas de tinta             uma poça de tinta que espirra em volta
@@ -35,6 +37,8 @@ const TIROS = {
   catavento: { tiro: 'lascaDoJogador', noGiro: 9, noMergulho: 14, ehEspiral: true, bracos: 3 },
   olhos: { tiro: 'olhoDoJogador', noGiro: 12, noMergulho: 10 },
   bolaDeGelo: { tiro: 'bolaDeGeloDoJogador', noGiro: 4, tiroDoMergulho: 'lascaDoJogador', noMergulho: 14 },
+  bolhaGrande: { tiro: 'bolhaGrandeDoJogador', noGiro: 4, tiroDoMergulho: 'bolhaDoJogador', noMergulho: 12 },
+  balaDeCanhao: { tiro: 'balaDoJogador', noGiro: 12, noMergulho: 12, semSalto: true },
   tinta: { tiro: 'tintaDoJogador', noGiro: 18, noMergulho: 12, ehEspiral: true, fazPoca: true },
 };
 const VELOCIDADE = 6.2; // m/s

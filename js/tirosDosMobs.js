@@ -12,6 +12,8 @@
 // - Três-pontas, cata-vento: três braços de lascas de gelo, que giram com ele (versão 1.2.16, com os dois seguintes)
 // - Sete-olhos, olhos: aparecem parados em volta dele e partem um a um para onde o jogador estiver (projeteis.js, "parado")
 // - Pelicano, bola de gelo: vai até onde o jogador estava e estoura em 6 lascas (projeteis.js, "lascas")
+// - Escafandro vazio, bolha grande: lenta, segue o jogador e estoura em cruz (versão 1.2.17; projeteis.js, "persegue")
+// - Barril trancado, bala de canhão: rola pelo chão e quica nas bordas e nas pedras (versão 1.2.17; projeteis.js, "quica")
 // Quem não sopra: o Peixe de pé, com o jato (jatoDeAgua.js), e os de golpesDosMobs.js.
 
 import { LISTA_DE_BICHOS } from './bichosDasIlhas.js';
@@ -81,6 +83,20 @@ const DESENHOS = {
       tiro.duracao = Math.max(1.5, distancia) / 4.4;
     },
   },
+  bolhaGrande: {
+    bolha: 'bolhaGrande', quantidade: 1, aMais: 0.5, intervalo: 0.9, velocidade: 2.3, daBoca: 0.7,
+    deUmaVez: () => 1,
+    mirar(tiro) {
+      tiro.desvio = 0;
+    },
+  },
+  balaDeCanhao: {
+    bolha: 'balaDeCanhao', quantidade: 1, aMais: 0.5, intervalo: 0.7, velocidade: 4.8, daBoca: 0.7,
+    deUmaVez: () => 1,
+    mirar(tiro) {
+      tiro.desvio = 0;
+    },
+  },
   tinta: {
     bolha: 'gotaDeTinta', quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
@@ -93,7 +109,7 @@ const DESENHOS = {
 const tiro = { desvio: 0, curva: 0, duracao: 0, parado: 0 }; // reaproveitado
 
 // Os botões da sala de testes (versão 1.1.18). tipo: quem dá o golpe (mobs.js)
-const NOMES_DOS_GOLPES = { jato: 'Jato', bolhas: 'Bolhas', tinta: 'Tinta', leque: 'Leque de bolhas', laminas: 'Lâminas de vento', morteiro: 'Bolas de fogo', rachadura: 'Rachadura de fogo', raio: 'Raio do olho', catavento: 'Cata-vento', olhos: 'Olhos', bolaDeGelo: 'Bola de gelo', choque: 'Choque', muro: 'Muro de pedras' };
+const NOMES_DOS_GOLPES = { jato: 'Jato', bolhas: 'Bolhas', tinta: 'Tinta', leque: 'Leque de bolhas', laminas: 'Lâminas de vento', morteiro: 'Bolas de fogo', rachadura: 'Rachadura de fogo', raio: 'Raio do olho', catavento: 'Cata-vento', olhos: 'Olhos', bolaDeGelo: 'Bola de gelo', choque: 'Choque', muro: 'Muro de pedras', bolhaGrande: 'Bolha que segue', balaDeCanhao: 'Bala de canhão', chuva: 'Chuva' };
 export const GOLPES_DOS_BICHOS = LISTA_DE_BICHOS.map(({ id, nome, golpe }) => ({ nome: NOMES_DOS_GOLPES[golpe] + ' (' + nome + ')', tipo: id }));
 
 // O que cada mob guarda do sopro dele (mob.sopro)

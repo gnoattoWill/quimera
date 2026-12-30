@@ -60,6 +60,18 @@ const TEXTOS_DO_GOLPE = {
     contra: ', e um muro de pedras avança com um buraco. As marcas vermelhas mostram onde há pedra: corra para o buraco, ou pule.',
     naMao: 'as pedras se abrem para todos os lados. No mergulho, vão mais longe.',
   },
+  bolhaGrande: {
+    contra: ', e solta uma bolha enorme, que segue você devagar e estoura em cruz. Leve-a para longe e, quando ela estourar, não fique bem na frente dela.',
+    naMao: 'quatro bolhas grandes estouram em outras menores. No mergulho, as bolhas saltam do chão.',
+  },
+  balaDeCanhao: {
+    contra: ', e solta uma bala de canhão, que rola e quica nas bordas. Saia da frente e olhe para onde ela volta, ou pule.',
+    naMao: 'doze balas rolam para todos os lados e quicam. No mergulho, também.',
+  },
+  chuva: {
+    contra: ', e manda uma nuvem que chove andando na sua direção. Saia de lado: pular não adianta. Tonto, ele cai no chão.',
+    naMao: 'a chuva se abre em volta de você. No mergulho, vai mais longe.',
+  },
   tinta: {
     contra: ', e solta gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos. Tonto, ele cai no chão.',
     naMao: 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.',
