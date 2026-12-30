@@ -26,7 +26,7 @@ const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
 // Versão 1.1.0 (pedido do dono: tiros mais rápidos)
 const RITMO_DOS_TIROS_DOS_CHEFES = 1.05; // (0,75 desde a 1.0.64)
-const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
+export const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
 const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
 const DESCIDA_DOS_DO_JOGADOR = 6; // m/s: soltos no ar, descem até a altura de sempre
 const GRAVIDADE_DOS_QUE_SALTAM = 17; // m/s²: os do mergulho saltam do chão
@@ -39,6 +39,7 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // partes: as peças do tiro, [forma, jeito, cores] (pinturaDosTiros.js); criar e obterMaterial: as dos que têm arquivo próprio
 // ehBolha (meio: quanto o meio dela tampa): flutua, treme e estoura crescendo
+// tomba: balança para os lados, como uma folha
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Tamarutaca (versão 1.1.21, pedido do dono): o cone de vapor de cada soco (ondaDeChoque.js)
@@ -96,6 +97,18 @@ TIPOS.gotaDeTinta = {
   ehDeMob: true, cega: true, cor: 0x4a2a9e, corDaMancha: 0x1c0c3a, rola: 3,
   partes: () => [[criarGota(0.26, 0.52, 0.28), 'tinta', { funda: 0x1a0a5c, clara: 0x8a5cff, contorno: 0x0c0430 }]],
 };
+// Sem-cara (versão 1.2.15): uma lâmina de vento, em meia-lua, de pontas para trás
+const criarMeiaLua = () => {
+  const forma = new THREE.Shape();
+  forma.absarc(0, 0, 0.46, Math.PI * 0.04, Math.PI * 0.96, false);
+  forma.absarc(0, -0.2, 0.47, Math.PI * 0.86, Math.PI * 0.14, true);
+  return new THREE.ExtrudeGeometry(forma, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1, curveSegments: 10 })
+    .translate(0, -0.14, -0.035).rotateX(Math.PI / 2).scale(1.3, 1.3, 1.3);
+};
+TIPOS.lamina = {
+  ehDeMob: true, cor: 0xbff4e6, corDaMancha: 0x14463c, tomba: true,
+  partes: () => [[criarMeiaLua(), 'osso', { funda: 0x3f9c8c, clara: 0xc8fff0, contorno: 0x0e2c34 }]],
+};
 // O mar (versão 1.0.50, ataqueDoMar.js): bola d'água, a maior de todas
 TIPOS.bolhaDoMar = {
   ehDeMob: true, cor: 0x7deeff, corDaMancha: 0x0a5a86, pulsa: true,
@@ -106,6 +119,10 @@ TIPOS.bolhaDoMar = {
 TIPOS.bolhaDoJogador = {
   ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, duracao: 0.8,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
+};
+TIPOS.laminaDoJogador = {
+  ...TIPOS.lamina, ehDeMob: false, ehDoJogador: true, cor: 0x5aa8ff, duracao: 0.8,
+  partes: () => [[criarMeiaLua(), 'osso', { funda: 0x1f6fe0, clara: 0xd4ecff, contorno: 0x0a2a78 }]],
 };
 TIPOS.tintaDoJogador = {
   ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, duracao: 0.8,
@@ -121,7 +138,7 @@ const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
 // eventos: { ferir(x, z, ehDeMob), cegar() (a tinta do polvo acertou), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
-//   acertarComTiro(tiro) (os do jogador, golpeEspalhado.js) }
+//   acertarComTiro(tiro) (os do jogador, golpeEspalhado.js), aoLimpar(soDosBichos) (os golpes que não são tiros, golpesDosMobs.js) }
 export function criarProjeteis(cena, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -177,6 +194,7 @@ export function criarProjeteis(cena, eventos) {
     tiro.tamanho = 1;
     tiro.golpe = null; // os do jogador (golpeEspalhado.js)
     tiro.subida = 0;
+    tiro.duracao = 0; // só deste tiro, no lugar da do tipo
     tiro.desce = false; // de um bicho que voa: desce até a altura de sempre
     if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
     return tiro;
@@ -219,12 +237,12 @@ export function criarProjeteis(cena, eventos) {
       return true;
     }
     if (grupo.tipo.ehDoJogador || tiro.desce) mudarAltura(tiro, segundos);
-    if (!grupo.tipo.ehDoJogador) tiro.angulo += tiro.curva * segundos;
+    tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
     tiro.z += direcaoZ * tiro.velocidade * segundos;
-    if (tiro.tempo >= (grupo.tipo.duracao ?? VIDA_MAXIMA) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
+    if (tiro.tempo >= (tiro.duracao || (grupo.tipo.duracao ?? VIDA_MAXIMA)) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
       tiro.sumindo = 0;
       return true;
     }
@@ -260,7 +278,7 @@ export function criarProjeteis(cena, eventos) {
     if (tiro.sumindo >= 0) tamanho *= tipo.ehBolha ? medirEstouroDaBolha(tiro.sumindo) : Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
     if (tipo.pulsa) tamanho *= 1 + Math.sin(tiro.tempo * 11 + indice) * 0.12;
     tamanho = Math.max(0.001, tamanho);
-    angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
+    angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : tipo.tomba ? Math.sin(tiro.tempo * 9) * 0.5 : 0);
     giroDoTiro.setFromEuler(angulos);
     posicaoDoTiro.set(tiro.x, tiro.altura, tiro.z);
     tamanhoDoTiro.setScalar(tamanho);
@@ -296,6 +314,7 @@ export function criarProjeteis(cena, eventos) {
     },
     // O chefe levou um bicho: cada tiro estoura quando o anel passa por ele (estouroDosTiros.js)
     estourarComBicho(estouro) {
+      eventos.aoLimpar(true);
       for (const nome in grupos) {
         const { lista, vivos, tipo } = grupos[nome];
         if (tipo.ehDoJogador) continue;
@@ -304,6 +323,7 @@ export function criarProjeteis(cena, eventos) {
     },
     // Todos somem. comEstouro: com uma fumacinha em alguns (acabou uma fase)
     limpar(comEstouro = false) {
+      eventos.aoLimpar(comEstouro);
       for (const nome in grupos) {
         const grupo = grupos[nome];
         for (let i = 0; i < grupo.vivos; i++) {

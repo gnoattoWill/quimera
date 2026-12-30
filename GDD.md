@@ -512,6 +512,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.15 Um ataque para cada bicho, parte 1: Tropical e Vulcânica (versão 1.2.15, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+| Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
+|---|---|---|---|---|
+| Tropical | Peixe de pé | Jato que varre a frente (o de antes) | o jato dá a volta | splash |
+| Tropical | Pepino-mil-dedos | Leque de 5 bolhas; o seguinte, de 4, passa nos vãos | duas rodas de bolhas | bolhas que saltam |
+| Tropical | Sem-cara | Duas lâminas de vento em círculo: cruzam onde o jogador estava e voltam | 6 em redemoinho | 8 |
+| Vulcânica | Poço aceso | 3 bolas de fogo para o alto; círculos vermelhos mostram onde caem | 6 em volta | 8 |
+| Vulcânica | Pinça-de-antena | Rachadura de fogo reta pelo chão, depois de uma linha vermelha; dá para pular | 10 em volta | 10, mais longas |
+| Vulcânica | Lua-que-vê | Raio do olho, depois de uma linha vermelha; 2 seguidos | 4 giram com o macaquinho | 8 |
+
+- Aviso com brilho branco, dano, 2 vagas para atacar e frequência: iguais aos de antes. Nas ilhas 2 e 3 saem mais por ataque; com o chefe, menos.
+- Um acerto por golpe. Pedras param tudo, menos as bolas de fogo, que vêm do alto. Bicho jogado no chefe e fim da onda apagam os golpes no ar.
+- Só o Polvinho orelhudo, o Pelicano e a Capa amarela ainda cegam com tinta. Gelo, Abismo e Navio ganham os deles nas versões 1.2.16 e 1.2.17.
+- Código: `js/golpesDosMobs.js` (morteiro, rachadura e raio, do bicho e da mão), `js/tirosDosMobs.js` (leque e lâminas), `js/golpeEspalhado.js` (na mão), `js/catalogo.js`.
+
 ### 9.2.14 O tentáculo das cenas de chegada (versão 1.2.14)
 
 - O tentáculo que rapta a macaquinha (cenas 1, 3 e 4), o do final e o que passa com ela pelo mar do hub agora são **o mesmo da luta com o Kraken**: a mesma malha, pintura e contorno, com as ventosas viradas para quem ele agarra.

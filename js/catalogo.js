@@ -20,6 +20,26 @@ const TEXTOS_DO_GOLPE = {
     contra: ', e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.',
     naMao: 'uma roda de bolhas se abre. No mergulho, as bolhas saltam do chão.',
   },
+  leque: {
+    contra: ', e sopra cinco bolhas abertas em leque. O leque seguinte passa nos vãos do primeiro: fique num vão e depois troque para o do lado.',
+    naMao: 'saem duas rodas de bolhas, uma nos vãos da outra. No mergulho, as bolhas saltam do chão.',
+  },
+  laminas: {
+    contra: ', e solta duas lâminas de vento, que se abrem, se cruzam onde você estava e voltam. Saia dali e deixe-as passar. Tonto, ele cai no chão.',
+    naMao: 'seis lâminas se abrem em redemoinho. No mergulho, são oito.',
+  },
+  morteiro: {
+    contra: ', e cospe bolas de fogo para o alto. Cada círculo vermelho mostra onde uma vai cair: saia de dentro dele.',
+    naMao: 'as bolas de fogo caem em volta de você. No mergulho, caem mais.',
+  },
+  rachadura: {
+    contra: ', e bate no chão: uma rachadura de fogo corre reto até você. Pule por cima ou dê um passo para o lado.',
+    naMao: 'as rachaduras se abrem para todos os lados. No mergulho, vão mais longe.',
+  },
+  raio: {
+    contra: '. Uma linha vermelha mostra por onde o raio do olho vai passar: saia de cima dela. Ele atira mais de uma vez. Tonto, cai no chão.',
+    naMao: 'quatro raios giram com você. No mergulho, são oito.',
+  },
   tinta: {
     contra: ', e solta gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos. Tonto, ele cai no chão.',
     naMao: 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.',
