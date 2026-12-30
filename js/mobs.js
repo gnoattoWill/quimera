@@ -18,7 +18,8 @@
 //
 // Ataques:
 // - peixe: enche as bochechas e solta o jato (jatoDeAgua.js);
-// - cavalo-marinho e polvo: para longe do jogador, avisam e sopram os tiros um por um, no desenho de cada um (tirosDosMobs.js).
+// - cavalo-marinho e polvo: para longe do jogador, avisam e sopram os tiros um por um, no desenho de cada um (tirosDosMobs.js);
+// - os das ilhas: cada um o seu, desde a versão 1.2.15 (tirosDosMobs.js e golpesDosMobs.js).
 // O corpo deles não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
@@ -92,7 +93,15 @@ export const TIPOS_DE_MOB = {
 };
 
 // Os três de cada ilha (bichosDasIlhas.js): as regras de quem dá o mesmo golpe, com as medidas do corpo dele
-const REGRAS_DO_GOLPE = { jato: REGRAS_DO_PEIXE, bolhas: REGRAS_DO_CAVALO_MARINHO, tinta: REGRAS_DO_POLVO };
+const REGRAS_DO_GOLPE = {
+  jato: REGRAS_DO_PEIXE, bolhas: REGRAS_DO_CAVALO_MARINHO, tinta: REGRAS_DO_POLVO,
+  // Versão 1.2.15 (pedido do dono)
+  leque: { ...REGRAS_DO_CAVALO_MARINHO, golpe: 'leque', distanciaParaAtacar: 5 },
+  laminas: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'laminas', velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  morteiro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'morteiro', velocidadeCorrendo: 3.2, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  rachadura: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'rachadura', distanciaParaAtacar: 5 },
+  raio: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'raio', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+};
 for (const { id, modelo, golpe, topo, voa, boca } of LISTA_DE_BICHOS) {
   TIPOS_DE_MOB[id] = { regras: aumentarRegras({ ...REGRAS_DO_GOLPE[golpe], alturaDoNumero: topo, voa, boca }), ...mobAbissal(modelo) };
 }

@@ -119,6 +119,7 @@ import { criarAtaqueDoMar } from './ataqueDoMar.js';
 import { comecarSopro, soprarBolhas, GOLPES_DOS_BICHOS } from './tirosDosMobs.js';
 import { esquecerGolpesPedidos, ordens } from './ordensDaSala.js';
 import { criarJatosDeAgua } from './jatoDeAgua.js';
+import { criarGolpesDosMobs, ehGolpeDesenhado } from './golpesDosMobs.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
@@ -132,7 +133,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular, tentarMergulhar, estaNaAlturaDoGolpe,
+  tentarPular, tentarMergulhar, estaNaAlturaDoGolpe, acertarUmaVez,
 } from './combate.js';
 import {
   atualizarMobPego, capturarMob, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
@@ -682,7 +683,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     lerChefe: () => mapa.chefe,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
     // O ataque dos bichos: tiros, um de cada vez (versão 1.1.1, tirosDosMobs.js), ou o jato do peixe
-    comecarSopro: (mob) => (mob.regras.soltaJato ? mapa.jatos.comecar(mob) : comecarSopro(mob, numeroDaIlha, contextoDosInimigos.chefeEstaLutando)),
+    comecarSopro(mob) {
+      const { chefeEstaLutando } = contextoDosInimigos;
+      if (mob.regras.soltaJato) mapa.jatos.comecar(mob);
+      else if (ehGolpeDesenhado(mob.regras.golpe)) mapa.golpesDosMobs.comecar(mob, numeroDaIlha, chefeEstaLutando);
+      else comecarSopro(mob, numeroDaIlha, chefeEstaLutando);
+    },
     soprar(mob, segundos) {
       // O jato do peixe (versão 1.1.7, jatoDeAgua.js)
       if (mob.regras.soltaJato) {
@@ -690,7 +696,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         if (espirrou) tocarJatoDeAgua();
         return espirrou;
       }
-      const sairam = tempoDesmaiado < 0 && mapa.projeteis ? soprarBolhas(mapa.projeteis, mob, segundos) : 0;
+      if (ehGolpeDesenhado(mob.regras.golpe)) return mapa.golpesDosMobs.soprar(mob, segundos, jogador.modelo.position);
+      const sairam = tempoDesmaiado < 0 && mapa.projeteis ? soprarBolhas(mapa.projeteis, mob, segundos, jogador.modelo.position) : 0;
       if (sairam > 0) tocarBolhaSoprada();
       return sairam;
     },
@@ -822,6 +829,19 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
         acertarComTiro: (tiro) => golpeEspalhado.acertarComTiro(tiro),
+        aoLimpar: (soDosBichos) => novoMapa.golpesDosMobs?.limpar(soDosBichos),
+      });
+      // Os golpes dos bichos que não são tiros (versão 1.2.15)
+      novoMapa.golpesDosMobs = criarGolpesDosMobs(novoMapa.cena, OPCOES_DOS_MAPAS, {
+        listarAlvos: () => inimigosDaIlha,
+        podeAcertar: (alvo, altura) => golpeEspalhado.podeAcertar(alvo, altura),
+        acertarAlvo: (golpe, alvo, direcaoX, direcaoZ) => acertarUmaVez(combate, golpe, alvo, direcaoX, direcaoZ),
+        ferirJogador: (x, z) => ferirDeLeve(x, z, true),
+        explodir(x, z) {
+          nuvensDeFumaca.emitir(x, 0.3, z, 0.7);
+          tocarBaqueDeMadeira();
+        },
+        tocar: (golpe) => (golpe === 'raio' ? tocarChoque() : tocarFogo()),
       });
       novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
@@ -2738,6 +2758,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       golpeEspalhado.atualizar(segundosDesdeUltimoQuadro, segundosDoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
+      mapa.golpesDosMobs?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, lerAlturaParaApanhar());
       // Projéteis (versão 1.0.36): chefes e bichos
       tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;
       mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, mapa.lerCentroDaIlha(), lerAlturaParaApanhar());
