@@ -4,7 +4,10 @@
 // Desde os bichos abissais, vale o golpe (regras.golpe): jato, bolhas ou tinta, os destes três, e desde a versão 1.2.15:
 // - leque             duas rodas, uma nos vãos da outra     bolhas que saltam do chão
 // - lâminas           seis se abrem em redemoinho           oito, também
-// - morteiro, rachadura e raio: em volta toda (golpesDosMobs.js)
+// - cata-vento        três braços de lascas, girando          lascas que saltam do chão
+// - olhos             uma roda                               olhos que saltam do chão
+// - bola de gelo      quatro, que estouram em lascas          lascas, também
+// - os de golpesDosMobs.js (morteiro, rachadura, raio, choque e muro): em volta toda
 // - peixe             o jato dá voltas com ele              um splash em volta (versão 1.1.44)
 // - cavalo-marinho    uma roda de bolhas                    bolhas que saltam do chão
 // - polvo             espiral de gotas de tinta             uma poça de tinta que espirra em volta
@@ -29,6 +32,9 @@ const TIROS = {
   bolhas: { tiro: 'bolhaDoJogador', noGiro: 14, noMergulho: 10 },
   leque: { tiro: 'bolhaDoJogador', noGiro: 16, noMergulho: 10, rodas: 2 },
   laminas: { tiro: 'laminaDoJogador', noGiro: 6, noMergulho: 8, curva: 2.6, semSalto: true },
+  catavento: { tiro: 'lascaDoJogador', noGiro: 9, noMergulho: 14, ehEspiral: true, bracos: 3 },
+  olhos: { tiro: 'olhoDoJogador', noGiro: 12, noMergulho: 10 },
+  bolaDeGelo: { tiro: 'bolaDeGeloDoJogador', noGiro: 4, tiroDoMergulho: 'lascaDoJogador', noMergulho: 14 },
   tinta: { tiro: 'tintaDoJogador', noGiro: 18, noMergulho: 12, ehEspiral: true, fazPoca: true },
 };
 const VELOCIDADE = 6.2; // m/s
@@ -116,7 +122,7 @@ export function criarGolpeEspalhado(jogador, acoes) {
     const quantidade = ehGiro ? tiros.noGiro : tiros.noMergulho;
     for (let i = 0; i < quantidade; i++) {
       const ritmo = ehGiro && tiros.rodas && i % tiros.rodas ? 0.62 : 1; // a segunda roda vai atrás
-      soltarTiro(golpe, tiros.tiro, golpe.angulo + (i / quantidade) * UMA_VOLTA, ehGiro || tiros.semSalto ? null : SALTO, tiros.curva, ritmo);
+      soltarTiro(golpe, (!ehGiro && tiros.tiroDoMergulho) || tiros.tiro, golpe.angulo + (i / quantidade) * UMA_VOLTA, ehGiro || tiros.semSalto ? null : SALTO, tiros.curva, ritmo);
     }
     if (ehGiro || !tiros.fazPoca) return;
     acoes.lerMapa().cena.add(poca);
@@ -197,7 +203,9 @@ export function criarGolpeEspalhado(jogador, acoes) {
         const girou = jogador.modelo.rotation.y - anguloAnterior;
         const primeira = gotasQueSairam;
         for (; gotasQueSairam < devemTerSaido; gotasQueSairam++) {
-          soltarTiro(golpe, tiros.tiro, anguloAnterior + girou * ((gotasQueSairam - primeira + 1) / (devemTerSaido - primeira)));
+          const angulo = anguloAnterior + girou * ((gotasQueSairam - primeira + 1) / (devemTerSaido - primeira));
+          const bracos = tiros.bracos ?? 1;
+          for (let braco = 0; braco < bracos; braco++) soltarTiro(golpe, tiros.tiro, angulo + (braco / bracos) * UMA_VOLTA);
         }
         mob.bafo = 1;
       }

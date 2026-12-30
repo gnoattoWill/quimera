@@ -9,6 +9,9 @@
 // Desde os bichos abissais, o desenho é o do golpe (regras.golpe), e desde a 1.2.15 (pedido do dono) cada bicho ganha o seu:
 // - Pepino-mil-dedos, leque: cinco bolhas de uma vez; o leque seguinte passa nos vãos do anterior
 // - Sem-cara, lâminas: duas de vento, que se abrem, se cruzam onde o jogador estava e voltam para ele
+// - Três-pontas, cata-vento: três braços de lascas de gelo, que giram com ele (versão 1.2.16, com os dois seguintes)
+// - Sete-olhos, olhos: aparecem parados em volta dele e partem um a um para onde o jogador estiver (projeteis.js, "parado")
+// - Pelicano, bola de gelo: vai até onde o jogador estava e estoura em 6 lascas (projeteis.js, "lascas")
 // Quem não sopra: o Peixe de pé, com o jato (jatoDeAgua.js), e os de golpesDosMobs.js.
 
 import { LISTA_DE_BICHOS } from './bichosDasIlhas.js';
@@ -24,6 +27,8 @@ const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
 // bolha: o tipo em projeteis.js; quantidade: na ilha 1; aMais: por ilha; intervalo: segundos entre uma bolha e outra
 // mirar(tiro, i, quantidade): preenche o tiro da bolha i; "lado" (1 ou -1) muda a cada sopro
 // deUmaVez(i): quantas saem juntas na vez i (senão, uma), e mirar(tiro, i, quantidade, qual, distância até o jogador). curva: radianos por segundo
+const GIRO_DO_CATAVENTO = 0.17; // radianos entre uma vez e outra
+const OLHO_PARADO = 0.95; // segundos
 const ENTRE_AS_DO_LEQUE = 0.34; // radianos
 const LAMINAS = { abertura: 1, velocidade: 5.4, perto: 2.4, longe: 6 }; // radianos; m/s; metros: de onde a onde elas se cruzam
 const DESENHOS = {
@@ -53,6 +58,29 @@ const DESENHOS = {
       tiro.duracao = (Math.PI * 2) / curva; // o círculo inteiro
     },
   },
+  catavento: {
+    bolha: 'lascaDeGelo', quantidade: 12, aMais: 2, intervalo: 0.13, gira: true,
+    deUmaVez: () => 3,
+    mirar(tiro, i, quantidade, qual) {
+      tiro.desvio = ((qual + 0.5) / 3) * Math.PI * 2 + i * GIRO_DO_CATAVENTO; // começa com o jogador entre dois braços
+    },
+  },
+  olhos: {
+    bolha: 'olhoDoMob', quantidade: 7, aMais: 1, intervalo: 0.14, velocidade: 4.6, daBoca: 1.25, umAcertoSo: true,
+    deUmaVez: () => 1,
+    mirar(tiro, i, quantidade) {
+      tiro.desvio = (i / quantidade) * Math.PI * 2;
+      tiro.parado = OLHO_PARADO + i * 0.12; // saem mais espaçados do que chegam
+    },
+  },
+  bolaDeGelo: {
+    bolha: 'bolaDeGelo', quantidade: 1, aMais: 0.5, intervalo: 0.8, velocidade: 4.4,
+    deUmaVez: () => 1,
+    mirar(tiro, i, quantidade, qual, distancia) {
+      tiro.desvio = 0;
+      tiro.duracao = Math.max(1.5, distancia) / 4.4;
+    },
+  },
   tinta: {
     bolha: 'gotaDeTinta', quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
@@ -62,15 +90,15 @@ const DESENHOS = {
 };
 // ========================================
 
-const tiro = { desvio: 0, curva: 0, duracao: 0 }; // reaproveitado
+const tiro = { desvio: 0, curva: 0, duracao: 0, parado: 0 }; // reaproveitado
 
 // Os botões da sala de testes (versão 1.1.18). tipo: quem dá o golpe (mobs.js)
-const NOMES_DOS_GOLPES = { jato: 'Jato', bolhas: 'Bolhas', tinta: 'Tinta', leque: 'Leque de bolhas', laminas: 'Lâminas de vento', morteiro: 'Bolas de fogo', rachadura: 'Rachadura de fogo', raio: 'Raio do olho' };
+const NOMES_DOS_GOLPES = { jato: 'Jato', bolhas: 'Bolhas', tinta: 'Tinta', leque: 'Leque de bolhas', laminas: 'Lâminas de vento', morteiro: 'Bolas de fogo', rachadura: 'Rachadura de fogo', raio: 'Raio do olho', catavento: 'Cata-vento', olhos: 'Olhos', bolaDeGelo: 'Bola de gelo', choque: 'Choque', muro: 'Muro de pedras' };
 export const GOLPES_DOS_BICHOS = LISTA_DE_BICHOS.map(({ id, nome, golpe }) => ({ nome: NOMES_DOS_GOLPES[golpe] + ' (' + nome + ')', tipo: id }));
 
 // O que cada mob guarda do sopro dele (mob.sopro)
 export function criarSopro() {
-  return { desenho: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
+  return { desenho: null, lote: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
 }
 
 // Quantos nesta ilha: mais nas de depois, menos com o chefe
@@ -85,6 +113,7 @@ export function comecarSopro(mob, numeroDaIlha, chefeEstaLutando) {
   sopro.desenho = DESENHOS[mob.regras.golpe];
   sopro.quantidade = medirQuantidade(sopro.desenho, numeroDaIlha, chefeEstaLutando);
   sopro.feitas = 0;
+  sopro.lote = sopro.desenho.umAcertoSo ? { jaAcertou: false } : null;
   sopro.espera = 0;
   sopro.frente = mob.angulo;
   sopro.lado = -sopro.lado;
@@ -126,16 +155,19 @@ function soprarJuntas(projeteis, mob, segundos, jogador) {
   const distancia = Math.hypot(jogador.x - mob.x, jogador.z - mob.z);
   let sairam = 0;
   for (let qual = 0; qual < quantas && projeteis.contar() < MAXIMO_DE_TIROS_NA_TELA; qual++) {
-    tiro.curva = tiro.duracao = 0;
+    tiro.curva = tiro.duracao = tiro.parado = 0;
     desenho.mirar(tiro, sopro.feitas, sopro.quantidade, qual, distancia);
-    const angulo = sopro.frente + tiro.desvio;
-    const daBoca = desenho.velocidade ? 0.1 : mob.raio + 0.25; // as lâminas saem dele, para o círculo passar no jogador
+    const angulo = sopro.frente + tiro.desvio * (desenho.gira ? sopro.lado : 1);
+    const daBoca = desenho.daBoca ?? (desenho.velocidade ? 0.1 : mob.raio + 0.25); // as lâminas saem dele, para o círculo passar no jogador
     const novo = projeteis.soltar(desenho.bolha, mob.x + Math.sin(angulo) * daBoca, mob.z + Math.cos(angulo) * daBoca, angulo, desenho.velocidade ?? VELOCIDADE, tiro.curva);
     if (!novo) continue;
     novo.duracao = tiro.duracao / RITMO_DOS_TIROS_DOS_BICHOS;
+    novo.parado = tiro.parado;
+    novo.lote = sopro.lote;
     if (mob.regras.voa) Object.assign(novo, { altura: mob.modelo.position.y + ALTURA_DE_QUEM_VOA, desce: true });
     sairam += 1;
   }
+  if (desenho.gira) mob.angulo += sopro.lado * GIRO_DO_CATAVENTO;
   sopro.feitas += 1;
   sopro.espera += desenho.intervalo;
   return sairam;

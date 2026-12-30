@@ -101,6 +101,12 @@ const REGRAS_DO_GOLPE = {
   morteiro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'morteiro', velocidadeCorrendo: 3.2, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
   rachadura: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'rachadura', distanciaParaAtacar: 5 },
   raio: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'raio', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  // Versão 1.2.16
+  catavento: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'catavento', velocidadeCorrendo: 3.2, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  olhos: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'olhos', velocidadeCorrendo: 3.2, tempoDeRecuperar: 1.5 },
+  bolaDeGelo: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolaDeGelo', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
+  choque: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'choque', distanciaParaAtacar: 4.5, tempoDeAviso: 0.7 },
+  muro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'muro', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.5 },
 };
 for (const { id, modelo, golpe, topo, voa, boca } of LISTA_DE_BICHOS) {
   TIPOS_DE_MOB[id] = { regras: aumentarRegras({ ...REGRAS_DO_GOLPE[golpe], alturaDoNumero: topo, voa, boca }), ...mobAbissal(modelo) };

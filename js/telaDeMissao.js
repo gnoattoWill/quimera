@@ -193,6 +193,7 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 const GOLPES_DO_ACERTO_DO_CHEFE = 12; // versão 1.1.23, pedido do dono: a metade (24)
 const GOLPES_DA_ARMADILHA = 6; // versão 1.1.8 (armadilhas.js)
 const DANO_DA_ARMADILHA_NO_BICHO = 12; // versão 1.1.38, pedido do dono: um terço da vida dele
+const SONS_DOS_GOLPES_DOS_MOBS = { morteiro: tocarFogo, rachadura: tocarFogo, raio: tocarChoque, choque: tocarChoque, muro: tocarBaqueDeMadeira }; // golpesDosMobs.js
 const SONS_DAS_ARMADILHAS = { espinhos: tocarEspinhos, fogo: tocarFogo, geloFino: tocarSplash, anemona: tocarChoque };
 // Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
 const GOLPES_DO_PROJETIL = 6; // dos bichos e do mar (era 1)
@@ -841,7 +842,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           nuvensDeFumaca.emitir(x, 0.3, z, 0.7);
           tocarBaqueDeMadeira();
         },
-        tocar: (golpe) => (golpe === 'raio' ? tocarChoque() : tocarFogo()),
+        tocar: (golpe) => SONS_DOS_GOLPES_DOS_MOBS[golpe](),
       });
       novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)

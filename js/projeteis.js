@@ -39,6 +39,7 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // partes: as peças do tiro, [forma, jeito, cores] (pinturaDosTiros.js); criar e obterMaterial: as dos que têm arquivo próprio
 // ehBolha (meio: quanto o meio dela tampa): flutua, treme e estoura crescendo
+// lascas: { tipo, quantas, velocidade }: quando a duração acaba, estoura nestes tiros, em roda
 // tomba: balança para os lados, como uma folha
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
@@ -109,6 +110,28 @@ TIPOS.lamina = {
   ehDeMob: true, cor: 0xbff4e6, corDaMancha: 0x14463c, tomba: true,
   partes: () => [[criarMeiaLua(), 'osso', { funda: 0x3f9c8c, clara: 0xc8fff0, contorno: 0x0e2c34 }]],
 };
+// Três-pontas e Pelicano (versão 1.2.16): lasca de gelo
+const criarLasca = (cores) => [[new THREE.ConeGeometry(0.17, 0.66, 5).rotateX(Math.PI / 2), 'osso', cores]];
+TIPOS.lascaDeGelo = {
+  ehDeMob: true, cor: 0xbfe6ff, corDaMancha: 0x2a4a80, rola: 5,
+  partes: () => criarLasca({ funda: 0x4a8ad8, clara: 0xe8f8ff, contorno: 0x142a5c }),
+};
+// Pelicano: uma bola de neve grande, que incha e estoura em lascas
+const criarBolaDeGelo = () => [[criarBolaTorta(0.4, 0.05), 'neve']];
+TIPOS.bolaDeGelo = {
+  ehDeMob: true, cor: 0xc4dcff, corDaMancha: 0x2a4a80, gira: 6, pulsa: true, maximo: 24,
+  lascas: { tipo: 'lascaDeGelo', quantas: 6, velocidade: 3.6 },
+  partes: criarBolaDeGelo,
+};
+// Sete-olhos: um olho vermelho, que espera parado e parte para cima do jogador
+const criarOlho = (cores) => [
+  [new THREE.SphereGeometry(0.26, 14, 10), 'osso', cores],
+  [new THREE.SphereGeometry(0.15, 12, 9).translate(0, 0.03, 0.15), 'osso', { funda: 0xc02010, clara: 0xff7a3c, contorno: 0x1a0c20 }],
+];
+TIPOS.olhoDoMob = {
+  ehDeMob: true, cor: 0xf0503c, corDaMancha: 0x2a1a40,
+  partes: () => criarOlho({ funda: 0x9a8cc0, clara: 0xfff6ec, contorno: 0x241a48 }),
+};
 // O mar (versão 1.0.50, ataqueDoMar.js): bola d'água, a maior de todas
 TIPOS.bolhaDoMar = {
   ehDeMob: true, cor: 0x7deeff, corDaMancha: 0x0a5a86, pulsa: true,
@@ -123,6 +146,17 @@ TIPOS.bolhaDoJogador = {
 TIPOS.laminaDoJogador = {
   ...TIPOS.lamina, ehDeMob: false, ehDoJogador: true, cor: 0x5aa8ff, duracao: 0.8,
   partes: () => [[criarMeiaLua(), 'osso', { funda: 0x1f6fe0, clara: 0xd4ecff, contorno: 0x0a2a78 }]],
+};
+TIPOS.lascaDoJogador = {
+  ...TIPOS.lascaDeGelo, ehDeMob: false, ehDoJogador: true, duracao: 0.7,
+  partes: () => criarLasca({ funda: 0x1f5fe0, clara: 0xb8e0ff, contorno: 0x0a2a78 }),
+};
+TIPOS.bolaDeGeloDoJogador = {
+  ...TIPOS.bolaDeGelo, ehDeMob: false, ehDoJogador: true, duracao: 0.34, lascas: { tipo: 'lascaDoJogador', quantas: 5, velocidade: 5 },
+};
+TIPOS.olhoDoJogador = {
+  ...TIPOS.olhoDoMob, ehDeMob: false, ehDoJogador: true, duracao: 0.8,
+  partes: () => criarOlho({ funda: 0x2f6fe0, clara: 0xe4f0ff, contorno: 0x0a2a78 }),
 };
 TIPOS.tintaDoJogador = {
   ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, duracao: 0.8,
@@ -194,6 +228,8 @@ export function criarProjeteis(cena, eventos) {
     tiro.tamanho = 1;
     tiro.golpe = null; // os do jogador (golpeEspalhado.js)
     tiro.subida = 0;
+    tiro.lote = null; // { jaAcertou }: os tiros de um ataque só; quando um acerta, os outros estouram
+    tiro.parado = 0; // segundos esperando no lugar, sem machucar; depois mira no jogador (Sete-olhos)
     tiro.duracao = 0; // só deste tiro, no lugar da do tipo
     tiro.desce = false; // de um bicho que voa: desce até a altura de sempre
     if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
@@ -220,6 +256,14 @@ export function criarProjeteis(cena, eventos) {
     if (tiro.subida < 0 && tiro.altura <= pedida) tiro.subida = 0;
   }
 
+  function estourarEmLascas({ x, z, altura, angulo, golpe }, { tipo, quantas, velocidade }) {
+    for (let i = 0; i < quantas; i++) {
+      const lasca = soltar(tipo, x, z, angulo + ((i + 0.5) / quantas) * Math.PI * 2, velocidade);
+      if (lasca) Object.assign(lasca, { altura, golpe });
+    }
+    eventos.aoEstourar(x, altura, z);
+  }
+
   function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro, alturaDoJogador) {
     tiro.tempo += segundos;
     if (tiro.sumindo >= 0) {
@@ -236,13 +280,24 @@ export function criarProjeteis(cena, eventos) {
       }
       return true;
     }
+    if (tiro.lote?.jaAcertou) {
+      tiro.sumindo = 0;
+      return true;
+    }
     if (grupo.tipo.ehDoJogador || tiro.desce) mudarAltura(tiro, segundos);
+    if (tiro.parado > 0) {
+      tiro.parado -= segundos;
+      tiro.angulo = Math.atan2(jogador.x - tiro.x, jogador.z - tiro.z); // olha para ele
+      return true;
+    }
     tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
     tiro.z += direcaoZ * tiro.velocidade * segundos;
-    if (tiro.tempo >= (tiro.duracao || (grupo.tipo.duracao ?? VIDA_MAXIMA)) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
+    const acabou = tiro.tempo >= (tiro.duracao || (grupo.tipo.duracao ?? VIDA_MAXIMA));
+    if (acabou && grupo.tipo.lascas) estourarEmLascas(tiro, grupo.tipo.lascas);
+    if (acabou || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
       tiro.sumindo = 0;
       return true;
     }
@@ -258,6 +313,7 @@ export function criarProjeteis(cena, eventos) {
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) {
         tiro.sumindo = 0;
         if (grupo.tipo.cega) eventos.cegar();
+        if (tiro.lote) tiro.lote.jaAcertou = true;
       }
     }
     return true;
