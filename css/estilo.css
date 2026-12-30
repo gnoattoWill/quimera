@@ -489,7 +489,6 @@ html, body {
 }
 
 /* Letras brancas e gordas com contorno marrom (o contorno fica por fora da letra) */
-#avisoDaCena,
 #saldoDoBloqueio,
 #dicaDoBloqueio {
   color: var(--letraBranca);
@@ -1342,18 +1341,6 @@ body.naLoja #avisoDePremio, body.emApresentacao #avisoDePremio { display: none; 
 #botoesDoBilhete button[hidden] { display: none; }
 #botaoRelerBilhetes { margin-bottom: 8px; }
 
-/* Cenas de chegada: "TAPA!", "YOINK!" */
-#avisoDaCena {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 17%;
-  padding: 0 12px;
-  text-align: center;
-  pointer-events: none;
-  font-size: min(48px, 10vw);
-  animation: entrarVitoria 0.3s ease-out;
-}
 #contagemDeChegadas { font-weight: bold; color: #ffb0cc; }
 #creditos {
   position: fixed;

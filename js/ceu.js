@@ -9,7 +9,6 @@
 // cilindro põe a imagem inteira nessa faixa, com mais detalhe.
 // A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
 import * as THREE from 'three';
-import { BIOMA_TROPICAL } from './biomas.js';
 
 const RAIO_DO_CEU = 50; // metros (a câmera enxerga até 60)
 // Ângulos (graus, para cima da linha reta) que a imagem cobre, de baixo para cima
@@ -40,7 +39,8 @@ const ANGULO_DO_FIM_DO_DEGRADE = -4;
 const CORES_DO_DIA_DOS_CEUS = {
   // Visual neutro (versão 0.20.65): o mesmo céu de fumaça que era o do Cerrado
   neutro: { alto: COR_DO_ALTO_DO_CERRADO, horizonte: COR_DO_HORIZONTE_DO_CERRADO },
-  tropical: { alto: BIOMA_TROPICAL.ceuAlto, horizonte: BIOMA_TROPICAL.corDaNeblina },
+  // Ilhas tropicais (versão 1.0.7): azul-claro em cima, quase branco no horizonte
+  tropical: { alto: 0x3aa6f2, horizonte: 0xc6ecff },
 };
 
 const CODIGO_DOS_VERTICES_DO_DEGRADE = `

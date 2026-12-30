@@ -8,30 +8,19 @@
 // Aqui fica o que aparece e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
 
 import { ordens, esquecerOrdens } from './ordensDaSala.js';
-import { BICHOS_DAS_ILHAS } from './bichosDasIlhas.js';
+import { BICHOS_DO_CATALOGO } from './catalogo.js';
+import { CENA_DO_FINAL, CENA_DO_PIQUENIQUE } from './historia.js';
 
-// ilha: um tipo de mapaDaArena.js, ou um dos encontros raros; modelo: o nome no visualizador (?visualizar=)
+// ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
   { ilha: 'tropical', nome: 'Tamarutaca', modelo: 'tamarutaca' },
-  { ilha: 'lama', nome: 'Crocodilo', modelo: 'crocodilo' }, // a Tropical com poças
   { ilha: 'vulcanica', nome: 'Moreia', modelo: 'moreia' },
-  { ilha: 'gelo', nome: 'Foca-leopardo', modelo: 'focaLeopardo' },
-  { ilha: 'abismo', nome: 'Tamboril', modelo: 'tamboril' },
-  { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
-  // Os minichefes (minichefes.js): cada um na ilha do bioma dele
-  { ilha: 'baiacu', nome: 'Baiacu', modelo: 'baiacu' },
-  { ilha: 'fornalha', nome: 'Caranguejo-chaminé', modelo: 'fornalha' },
-  { ilha: 'morsa', nome: 'Morsa-cega', modelo: 'morsa' },
-  { ilha: 'sombrinha', nome: 'Lula-sombrinha', modelo: 'sombrinha' },
-  { ilha: 'martelo', nome: 'Martelo-âncora', modelo: 'martelo' },
 ];
-const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanica', nome: 'Vulcânica' }, { ilha: 'gelo', nome: 'Gelo' }, { ilha: 'abismo', nome: 'Abismo' }];
-const NOMES_DAS_ILHAS_DOS_BICHOS = { tropical: 'Tropical', vulcanica: 'Vulcânica', gelo: 'Gelo', abismo: 'Abismo', navio: 'Navio' };
-const SO_NO_NAVIO = 'navio'; // a luta do Kraken depende do convés: ele não vai para a sala quadriculada
+const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanica', nome: 'Vulcânica' }];
 const RITMO_LENTO = 0.25;
 
 // acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(),
-//   verFinal(cena), jogarBichosNoMar(),
+//   verFinal(cena), verAbertura(depoisDoFinal), verComemoracao(), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), lerGolpesDoChefe(), mandarChefe(golpe),
 //   golpesDosBichos, mandarBicho(golpe), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
 //   lerOndeEsta() ('casa', 'onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
@@ -43,7 +32,7 @@ export function criarSalaDeTestes(acoes) {
     ilha: 'debug', // onde ele está: 'debug' (a sala quadriculada) ou uma ilha
     chefe: 'tropical', // de quem são os botões: a ilha dele, em CHEFES_DA_SALA
     querIlhaDele: false,
-    bicho: 'peixeDePe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
+    bicho: 'peixe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
     montar,
@@ -120,7 +109,7 @@ export function criarSalaDeTestes(acoes) {
   // Vai para o lugar onde o chefe escolhido luta
   function irAoChefe(ilha) {
     sala.chefe = ilha;
-    sala.ilha = sala.querIlhaDele || ilha === SO_NO_NAVIO ? ilha : 'debug';
+    sala.ilha = sala.querIlhaDele ? ilha : 'debug';
     acoes.trocarIlha(sala.ilha);
   }
   // Os golpes viram botões, e mais dois dizem como atacar (valem para o chefe e para os bichos)
@@ -135,7 +124,7 @@ export function criarSalaDeTestes(acoes) {
       ]),
       criarDica('Repetir: o golpe que você tocar não para mais. Parado: só atacam quando você manda.'),
       ...(chefe ? montarGrupo('Golpes: ' + chefe.nome, acoes.lerGolpesDoChefe().map((golpe) => criarGolpe(golpe, 'golpeDoChefe', acoes.mandarChefe))) : []),
-      ...montarGrupo('Golpe do bicho escolhido', acoes.golpesDosBichos.filter(({ tipo }) => tipo === sala.bicho).map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
+      ...montarGrupo('Golpes dos bichos', acoes.golpesDosBichos.map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
     ];
   }
   // Aceso: é o que está se repetindo
@@ -181,7 +170,7 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = ilha;
         acoes.trocarIlha(ilha, true);
       }))),
-      ...Object.entries(BICHOS_DAS_ILHAS).flatMap(([ilha, bichos]) => montarGrupo('Bichos: ' + NOMES_DAS_ILHAS_DOS_BICHOS[ilha], bichos.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id)))),
+      ...montarGrupo('Bicho', BICHOS_DO_CATALOGO.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id))),
       ...montarGrupo('O que fazer com o bicho', [
         criarAcao('Soltar 1', () => acoes.soltarBichos(1, sala.bicho)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5, sala.bicho)),
@@ -192,11 +181,15 @@ export function criarSalaDeTestes(acoes) {
       ]),
       ...montarGrupo('Macaquinho e tempo', [...criarBotoesDeSempre(), criarAcao('Cair no mar', acoes.cairNoMar)]),
       ...montarEditor(),
-      // Uma cena para cada chegada; a 5ª é o final verdadeiro, e a 6ª, o piquenique em paz
-      ...montarGrupo('Ilha da macaquinha', [1, 2, 3, 4, 5, 6].map((cena) => criarAcao('Cena ' + cena, () => {
-        sala.ilha = 'final'; // sem chefe
-        acoes.verFinal(cena);
-      }))),
+      ...montarGrupo('Cenas', [
+        criarAcao('Abertura', () => acoes.verAbertura(false)),
+        criarAcao('Abertura depois do final', () => acoes.verAbertura(true)),
+        criarAcao('Fim de ilha', acoes.verComemoracao),
+        ...[['Final', CENA_DO_FINAL], ['Piquenique', CENA_DO_PIQUENIQUE]].map(([nome, cena]) => criarAcao(nome, () => {
+          sala.ilha = 'final'; // sem chefe
+          acoes.verFinal(cena);
+        })),
+      ]),
       ...montarGrupo('Sala de testes', [criarAcao('Sair dos testes', acoes.sair)]),
     ];
   }

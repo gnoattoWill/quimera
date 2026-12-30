@@ -1,15 +1,14 @@
 // A sala quadriculada dos testes (versão 1.1.18, pedido do dono: "uma sala que pareça uma debug room"): chão e paredes
 // em xadrez cinza e laranja, uma linha a cada 2 m (um bloco) e números que dizem quantos metros faltam até o meio. No canto,
 // um poste com a altura marcada e blocos de 1, 2 e 3 m; no meio do caminho, dois blocos que servem de obstáculo.
-// Qualquer chefe luta aqui, menos o Kraken, que precisa do navio: os buracos da Moreia e as poças do Crocodilo só aparecem
-// quando o chefe é deles (vestirPara). Quem a põe no mundo é mapaDaArena.js, no lugar de uma ilha.
+// Qualquer chefe luta aqui: os buracos da Moreia só aparecem quando o chefe é ela (vestirPara). Quem a põe no mundo é mapaDaArena.js, no lugar de uma ilha.
 import * as THREE from 'three';
+import { BIOMA_VULCANICO } from './biomas.js';
 import { criarGrade, fecharGrade, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
-import { BURACOS, criarBuracosDaMoreia } from './ilhaDeBlocos.js';
-import { NIVEL_DO_MAR } from './ilhas.js';
+import { BURACOS } from './ilhaDeBlocos.js';
+import { adicionarBuraco, NIVEL_DO_MAR } from './ilhas.js';
 import { Malha } from './malhaDeCores.js';
 import { obterMaterial } from './personagem.js';
-import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
 
 // ===== Valores para ajustar testando =====
 const BLOCOS_ATE_A_PAREDE = 5; // a partir do bloco do meio: a sala tem 22 m de lado
@@ -163,22 +162,20 @@ export function criarModeloDaSalaDeDebug(opcoes) {
   };
   const solidosLocais = [...BLOCOS.map(([x, z, metros]) => criarCaixa(x, z, LADO_DO_BLOCO, metros, false)), criarCaixa(POSTE.x, POSTE.z, POSTE.lado, POSTE.metros, true)];
 
-  const buracos = criarBuracosDaMoreia(opcoes);
-  const lama = criarChaoDeLama(opcoes);
-  grupo.add(buracos, lama);
+  const buracos = new THREE.Group();
+  for (const [x, z] of BURACOS) adicionarBuraco(buracos, BIOMA_VULCANICO.paleta, opcoes, x, z);
+  grupo.add(buracos);
 
   const grade = criarGrade(BLOCOS_ATE_A_PAREDE, BLOCOS_ATE_A_PAREDE);
   for (const [coluna, linha] of grade.todos) grade.por(coluna, linha);
   fecharGrade(grade);
 
   const modelo = {
-    grupo, solidosLocais, grade, buracosLocais: [], pocasLocais: [],
+    grupo, solidosLocais, grade, buracosLocais: [],
     desenharPiso() {}, // já nasce desenhada
     vestirPara(dono) {
       buracos.visible = dono === 'vulcanica';
-      lama.visible = dono === 'lama';
       modelo.buracosLocais = buracos.visible ? BURACOS : [];
-      modelo.pocasLocais = lama.visible ? POCAS : [];
     },
   };
   return modelo;

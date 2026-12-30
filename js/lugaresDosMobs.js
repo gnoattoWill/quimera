@@ -21,7 +21,7 @@ for (const { raio, lugares } of VOLTAS) {
   }
 }
 
-// O chefe conta como obstáculo? (não: escondido no buraco ou na lama, derrotado, fora da luta)
+// O chefe conta como obstáculo? (não: escondido no buraco, derrotado, fora da luta)
 export const chefeOcupaLugar = (chefe) => Boolean(chefe?.estaLutando && !chefe.estaEscondido && !chefe.foiDerrotado);
 
 // Escreve o melhor lugar em "saida" ({ x, z }) e o devolve. ocupados: lista de { x, z }.

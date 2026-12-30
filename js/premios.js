@@ -13,7 +13,7 @@ const FORCA_A_MAIS = [15, 30]; // por cento
 // ========================================
 
 export const PREMIO_DA_PRIMEIRA_ILHA = 'moedas'; // de casa sai um caminho só: não há escolha
-export const PREMIO_DO_CHEFE = 'tesouro'; // idem: moedas e conchas (de todos desde a versão 1.1.29; era só do Kraken)
+export const PREMIO_DO_CHEFE = 'tesouro'; // idem: moedas e conchas
 
 const escolherValor = (valores, ehDoChefe) => valores[ehDoChefe ? 1 : 0];
 const ganharDinheiro = (qual) => (combate, ehDoChefe) => {

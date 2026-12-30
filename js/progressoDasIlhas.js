@@ -1,5 +1,5 @@
 // A fila de ilhas do hub (versão 1.1.29, pedido do dono: "sempre que completa uma a próxima é desbloqueada"): a ordem delas
-// e quantas ele já completou. Cada ilha é uma partida: 3 ilhas de bichos e a do chefe (mapaDaArena.js); a última, o navio.
+// e quantas ele já completou. Cada ilha é uma partida: 3 ilhas de bichos e a do chefe (mapaDaArena.js). Desde a versão 1.3.0 (pedido do dono) são duas.
 // No save: personagem.ilhasVencidas = quantas, a partir da primeira
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { chefeEstaAberto } from './catalogo.js';
@@ -9,9 +9,6 @@ import { contarChegadas } from './historia.js';
 export const ILHAS_DA_FILA = [
   { id: 'tropical', nome: 'Tropical', chefe: 'TAMARUTACA' },
   { id: 'vulcanica', nome: 'Vulcânica', chefe: 'MOREIA' },
-  { id: 'gelo', nome: 'Gelo', chefe: 'FOCA-LEOPARDO' },
-  { id: 'abismo', nome: 'Abismo', chefe: 'TAMBORIL' },
-  { id: 'navio', nome: 'Navio', chefe: 'KRAKEN' },
 ];
 export const acharNaFila = (id) => ILHAS_DA_FILA.findIndex((ilha) => ilha.id === id);
 
@@ -20,7 +17,7 @@ export function contarIlhasVencidas() {
   if (!save) return 0;
   // Save de antes: valem os chefes que ele já venceu; quem já chegou até a macaquinha tem todas
   save.ilhasVencidas ??= contarChegadas() > 0 ? ILHAS_DA_FILA.length : ILHAS_DA_FILA.findLastIndex(({ chefe }) => chefeEstaAberto(chefe)) + 1;
-  return save.ilhasVencidas;
+  return Math.min(ILHAS_DA_FILA.length, save.ilhasVencidas); // eram 5 até a versão 1.2.18
 }
 export const contarIlhasLiberadas = () => Math.min(ILHAS_DA_FILA.length, contarIlhasVencidas() + 1);
 

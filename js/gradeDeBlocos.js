@@ -32,25 +32,21 @@ export function fecharGrade(grade) {
   return grade;
 }
 
-// Lê um mapa desenhado ({ canto, blocos }, de mapasDoMundo.js ou do editor). Devolve { grade, gelo (ou null),
+// Lê um mapa desenhado ({ canto, blocos }, de mapasDoMundo.js ou do editor). Devolve { grade,
 // lerLetra(coluna, linha), ehPiso(coluna, linha), meio: { x, z } (do desenho, em metros) }
 export function lerMapa({ canto: [primeiraColuna, primeiraLinha], blocos }) {
   const ultimaColuna = primeiraColuna + blocos[0].length - 1;
   const ultimaLinha = primeiraLinha + blocos.length - 1;
   const tamanho = [Math.max(-primeiraColuna, ultimaColuna), Math.max(-primeiraLinha, ultimaLinha)];
   const grade = criarGrade(...tamanho);
-  const gelo = criarGrade(...tamanho);
   const lerLetra = (coluna, linha) => blocos[linha - primeiraLinha]?.[coluna - primeiraColuna] ?? '.';
   for (const [coluna, linha] of grade.todos) {
     grade.por(coluna, linha, lerLetra(coluna, linha) !== '.');
-    gelo.por(coluna, linha, lerLetra(coluna, linha) === 'l');
   }
-  fecharGrade(gelo);
   return {
     grade: fecharGrade(grade),
-    gelo: gelo.blocos.length > 0 ? gelo : null,
     lerLetra,
-    ehPiso: (coluna, linha) => 'gl'.includes(lerLetra(coluna, linha)), // embaixo do gelo também é piso
+    ehPiso: (coluna, linha) => lerLetra(coluna, linha) === 'g',
     meio: { x: ((primeiraColuna + ultimaColuna) / 2) * TAMANHO_DO_BLOCO, z: ((primeiraLinha + ultimaLinha) / 2) * TAMANHO_DO_BLOCO },
   };
 }

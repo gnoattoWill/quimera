@@ -21,16 +21,12 @@ const TENTATIVAS = 40;
 // Pedras: grupos sorteados. Cada um é uma lista de tamanhos (raio), lado a lado
 const GRUPOS_DE_PEDRAS = [[1.05], [0.95], [0.9, 0.7], [0.75, 1.0], [0.8, 0.9, 0.7]];
 export const MAXIMO_DE_PEDRAS = 8;
-export const MAXIMO_DE_ALTOS = 3; // coqueiros, colunas ou costelas
+export const MAXIMO_DE_ALTOS = 3; // coqueiros ou colunas
 // Por tema: grupos de pedras na ilha de onda, pedras na do chefe, e armadilhas [de, até]
 const QUANTIDADES = {
   tropical: { grupos: [3, 4], doChefe: 3, armadilhas: [3, 5] },
-  lama: { grupos: [0, 0], doChefe: 4, armadilhas: [0, 0] },
   vulcanica: { grupos: [2, 3], doChefe: 3, armadilhas: [3, 4] },
-  gelo: { grupos: [3, 4], doChefe: 4, armadilhas: [4, 6] },
-  abismo: { grupos: [1, 1], doChefe: 1, armadilhas: [3, 4], plantas: 6 },
 };
-export const MAXIMO_DE_PLANTAS = 6;
 export const MAXIMO_DE_ARMADILHAS = 6;
 const ENTRE_ARMADILHAS = 3.4;
 export const RAIO_DO_BLOCO_DE_FOGO = 0.85; // o bloco é um obstáculo também
@@ -76,17 +72,6 @@ function sortearForma(sorteio, ehDoChefe) {
   return fecharGrade(grade);
 }
 
-// O gelo que escorrega: uma mancha de blocos no meio, longe da beira
-function sortearGelo(sorteio, grade, ehDoChefe) {
-  const gelo = criarGradeDaIlha();
-  const comeco = sorteio() * Math.PI * 2;
-  for (const [coluna, linha] of grade.listar()) {
-    const beira = ehDoChefe ? 6.4 : 5.2 + 1.5 * Math.sin(Math.atan2(coluna, linha) * 2 + comeco);
-    if (grade.estaCercado(coluna, linha) && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= beira) gelo.por(coluna, linha);
-  }
-  return fecharGrade(gelo);
-}
-
 // ---------- O que vai em cima ----------
 
 const sortearInteiro = (sorteio, [de, ate]) => de + Math.floor(sorteio() * (ate - de + 1));
@@ -95,13 +80,12 @@ const tapaAPlaca = (x, z, raio) => z < -2 && Math.abs(x) < 1 + raio;
 const medirAte = ([ax, az], x, z) => Math.hypot(x - ax, z - az);
 const estaNoCaminho = (x, z, folga) => ENTRADAS.some((ponto) => medirAte(ponto, x, z) < 2.2 + folga) || SAIDAS.some((ponto) => medirAte(ponto, x, z) < 1.7 + folga);
 
-// evitar: círculos onde nada pode ficar ({ x, z, raio }): as poças e os buracos do chefe
-function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
+// evitar: círculos onde nada pode ficar ({ x, z, raio }): os buracos do chefe
+function sortearObjetos(sorteio, tipo, grade, ehDoChefe, evitar) {
   const quantidades = QUANTIDADES[tipo];
   const solidos = []; // tudo o que bloqueia: { x, z, raio }
   const pedras = [];
   const altos = [];
-  const plantas = [];
   const armadilhas = [];
   const longeDoMeio = ehDoChefe ? 3.4 : 1.6;
   const estaLivre = (x, z, raio, folga) => grade.cabe(x, z, raio + 0.3) && !estaNoCaminho(x, z, raio) && !tapaAPlaca(x, z, raio) && Math.hypot(x, z) > longeDoMeio + raio
@@ -110,17 +94,7 @@ function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
   const tentar = (vezes, fazer) => { for (let vez = 0; vez < vezes; vez++) if (fazer()) return true; return false; };
   const sortearPonto = () => [(sorteio() * 2 - 1) * 9, (sorteio() * 2 - 1) * 9];
 
-  for (let i = 0; i < (quantidades.plantas || 0); i++) {
-    tentar(40, () => {
-      const [x, z] = sortearPonto();
-      const raio = 0.68;
-      if (!estaLivre(x, z, raio, 2.2)) return false;
-      plantas.push({ x, z, tamanho: 0.94 + sorteio() * 0.08, altura: 1.5 + sorteio() * 0.2, giro: sorteio() * 6 });
-      solidos.push({ x, z, raio });
-      return true;
-    });
-  }
-  const grupos = ehDoChefe ? Array.from({ length: quantidades.doChefe }, () => [tipo === 'lama' ? 0.72 : 0.9 + sorteio() * 0.15])
+  const grupos = ehDoChefe ? Array.from({ length: quantidades.doChefe }, () => [0.9 + sorteio() * 0.15])
     : Array.from({ length: sortearInteiro(sorteio, quantidades.grupos) }, () => GRUPOS_DE_PEDRAS[Math.floor(sorteio() * GRUPOS_DE_PEDRAS.length)]);
   for (const tamanhos of grupos) {
     if (pedras.length + tamanhos.length > MAXIMO_DE_PEDRAS) continue;
@@ -153,7 +127,7 @@ function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
     });
   }
   if (!ehDoChefe) {
-    const podem = (tipo === 'gelo' ? gelo : grade).listar().filter(([coluna, linha]) => grade.estaCercado(coluna, linha));
+    const podem = grade.listar().filter(([coluna, linha]) => grade.estaCercado(coluna, linha));
     for (let quantas = sortearInteiro(sorteio, quantidades.armadilhas); quantas > 0 && podem.length > 0; quantas--) {
       tentar(30, () => {
         const [coluna, linha] = podem[Math.floor(sorteio() * podem.length)];
@@ -171,7 +145,7 @@ function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
       });
     }
   }
-  return { pedras, altos, plantas, armadilhas, solidos };
+  return { pedras, altos, armadilhas, solidos };
 }
 
 // O bloco de fogo olha para o lado (dos quatro) em que o fogo vai mais longe
@@ -219,15 +193,14 @@ export function temCaminhoLivre(grade, solidos, armadilhas, tipo) {
   return SAIDAS.every(([x, z]) => visitados[lerCasa(z) * LADO_DO_MAPA + lerCasa(x)] === 1);
 }
 
-// Devolve { grade, gelo (ou null), pedras, altos, plantas, armadilhas }
+// Devolve { grade, pedras, altos, armadilhas, solidos }
 export function sortearIlha(tipo, ehDoChefe, sorteio, evitar = []) {
   let ilha = null;
   for (let vez = 0; vez < TENTATIVAS; vez++) {
     const grade = sortearForma(sorteio, ehDoChefe);
-    const gelo = tipo === 'gelo' ? sortearGelo(sorteio, grade, ehDoChefe) : null;
-    ilha = { grade, gelo, ...sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) };
+    ilha = { grade, ...sortearObjetos(sorteio, tipo, grade, ehDoChefe, evitar) };
     if (temCaminhoLivre(grade, ilha.solidos, ilha.armadilhas, tipo)) return ilha;
   }
   // Nunca deveria chegar aqui: sem nada em cima, o caminho está sempre livre
-  return { ...ilha, pedras: [], altos: [], plantas: [], armadilhas: [], solidos: [] };
+  return { ...ilha, pedras: [], altos: [], armadilhas: [], solidos: [] };
 }

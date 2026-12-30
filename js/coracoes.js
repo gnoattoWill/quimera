@@ -24,26 +24,42 @@ function criarGeometriaDoCoracao() {
   return new THREE.ShapeGeometry(forma, 4);
 }
 
+const criarMaterialDoCoracao = () => aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ff4f93', side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+
+// O beijo que voa na abertura (versão 1.3.0, aberturaDoJogo.js): um coração só, com um brilho claro. Do tamanho dos outros: quem o move muda a escala
+export function criarCoracaoGrande() {
+  const grupo = new THREE.Group();
+  const geometria = criarGeometriaDoCoracao();
+  const coracao = new THREE.Mesh(geometria, criarMaterialDoCoracao());
+  const brilho = new THREE.Mesh(geometria, aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ffc2da', side: THREE.DoubleSide, transparent: true, depthWrite: false })));
+  brilho.scale.set(0.34, 0.24, 1);
+  brilho.position.set(-TAMANHO_DO_CORACAO * 0.42, TAMANHO_DO_CORACAO * 0.32, 0.005);
+  brilho.rotation.z = 0.5;
+  coracao.renderOrder = 6;
+  brilho.renderOrder = 7;
+  grupo.add(coracao, brilho);
+  return grupo;
+}
+
 // Devolve { colocarNaCena(cena), soltar(x, y, z, quantidade), atualizar(segundos, camera), esconderTudo() }
 export function criarCoracoes() {
   const geometria = criarGeometriaDoCoracao();
-  const material = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ff4f93', side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+  const material = criarMaterialDoCoracao();
   // Cada coração tem o próprio material só para sumir sozinho (opacidade)
   const coracoes = [];
   for (let i = 0; i < QUANTIDADE_DE_CORACOES; i++) {
     const malha = new THREE.Mesh(geometria, material.clone());
     malha.visible = false;
     malha.renderOrder = 5;
-    coracoes.push({ malha, tempo: -1, x: 0, y: 0, z: 0, fase: 0, velocidadeZ: 0 });
+    coracoes.push({ malha, tempo: -1, x: 0, y: 0, z: 0, fase: 0 });
   }
   let proximo = 0;
   return {
     colocarNaCena(cena) {
       for (const coracao of coracoes) cena.add(coracao.malha);
     },
-    // Solta "quantidade" corações em volta de (x, y, z). velocidadeZ: além de subir, andam em z
-    // (o beijinho da abertura voa para a câmera, versão 1.0.27)
-    soltar(x, y, z, quantidade = 1, velocidadeZ = 0) {
+    // Solta "quantidade" corações em volta de (x, y, z)
+    soltar(x, y, z, quantidade = 1) {
       for (let i = 0; i < quantidade; i++) {
         const coracao = coracoes[proximo];
         proximo = (proximo + 1) % coracoes.length;
@@ -52,7 +68,6 @@ export function criarCoracoes() {
         coracao.y = y + Math.random() * 0.2;
         coracao.z = z + (Math.random() - 0.5) * 0.5;
         coracao.fase = Math.random() * Math.PI * 2;
-        coracao.velocidadeZ = velocidadeZ * (0.8 + Math.random() * 0.4);
         coracao.malha.visible = true;
       }
     },
@@ -70,7 +85,7 @@ export function criarCoracoes() {
         malha.position.set(
           coracao.x + Math.sin(coracao.fase + coracao.tempo * 4) * BALANCO,
           coracao.y + coracao.tempo * VELOCIDADE_DE_SUBIR,
-          coracao.z + coracao.tempo * coracao.velocidadeZ
+          coracao.z
         );
         malha.quaternion.copy(camera.quaternion);
         malha.scale.setScalar(Math.min(1, fracao * 6) * (1 + fracao * 0.4)); // nasce rápido e cresce

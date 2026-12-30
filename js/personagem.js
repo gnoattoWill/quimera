@@ -97,7 +97,7 @@ export function obterMaterialDoContorno(opcoes) {
 }
 
 // Contorno das folhas (mechas, orelhas): preto dos dois lados, atrás da folha
-export function obterMaterialDoContornoDaFolha(opcoes) {
+function obterMaterialDoContornoDaFolha(opcoes) {
   const chave = 'contornoDaFolha|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     materiaisGuardados.set(chave, prepararComCurvatura(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.DoubleSide }), opcoes));

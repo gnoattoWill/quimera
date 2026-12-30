@@ -207,7 +207,7 @@
 - [x] Pedidos do dono depois da R12.
   - [x] **Versão 1.0.49:** duas ilhas para escolher, Kraken sem o final da boca, totem removido (GDD 9.0.49).
   - [x] **Versão 1.0.50:** mais bullet hell: desenho novo na fase 2 de cada chefe, segundo desenho dos bichos da ilha 3 em diante, e fileiras de bolhas que vêm do mar durante a onda (GDD 9.0.50).
-- [x] Hub novo (pedidos do dono).
+- [ ] Hub novo (pedidos do dono).
   - [x] **Versão 1.0.51:** pérola como moeda única, 1 por onda vencida; Vovô Macaco removido (GDD 9.0.51).
   - [x] **Versão 1.0.52:** conserto do carregamento do jogo (GDD 9.0.52).
   - [x] **Versão 1.0.53:** (GDD 9.0.53) hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
@@ -224,12 +224,12 @@
   - [x] **Versão 1.0.64:** (GDD 9.0.64) sem mira: ataca para onde olha; chefe sem invencibilidade; tiros mais espaçados e mais lentos.
   - [x] **Versão 1.0.65:** (GDD 9.0.65) mira automática de volta, só de perto (2 m).
   - [x] **Versão 1.0.66:** (GDD 9.0.66) Tamarutaca: um soco, uma onda de areia.
-  - [x] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
+  - [ ] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
     - [x] **Versão 1.0.67:** Moreia aprovada, na luta e sem o modelo antigo; os outros 6 na luta e no visualizador.
     - [x] **Versão 1.0.68:** os outros 6 refeitos mais parecidos com os antigos (cores, sobrancelhas, cracas, arpões, muitos olhos no Kraken).
     - [x] **Versão 1.0.69:** os 6 aprovados e os modelos antigos apagados; sem arpões nem feridas abertas; o olho saltado da careta não atravessa mais a sobrancelha.
     - [x] **Versão 1.0.70:** as cores dos arquivos do dono nos chefes; contorno preto no peixe, igual ao do macaquinho, e o peixe antigo apagado.
-    - [x] **Versão 1.2.14:** o tentáculo das cenas de chegada é o mesmo da luta (GDD 9.2.14).
+    - [ ] Refazer no mesmo estilo o tentáculo das cenas de chegada.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
@@ -258,16 +258,4 @@
   - [x] **Versão 1.2.3:** tapa com uma mão e depois a outra; Tamarutaca usa sempre o um-dois de perto; coqueiro novo; bichos de cores planas e com poucos detalhes (GDD 9.2.3).
   - [x] **Versão 1.2.4:** cratera no chão e fumaça subindo onde o terreno é destruído (GDD 9.2.4).
   - [x] **Versão 1.2.5:** a cratera cobre só o bloco do chão dela (GDD 9.2.4).
-  - [x] **Versão 1.2.6:** bichos abissais, etapa 1: 15 bichos novos, três por ilha (GDD 9.2.6).
-  - [x] **Versão 1.2.7:** bichos abissais, etapa 2: cara nova da Tamarutaca, Moreia, Foca-leopardo e Tamboril, que se transformam na 2ª fase (GDD 9.2.7).
-  - [x] **Versão 1.2.8:** bichos abissais, etapa 3: Kraken gigante, com 3 fases e 7 golpes, e o convés que cai e volta (GDD 9.2.8).
-  - [x] **Versão 1.2.9:** bichos abissais, etapa 4: cenários das 5 ilhas, com cores novas, beira reta, horizonte desenhado e peças (GDD 9.2.9).
-  - [x] **Versão 1.2.10:** bichos abissais, etapa 5: 5 minichefes, um por ilha, como encontro raro (GDD 9.2.10). Os golpes novos dos 4 chefes de ilha ficam para quando ele pedir.
-  - [x] **Versão 1.2.11:** o Martelo-âncora aparece às vezes no convés, antes do Kraken (GDD 9.2.11).
-  - [x] **Versão 1.2.12:** golpes novos da Tamarutaca e da Moreia (GDD 9.2.12).
-  - [x] **Versão 1.2.13:** golpes novos da Foca-leopardo e do Tamboril (GDD 9.2.13).
-  - [x] **Versão 1.2.14:** o tentáculo das cenas de chegada é o mesmo da luta com o Kraken (GDD 9.2.14).
-  - [x] **Um ataque para cada bicho** (pedido do dono):
-    - [x] **Versão 1.2.15:** Tropical e Vulcânica (GDD 9.2.15).
-    - [x] **Versão 1.2.16:** Gelo e Abismo (GDD 9.2.16).
-    - [x] **Versão 1.2.17:** Navio (GDD 9.2.17).
+  - [x] **Versão 1.3.0:** volta à 1.2.5; só a Tropical (Tamarutaca) e a Vulcânica (Moreia); cenas novas de abertura, fim de ilha e final (GDD 9.3.0).

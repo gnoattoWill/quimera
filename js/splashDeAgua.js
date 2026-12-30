@@ -243,7 +243,7 @@ export function criarEspirrosDeAgua() {
       luzDaIlha = corDaEspuma; // a mesma cor, não uma cópia: acompanha a troca de bioma
       for (const { grupo } of splashes) cena.add(grupo);
     },
-    // ehGolpe: a água do jogador, sempre clara (no Abismo, a do mar é escura)
+    // ehGolpe: a água do jogador, sempre clara (na vulcânica, a do mar é escura)
     emitir(x, y, z, tamanho = 1, ehGolpe = false) {
       const { grupo, uniforms, coroa } = splashes[proximo];
       proximo = (proximo + 1) % QUANTIDADE;

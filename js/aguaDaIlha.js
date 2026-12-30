@@ -8,7 +8,6 @@
 // A costa vem de fora (o arquipélago diz onde cada ilha e cada ponte cortam a água), então a
 // espuma acompanha a ilha que sobe e a que afunda.
 import * as THREE from 'three';
-import { BIOMA_TROPICAL } from './biomas.js';
 import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
@@ -19,9 +18,13 @@ import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
 const DIVISOES_DO_PLANO = 64; // para a curvatura do mundo dobrar a água
+const COR_DA_ESPUMA = new THREE.Color(0xffffff);
+const COR_DO_RASO = new THREE.Color(0x8ff0e4);
+const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
+const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
 const TOM_DO_XADREZ = 0.935; // um bloco sim e outro não
-// espuma, raso, meio, fundo e luz (linhas de luz e brilhinhos)
-export const MAR_TROPICAL = Object.fromEntries(Object.entries(BIOMA_TROPICAL.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)]));
+const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
+export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
 // ========================================
 
 const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
@@ -38,9 +41,9 @@ export function criarAguaDaIlha() {
     mapaA: { value: SEM_MAPA },
     mapaB: { value: SEM_MAPA },
     mapaC: { value: SEM_MAPA },
-    mapaDaAbertura: { value: SEM_MAPA }, // o mesmo para as 3 primeiras ilhas dela...
+    mapaDaAbertura: { value: SEM_MAPA }, // a ilha vulcânica dela...
     mapaDaFinalDaAbertura: { value: SEM_MAPA }, // ...e o da macaquinha
-    mapaDaPonteDaAbertura: { value: SEM_MAPA }, // e para as 4 pontes
+    mapaDaPonteDaAbertura: { value: SEM_MAPA }, // e para as 2 pontes
     usamMapa: { value: new THREE.Vector3(0, 0, 0) },
     tempoDaAgua: { value: 0 },
     ruido: { value: obterRuido() },
@@ -53,10 +56,10 @@ export function criarAguaDaIlha() {
     mapaDaPonteB: { value: SEM_MAPA },
     ponteA: { value: new THREE.Vector4(0, 0, 0, 0) },
     ponteB: { value: new THREE.Vector4(0, 0, 0, 0) },
-    // Cutscene de abertura (versão 1.0.27): as ilhas 2 a 4, a final e as pontes entre elas
+    // Cutscene de abertura (versão 1.0.27): a ilha vulcânica, a final e as pontes até elas
     // (todas na mesma altura: a mesma costa e o mesmo raso)
-    ilhasDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
-    pontesDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
+    ilhasDaAbertura: { value: [0, 1].map(() => new THREE.Vector2(0, 0)) },
+    pontesDaAbertura: { value: [0, 1].map(() => new THREE.Vector2(0, 0)) },
     costaDaAbertura: { value: new THREE.Vector2(0, 0) }, // costa e raso
     // A fila do hub (versão 1.1.29): ilhas iguais, à mesma distância. x do meio da 1ª, metros entre elas, costa e raso
     fila: { value: new THREE.Vector4(0, 1, 0, 0) },
@@ -64,11 +67,11 @@ export function criarAguaDaIlha() {
     mapaDaFila: { value: SEM_MAPA },
     mapaDaPonteDaFila: { value: SEM_MAPA },
     // Cópias: o mar vulcânico (versão 1.0.21) mistura estas cores com as dele
-    corDaEspuma: { value: MAR_TROPICAL.espuma.clone() },
-    corDoRaso: { value: MAR_TROPICAL.raso.clone() },
-    corDoMeio: { value: MAR_TROPICAL.meio.clone() },
-    corDoFundo: { value: MAR_TROPICAL.fundo.clone() },
-    corDaLuz: { value: MAR_TROPICAL.luz.clone() },
+    corDaEspuma: { value: COR_DA_ESPUMA.clone() },
+    corDoRaso: { value: COR_DO_RASO.clone() },
+    corDoMeio: { value: COR_DO_MEIO.clone() },
+    corDoFundo: { value: COR_DO_FUNDO.clone() },
+    corDaLuz: { value: COR_DA_LUZ.clone() },
   };
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
@@ -99,8 +102,8 @@ export function criarAguaDaIlha() {
         uniform sampler2D mapaDaPonteB;
         uniform vec4 ponteA;
         uniform vec4 ponteB;
-        uniform vec2 ilhasDaAbertura[ 4 ];
-        uniform vec2 pontesDaAbertura[ 4 ];
+        uniform vec2 ilhasDaAbertura[ 2 ];
+        uniform vec2 pontesDaAbertura[ 2 ];
         uniform vec2 costaDaAbertura;
         uniform vec4 fila;
         uniform vec3 ponteDaFila;
@@ -132,9 +135,9 @@ export function criarAguaDaIlha() {
           float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPonteA.y, medidaDaPonteB.y ) );
           // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
           if ( costaDaAbertura.y > 0.0 ) {
-            for ( int i = 0; i < 4; i++ ) {
+            for ( int i = 0; i < 2; i++ ) {
               vec4 ilhaDaFila = vec4( ilhasDaAbertura[ i ], costaDaAbertura );
-              vec2 medidaDaIlha = i < 3 ? medirIlha( ponto, ilhaDaFila, mapaDaAbertura, 1.0 ) : medirIlha( ponto, ilhaDaFila, mapaDaFinalDaAbertura, 1.0 );
+              vec2 medidaDaIlha = i < 1 ? medirIlha( ponto, ilhaDaFila, mapaDaAbertura, 1.0 ) : medirIlha( ponto, ilhaDaFila, mapaDaFinalDaAbertura, 1.0 );
               vec2 medidaDaPonte = medirIlha( ponto, vec4( pontesDaAbertura[ i ], costaDaAbertura ), mapaDaPonteDaAbertura, 1.0 );
               costa = min( costa, min( medidaDaIlha.x, medidaDaPonte.x ) );
               raso = min( raso, min( medidaDaIlha.y, medidaDaPonte.y ) );
@@ -223,7 +226,7 @@ export function criarAguaDaIlha() {
       const ilha = [uniformes.ilhaA, uniformes.ilhaB, uniformes.ilhaC][indice];
       ilha.value.set(x, z, raioDaCosta, raioDoRaso);
     },
-    // Abertura (versão 1.0.27): onde ficam as 4 ilhas ({ x, z }) e as 4 pontes ({ x, z })
+    // Abertura (versão 1.0.27): onde ficam as 2 ilhas ({ x, z }) e as 2 pontes ({ x, z })
     // e a costa e o raso de todas (0 no raso = escondidas: o mar nem calcula)
     definirLugaresDaAbertura(ilhas, pontes, mapaDaCosta, mapaDaFinal, mapaDaPonte) {
       uniformes.mapaDaFinalDaAbertura.value = mapaDaFinal;

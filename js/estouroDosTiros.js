@@ -9,7 +9,7 @@ import { aplicarCurvaturaDoMundo, criarMaterialDeMancha } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const VELOCIDADE_DO_ANEL = 30; // metros por segundo
-const ALCANCE_DO_ANEL = 24; // metros: do Kraken, no mar, até o fundo do navio
+const ALCANCE_DO_ANEL = 24; // metros
 const COR_DO_ANEL = 0xfffbe0;
 const COR_DA_BEIRA_DO_ANEL = 0xff9a2e;
 const ALTURA_DO_ANEL = 0.16; // metros do chão

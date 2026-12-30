@@ -1,5 +1,5 @@
 // Kit dos mobs ilustrados: bichos de poucos triângulos com UMA pele pintada, que dobra nas juntas (SkinnedMesh).
-// Sem fotos: a textura é pintada por conta, uma vez, quando o primeiro dele é montado (mobs.js, trocarTipos).
+// Sem fotos: a textura é pintada por conta, uma vez, no carregamento (prepararBichosPintados).
 //
 // Voltou na versão 1.1.36 (pedido do dono), com o cavalo-marinho e o polvo.
 //
@@ -158,8 +158,8 @@ function criarGeometria({ posicoes, normais, lugares, juntas, pesos, triangulos 
 }
 
 // ---------- Textura ----------
-function pintarTextura(celulas, N = TAMANHO_DA_TEXTURA) {
-  const pixels = new Uint8ClampedArray(N * N * 4), papelPorPixel = LADO_DO_PAPEL / N;
+function pintarTextura(celulas) {
+  const N = TAMANHO_DA_TEXTURA, pixels = new Uint8ClampedArray(N * N * 4), papelPorPixel = LADO_DO_PAPEL / N;
   const GRADE = 40; // a superfície é medida numa grade e, entre os pontos dela, misturada: bem mais rápido
   for (const { celula: [celulaX, celulaY, largura, altura], f, pintar } of Object.values(celulas)) {
     if (!pintar) continue;
@@ -180,10 +180,10 @@ function pintarTextura(celulas, N = TAMANHO_DA_TEXTURA) {
       pixels[lugar + 3] = t.alfa * 255;
     }
   }
-  return criarTextura(pixels, N);
+  return criarTextura(pixels);
 }
-function criarTextura(pixels, N) {
-  const textura = new THREE.DataTexture(new Uint8Array(pixels.buffer), N, N, THREE.RGBAFormat);
+function criarTextura(pixels) {
+  const textura = new THREE.DataTexture(new Uint8Array(pixels.buffer), TAMANHO_DA_TEXTURA, TAMANHO_DA_TEXTURA, THREE.RGBAFormat);
   textura.colorSpace = THREE.SRGBColorSpace;
   textura.magFilter = THREE.LinearFilter;
   textura.minFilter = THREE.LinearMipmapLinearFilter;
@@ -196,17 +196,16 @@ function criarTextura(pixels, N) {
 // ---------- O que é dividido entre os bichos iguais ----------
 const receitas = new Map(); // nome → a função que monta o bicho
 const prontos = new Map(); // nome → { formas, textura, materiais: { true, false } }, com e sem a curvatura do mundo
-// acabamento: { papel: pixels da textura, brilho: 0 (chapado) a 1 (molhado, como os chefes ilustrados) }
-function obterPronto(nome, bicho, escala, { papel, brilho = 0 } = {}) {
-  if (!prontos.has(nome)) prontos.set(nome, { formas: criarFormas(bicho, escala), textura: pintarTextura(bicho.celulas, papel), brilho, materiais: {} });
+function obterPronto(nome, bicho, escala) {
+  if (!prontos.has(nome)) prontos.set(nome, { formas: criarFormas(bicho, escala), textura: pintarTextura(bicho.celulas), materiais: {} });
   return prontos.get(nome);
 }
 function obterMateriais(pronto, usarCurvatura) {
   const criarMaterial = (extras) => {
-    const material = pronto.brilho
-      ? new THREE.MeshPhongMaterial({ map: pronto.textura, specular: new THREE.Color(0.2, 0.22, 0.25).multiplyScalar(pronto.brilho), shininess: 38, ...extras })
-      : new THREE.MeshToonMaterial({ map: pronto.textura, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, ...extras });
-    material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; // no Abismo ele escurece como os outros (escuridao.js)
+    const material = new THREE.MeshToonMaterial({
+      map: pronto.textura, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, ...extras,
+    });
+    material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; // na tinta do polvo ele escurece como os outros (escuridao.js)
     return usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
   };
   pronto.materiais[usarCurvatura] ??= { pele: criarMaterial({}), folha: criarMaterial({ alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: pronto.textura, emissiveIntensity: LUZ_DAS_FOLHAS }) };
@@ -216,16 +215,8 @@ function obterMateriais(pronto, usarCurvatura) {
 // Guarda a receita de um bicho. montar(bicho): cria juntas e peças e devolve { escala, partes, cara: { receita, juntas } } (caraGrotesca.js)
 export function registrarBichoPintado(nome, montar) { receitas.set(nome, montar); }
 
-// Tira da placa de vídeo a forma, a textura e os ossos de um bicho pintado (os da ilha anterior, mobs.js). Nada se perde: se ele
-// voltar a aparecer, o three.js manda tudo de novo, sem pintar outra vez
-export function soltarDaPlacaDeVideo(modelo) {
-  modelo.traverse((peca) => {
-    if (!peca.isSkinnedMesh) return;
-    peca.geometry.dispose();
-    peca.material.map?.dispose();
-    peca.skeleton.dispose();
-  });
-}
+// Pinta todos antes de o jogo começar: chame na tela de carregamento, com as mesmas opções do mapa
+export function prepararBichosPintados(opcoes = {}) { for (const nome of receitas.keys()) criarModeloPintado(nome, opcoes); }
 
 // Um objeto do cenário que não se mexe, com o mesmo traço dos bichos (coqueiro.js, versão 1.2.3): malhas comuns, sem esqueleto.
 // montar(objeto): cria as juntas e as peças. Devolve o grupo
@@ -233,7 +224,7 @@ export function criarObjetoPintado(nome, montar, opcoes = {}) {
   if (!prontos.has(nome)) {
     const objeto = new BichoPintado();
     montar(objeto);
-    obterPronto(nome, objeto, 1, opcoes.acabamento);
+    obterPronto(nome, objeto, 1);
   }
   const pronto = prontos.get(nome), { pele, folha } = obterMateriais(pronto, Boolean(opcoes.usarCurvatura)), grupo = new THREE.Group();
   for (const [geometria, material] of [[pronto.formas.pele, pele], [pronto.formas.folha, folha]]) if (geometria) grupo.add(new THREE.Mesh(geometria, opcoes.materialUnico ?? material));
@@ -248,8 +239,8 @@ export function criarObjetoPintado(nome, montar, opcoes = {}) {
 // opcoes: { usarCurvatura, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
 export function criarModeloPintado(nome, opcoes = {}) {
   const bicho = new BichoPintado();
-  const { escala, partes, cara, acabamento } = receitas.get(nome)(bicho);
-  const pronto = obterPronto(nome, bicho, escala, acabamento);
+  const { escala, partes, cara } = receitas.get(nome)(bicho);
+  const pronto = obterPronto(nome, bicho, escala);
   const materiais = obterMateriais(pronto, Boolean(opcoes.usarCurvatura));
   bicho.modelo.updateMatrixWorld(true);
   const esqueleto = new THREE.Skeleton(bicho.juntas);

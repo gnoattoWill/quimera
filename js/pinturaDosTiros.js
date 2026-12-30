@@ -1,6 +1,6 @@
 // O desenho dos tiros (versão 1.1.39, pedido do dono: "faça todos os golpes bullet hell realistas como o do cavalo-marinho e
 // tamarutaca"). A bolha do Cavalo-marinho está em bolha.js, e o cone de vapor da Tamarutaca, em ondaDeChoque.js; aqui, os outros:
-// tinta, lama e água (líquidos moles que refletem o céu), brasa em chamas, bola de neve, luz viva e espuma.
+// tinta e água (líquidos moles que refletem o céu), brasa em chamas e espuma.
 // Desde a versão 1.1.40 (pedido do dono) eles são o meio-termo entre o realista e o visual do jogo: a mesma matéria (reflexo,
 // brasa, espuma), mas com a luz em faixas de cor, poucas manchas grandes e o contorno escuro do macaquinho.
 // Cada um é uma forma simples, e o resto é conta de shader (programa que roda na placa de vídeo): nenhuma textura, nenhuma luz.
@@ -36,20 +36,6 @@ export function criarBolaTorta(raio, caroco) {
   }
   bola.computeVertexNormals();
   return bola;
-}
-// Uma bola torta e os pingos dela, numa peça só: [[x, y, z, raio, caroço], ...]
-export function criarBolasJuntas(lista) {
-  const pontos = [];
-  const normais = [];
-  for (const [x, y, z, raio, caroco] of lista) {
-    const { position, normal } = criarBolaTorta(raio, caroco).toNonIndexed().translate(x, y, z).attributes;
-    pontos.push(...position.array);
-    normais.push(...normal.array);
-  }
-  const juntas = new THREE.BufferGeometry();
-  juntas.setAttribute('position', new THREE.Float32BufferAttribute(pontos, 3));
-  juntas.setAttribute('normal', new THREE.Float32BufferAttribute(normais, 3));
-  return juntas;
 }
 
 // ---------- As contas ----------
@@ -131,7 +117,6 @@ const CORES_DO_FOGO = `
 
 const JEITOS = {
   tinta: { mole: 0.012, transparente: false, pintar: pintarLiquido },
-  lama: { mole: 0.006, transparente: false, pintar: (cores) => pintarLiquido({ relevo: 0.9, ondas: 6, molhado: 0.6, ...cores }) },
   // Água: vê-se um pouco através dela, com fiapos de espuma
   agua: {
     mole: 0.014, transparente: true,
@@ -182,40 +167,9 @@ const JEITOS = {
       diffuseColor.a = smoothstep(0.12, 0.45, corpo) * 0.92;
       outgoingLight = pintarFogo(corpo * 0.85 + 0.12);`,
   },
-  // Neve socada: fofa, com a sombra azul
-  neve: {
-    mole: 0, transparente: false,
-    pintar: () => `
-      float grumos = medirRuido(onde * 9.0);
-      float luz = dot(liso, doSol) * 0.5 + 0.5 + (grumos - 0.5) * 0.35;
-      outgoingLight = mix(vec3(0.2, 0.42, 0.85), vec3(0.96, 0.98, 1.0), porEmFaixas(luz * 1.25 - 0.4));
-${contornar(0x1c3a8c)}`,
-  },
-  // Osso liso, em três faixas de cor
-  osso: {
-    mole: 0, transparente: false,
-    pintar: ({ funda, clara, contorno }) => `
-      outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, porEmFaixas(dot(liso, doSol) * 0.5 + 0.55));
-${contornar(contorno)}`,
-  },
-  // Luz viva, como a dos bichos do fundo do mar: miolo quase branco, fios que se mexem e um halo macio
-  luz: {
-    mole: 0, transparente: true,
-    pintar: ({ clara, funda }) => `
-      float meio = 1.0 - beiraLisa;
-      vec3 roda = onde * 6.5 + vec3(sin(tempoDosTiros * 2.0 + sorte), tempoDosTiros * 1.3, 0.0);
-      float fios = 1.0 - degrau(0.03, 0.13, abs(medirRuido(roda) - 0.5));
-      float miolo = degrau(0.82, 0.95, meio + sin(tempoDosTiros * 8.0 + sorte) * 0.03);
-      outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, porEmFaixas(meio * 0.8 + fios * 0.5));
-      outgoingLight = mix(outgoingLight, vec3(1.0, 1.0, 0.88), miolo);
-      diffuseColor.a = clamp(degrau(0.05, 0.3, meio) * 0.62 + meio * 0.2 + fios * 0.45 * smoothstep(0.05, 0.4, meio) + miolo, 0.0, 1.0);`,
-  },
 };
 
-// As cores da lama: as mesmas nos tiros e na chuva
-export const CORES_DA_LAMA = { funda: 0x3a1c08, clara: 0xc07a3c, contorno: 0x1c0c04 };
-
-// jeito: um de JEITOS; cores: { funda, clara, contorno }, só nos líquidos, no osso e na luz
+// jeito: um de JEITOS; cores: { funda, clara, contorno }, só nos líquidos
 export function criarMaterialDoTiro(jeito, cores = {}) {
   const { mole, transparente, pintar } = JEITOS[jeito];
   const material = new THREE.MeshBasicMaterial({ transparent: transparente, depthWrite: !transparente, toneMapped: false });

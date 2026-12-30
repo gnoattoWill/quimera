@@ -37,7 +37,7 @@ export function virarRostoNoGolpe(chefe, lado = -chefe.rosto.lado) {
   chefe.rosto.giroDoGolpe = lado * chefe.cara.medidas.giro * VIRADA_DO_GOLPE;
   chefe.rosto.tempoDoGolpe = DURACAO_DA_VIRADA;
 }
-// Vira para um lugar do mundo (o tentáculo que bateu)
+// Vira para um lugar do mundo (de onde veio o golpe)
 export const virarRostoPara = (chefe, x, z) => virarRostoNoGolpe(chefe, medirDeLado(chefe, Math.atan2(x - chefe.x, z - chefe.z)) < 0 ? -1 : 1);
 
 // Um tiro dele saiu (projeteis.js). Os do mesmo quadro contam como um golpe só

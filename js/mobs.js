@@ -1,7 +1,7 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Os das ondas são três por ilha (bichosDasIlhas.js) e usam os golpes dos três de antes, que ficam
-// fora das ondas: o PEIXE, que solta um jato de água; o CAVALO-MARINHO, que sopra bolhas de um lado ao outro; e o POLVO, que
-// gira soltando gotas de tinta. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
+// (um estado por função). São três (versão 1.1.36, pedido do dono): o PEIXE, que solta um jato de água; o CAVALO-MARINHO, que
+// sopra bolhas de um lado ao outro; e o POLVO, que gira soltando gotas de tinta. Um tipo novo entra em TIPOS_DE_MOB, com os
+// números, o modelo e a pose dele.
 //
 //   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
 //        ▲                            │                                                      │
@@ -18,11 +18,9 @@
 //
 // Ataques:
 // - peixe: enche as bochechas e solta o jato (jatoDeAgua.js);
-// - cavalo-marinho e polvo: para longe do jogador, avisam e sopram os tiros um por um, no desenho de cada um (tirosDosMobs.js);
-// - os das ilhas: cada um o seu, desde a versão 1.2.15 (tirosDosMobs.js e golpesDosMobs.js).
+// - cavalo-marinho e polvo: para longe do jogador, avisam e sopram os tiros um por um, no desenho de cada um (tirosDosMobs.js).
 // O corpo deles não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
-import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
@@ -41,10 +39,6 @@ import { criarSopro } from './tirosDosMobs.js';
 import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { tocarEstrelaAparecendo } from './sons.js';
-import { LISTA_DE_BICHOS } from './bichosDasIlhas.js';
-import { mobAbissal } from './bichosAbissais/todos.js';
-import { soltarDaPlacaDeVideo } from './bichoPintado.js';
-import { criarMaterialDeMancha } from './curvatura.js';
 
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
@@ -59,9 +53,9 @@ const REGRAS_DE_QUEM_SOPRA = {
   raio: 0.35,
 };
 // Peixe: enche a boca devagar e solta o jato, que era do Bochechudo (jatoDeAgua.js)
-const REGRAS_DO_PEIXE = { ...REGRAS_DE_QUEM_SOPRA, golpe: 'jato', soltaJato: true, boca: 'mandibula', velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4 };
-const REGRAS_DO_CAVALO_MARINHO = { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolhas', alturaDoNumero: 1.05 };
-const REGRAS_DO_POLVO = { ...REGRAS_DE_QUEM_SOPRA, golpe: 'tinta', cega: true, alturaDoNumero: 0.7, velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4, raio: 0.42 };
+const REGRAS_DO_PEIXE = { ...REGRAS_DE_QUEM_SOPRA, soltaJato: true, velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4 };
+const REGRAS_DO_CAVALO_MARINHO = { ...REGRAS_DE_QUEM_SOPRA, alturaDoNumero: 1.05 };
+const REGRAS_DO_POLVO = { ...REGRAS_DE_QUEM_SOPRA, cega: true, alturaDoNumero: 0.7, velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4, raio: 0.42 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
@@ -92,38 +86,6 @@ export const TIPOS_DE_MOB = {
   polvo: { regras: aumentarRegras(REGRAS_DO_POLVO), criarModelo: criarModeloDoPolvo, posar: posarPolvo },
 };
 
-// Os três de cada ilha (bichosDasIlhas.js): as regras de quem dá o mesmo golpe, com as medidas do corpo dele
-const REGRAS_DO_GOLPE = {
-  jato: REGRAS_DO_PEIXE, bolhas: REGRAS_DO_CAVALO_MARINHO, tinta: REGRAS_DO_POLVO,
-  // Versão 1.2.15 (pedido do dono)
-  leque: { ...REGRAS_DO_CAVALO_MARINHO, golpe: 'leque', distanciaParaAtacar: 5 },
-  laminas: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'laminas', velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  morteiro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'morteiro', velocidadeCorrendo: 3.2, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  rachadura: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'rachadura', distanciaParaAtacar: 5 },
-  raio: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'raio', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  // Versão 1.2.16
-  catavento: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'catavento', velocidadeCorrendo: 3.2, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  olhos: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'olhos', velocidadeCorrendo: 3.2, tempoDeRecuperar: 1.5 },
-  bolaDeGelo: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolaDeGelo', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  // Versão 1.2.17
-  bolhaGrande: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'bolhaGrande', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.5 },
-  balaDeCanhao: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'balaDeCanhao', velocidadeCorrendo: 3.2, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  chuva: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'chuva', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4 },
-  choque: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'choque', distanciaParaAtacar: 4.5, tempoDeAviso: 0.7 },
-  muro: { ...REGRAS_DE_QUEM_SOPRA, golpe: 'muro', velocidadeCorrendo: 3, distanciaParaAtacar: 6, tempoDeAviso: 0.7, tempoDeRecuperar: 1.5 },
-};
-for (const { id, modelo, golpe, topo, voa, boca } of LISTA_DE_BICHOS) {
-  TIPOS_DE_MOB[id] = { regras: aumentarRegras({ ...REGRAS_DO_GOLPE[golpe], alturaDoNumero: topo, voa, boca }), ...mobAbissal(modelo) };
-}
-
-// ----- Os que voam: a altura é a do corpo, na pose; os pés do modelo continuam no chão, e é ali que os golpes o acham -----
-const DESCE_DO_VOO = 0.25; // antes do aumento: a pose foi feita sem ele, e o corpo ficaria alto demais para o tapa
-const ALTURA_DO_CORPO_VOANDO = 0.75; // mais ou menos, já descontado: a barrinha e as estrelas descem quando ele desce daqui
-const ALTURA_DO_CORPO_CAIDO = 0.45; // daqui para baixo, na pose, ele está no chão ou na mão
-const RAPIDEZ_DE_CAIR = 9;
-const SOMBRA_DO_VOADOR = { raio: 0.3, opacidade: 0.4 };
-const BICHOS_DE_CADA_TIPO = 5; // montados quando a ilha é escolhida
-
 // Estados que ocupam uma vaga da fila de ataque: os de ataque (preenchido abaixo)
 const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
 // Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado
@@ -153,45 +115,17 @@ const VELOCIDADE_AO_SE_AFASTAR = 4; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
-// opcoes: as mesmas do mapa (curvatura).
-// Só os bichos da ilha escolhida ficam montados e na placa de vídeo (trocarTipos).
+// posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
+// grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
 // Nascem todos guardados (escondidos): as ondas e os chefes chamam (chamarMob)
-export function criarMobsDoMapa(cena, opcoes) {
+export function criarMobsDoMapa(cena, grupos, opcoes) {
   const mobs = [];
-  const deReserva = new Map(); // tipo → os já montados, das outras ilhas, fora da cena
-  const eventos = { aoMudar: null }; // a tela escuta: (os novos) => liga neles o som, os números e a contagem
-  let tiposDaIlha = [];
-  const porMontar = [];
-
-  // Os bichos da ilha (listarBichosDaIlha). Os das outras saem da cena e da placa de vídeo; o da mão do jogador fica
-  // Os que faltam são montados um tipo por quadro (montarUmTipo), para a tela não travar
-  function trocarTipos(tipos) {
-    tiposDaIlha = tipos;
-    const saem = mobs.filter((mob) => !tipos.includes(mob.idDoTipo) && !mob.capturado);
-    for (const mob of saem) {
-      guardarMob(mob);
-      cena.remove(mob.modelo);
-      soltarDaPlacaDeVideo(mob.modelo);
-      mobs.splice(mobs.indexOf(mob), 1);
-      if (!deReserva.has(mob.idDoTipo)) deReserva.set(mob.idDoTipo, []);
-      deReserva.get(mob.idDoTipo).push(mob);
-    }
-    porMontar.length = 0;
-    porMontar.push(...tipos);
-    if (saem.length > 0) eventos.aoMudar?.([]);
+  for (const grupo of grupos) {
+    if (!TIPOS_DE_MOB[grupo.tipoDoMob]) continue;
+    for (const [x, z, y] of grupo.posicoes) mobs.push(criarMob(grupo.tipoDoMob, x, z, y, opcoes));
   }
-  function montarUmTipo() {
-    const tipo = porMontar.shift();
-    if (!tipo) return false;
-    const faltam = BICHOS_DE_CADA_TIPO - mobs.filter((mob) => mob.idDoTipo === tipo).length;
-    if (faltam > 0) eventos.aoMudar?.(criarMais(tipo, faltam));
-    return true;
-  }
-  // Os da onda: se ela vier antes de tudo pronto, monta o que falta agora
-  function lerTiposDaIlha() {
-    while (montarUmTipo());
-    return tiposDaIlha;
-  }
+  mobs.forEach(guardarMob);
+  for (const mob of mobs) cena.add(mob.modelo);
 
   // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, comecarSopro(mob), soprar(mob, segundos),
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
@@ -259,11 +193,11 @@ export function criarMobsDoMapa(cena, opcoes) {
   }
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
-  // Mais bichos deste tipo, guardados. Devolve os que entraram
+  // Sala de testes (versão 1.0.63): mais bichos deste tipo, guardados. Devolve os novos
   function criarMais(idDoTipo, quantidade) {
     const novos = [];
     for (let i = 0; i < quantidade; i++) {
-      const mob = deReserva.get(idDoTipo)?.pop() ?? criarMob(idDoTipo, 0, 0, undefined, opcoes);
+      const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
       guardarMob(mob);
       cena.add(mob.modelo);
       mobs.push(mob);
@@ -295,7 +229,7 @@ export function criarMobsDoMapa(cena, opcoes) {
     return true;
   }
 
-  return { mobs, eventos, trocarTipos, montarUmTipo, lerTiposDaIlha, atualizar, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
+  return { mobs, atualizar, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
 }
 
 // ---------- Quem ataca e quem espera ----------
@@ -351,8 +285,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     fasePasso: 0,
     corrida: 0,
     aviso: 0,
-    caido: 0, // 1: jogado para cima (só os que voam mudam de pose)
-    alturaDoVoo: null, // a do corpo de quem voa; null: a da pose, na hora
     soprando: 0, // 0 a 1: a pose de soprar
     bafo: 0, // 1 quando sai uma bolha, e vai a 0
     sopro: criarSopro(), // o desenho das bolhas (tirosDosMobs.js) ou para onde vai o jato (jatoDeAgua.js)
@@ -514,23 +446,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   mob.pingosDeTinta.position.y = (regras.alturaDoNumero + 0.15) / regras.escala; // no lugar das estrelinhas
   modelo.add(mob.pingosDeTinta);
   mob.barrinhaDeVida = criarBarrinhaDeVida(modelo, (regras.alturaDoNumero + 0.3) / regras.escala, regras.escala);
-  if (regras.voa) {
-    mob.sombra = criarSombraDoVoador();
-    modelo.add(mob.sombra);
-    mob.emCimaDaCabeca = [mob.estrelinhas.grupo, mob.pingosDeTinta, mob.barrinhaDeVida.grupo].map((grupo) => ({ grupo, altura: grupo.position.y }));
-  }
   return mob;
-}
-
-// A sombra no chão, embaixo de quem voa. A mesma forma e o mesmo material para todos
-let formaDaSombra = null;
-function criarSombraDoVoador() {
-  formaDaSombra ??= { geometria: new THREE.CircleGeometry(SOMBRA_DO_VOADOR.raio, 10).rotateX(-Math.PI / 2), material: criarMaterialDeMancha(0x000000, SOMBRA_DO_VOADOR.opacidade) };
-  const sombra = new THREE.Mesh(formaDaSombra.geometria, formaDaSombra.material);
-  sombra.position.y = 0.06;
-  sombra.renderOrder = 1;
-  sombra.frustumCulled = false;
-  return sombra;
 }
 
 // Três pingos de tinta rodando em cima da cabeça de quem está cego. Um desenho só, o mesmo para todos
@@ -831,9 +747,7 @@ const ALTURA_DO_ACERTO_NO_ALVO = 1.3; // metros acima dos pés do alvo
 function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   const voo = mob.vooAteOAlvo;
   const fracao = Math.min(1, mob.tempoNoEstado / DURACAO_DO_VOO_ATE_O_ALVO);
-  const alvoEscondido = voo.alvo.ehChefe && voo.alvo.estaEscondido;
-  const alturaDoAcerto = voo.alvo.ficha?.alturaDoAcerto?.(voo.alvo) ?? ALTURA_DO_ACERTO_NO_ALVO;
-  const paraY = (voo.alvo.modelo?.position.y ?? 0) + (alvoEscondido ? voo.alvo.ficha.alturaDoAcertoEscondido ?? alturaDoAcerto : alturaDoAcerto);
+  const paraY = (voo.alvo.modelo?.position.y ?? 0) + ALTURA_DO_ACERTO_NO_ALVO;
   mob.x = voo.deX + (voo.alvo.x - voo.deX) * fracao;
   mob.z = voo.deZ + (voo.alvo.z - voo.deZ) * fracao;
   mob.modelo.visible = true;
@@ -874,7 +788,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.x = x;
   mob.z = z;
   mob.alturaDaQueda = undefined;
-  mob.alturaDoVoo = null;
   mob.modelo.position.set(x, altura, z);
   mob.noComboNoAr = false;
   soltarNoAr(mob.modelo.position);
@@ -993,14 +906,11 @@ function andar(mob, ateX, ateZ, velocidade, segundos, contexto) {
     const { x: direcaoX, z: direcaoZ } = acharCaminhoPelosBlocos(mob.x, mob.z, mob.x + ateX, mob.z + ateZ, caminho);
     const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
     virarPara(mob, direcaoX, direcaoZ, segundos);
-    const distancia = velocidade * medirRitmoNoChao(mob, contexto) * segundos;
+    const distancia = velocidade * segundos;
     moverMob(mob, (direcaoX / tamanho) * distancia, (direcaoZ / tamanho) * distancia, 1, contexto);
     mob.fasePasso += distancia * PASSOS_POR_METRO / mob.escala; // bicho grande: passada mais longa
   }
 }
-
-// Na lama o bicho também anda devagar (versão 1.0.48); os golpes dele não mudam
-const medirRitmoNoChao = (mob, contexto) => (contexto.estaNaLama?.(mob.x, mob.z) ? VELOCIDADE_NA_LAMA : 1);
 
 function moverMob(mob, deslocamentoX, deslocamentoZ, fator, contexto) {
   const posicao = mob.modelo.position;
@@ -1025,24 +935,7 @@ function posar(mob, segundos, corridaDesejada) {
   if (mob.estado !== estadoAvisando && mob.estado !== estadoSoprando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoSoprando) mob.soprando = Math.max(0, mob.soprando - segundos * 4);
   mob.bafo = Math.max(0, mob.bafo - segundos * 9);
-  mob.caido = mob.noComboNoAr || mob.estado === estadoNoAr ? 1 : 0; // no ar ou voando longe: de asas caídas
   mob.posarModelo(mob.partes, mob);
-  if (mob.regras.voa) acertarAlturaDoVoo(mob, segundos);
-}
-
-// Depois da pose: abaixa o corpo de quem voa até onde o tapa alcança, faz ele cair aos poucos quando fica tonto e leva
-// junto o que fica em cima da cabeça
-function acertarAlturaDoVoo(mob, segundos) {
-  const { corpo } = mob.partes;
-  const daPose = corpo.position.y;
-  const noAr = THREE.MathUtils.clamp((daPose - ALTURA_DO_CORPO_CAIDO) / 0.3, 0, 1);
-  const pedida = daPose - DESCE_DO_VOO * noAr;
-  if (mob.alturaDoVoo === null || mob.estaPego) mob.alturaDoVoo = pedida;
-  else mob.alturaDoVoo += (pedida - mob.alturaDoVoo) * (1 - Math.exp(-RAPIDEZ_DE_CAIR * segundos));
-  corpo.position.y = mob.alturaDoVoo;
-  const desceu = Math.min(0, mob.alturaDoVoo - ALTURA_DO_CORPO_VOANDO);
-  for (const { grupo, altura } of mob.emCimaDaCabeca) grupo.position.y = altura + desceu;
-  mob.sombra.visible = mob.podeSerAcertado && !estaNoAr(mob.modelo.position);
 }
 
 // Mobs não entram uns nos outros nem dentro do jogador e, desde a versão 1.0.84 (pedido do dono),

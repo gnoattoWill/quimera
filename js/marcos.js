@@ -4,12 +4,12 @@
 // No save: personagem.cocos (o nome antigo ficou, para não perder nada) = { marcos: [ids], chegouRapido }
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, contarTodasAsCapturas, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
-import { CENA_DO_FINAL, jaViuACena, viuOFinal } from './historia.js';
-import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
+import { viuOFinal } from './historia.js';
+import { contarIlhasVencidas, ILHAS_DA_FILA } from './progressoDasIlhas.js';
 import { MORADORES, foiSolto } from './moradores.js';
 
 // ===== Valores para ajustar =====
-export const SEGUNDOS_DA_PARTIDA_RAPIDA = 180; // 3 minutos: a partida dela é só o navio (versão 1.1.29)
+export const SEGUNDOS_DA_PARTIDA_RAPIDA = 300; // 5 minutos (eram 3 até a 1.2.18, com um chefe a mais no hub)
 const VITORIAS_DE_CADA_CHEFE = 3;
 // ================================
 
@@ -27,17 +27,14 @@ export const MARCOS = [
   ...MORADORES.filter(({ chefe }) => chefe).map((morador) => ({
     id: 'solto-' + morador.id, meta: 1, medir: () => (foiSolto(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
   })),
-  // Um encontro por ilha (versão 1.1.34; eram 1, 2, 3 e 4 chegadas)
-  ...ILHAS_DA_FILA.slice(0, CENA_DO_FINAL - 1).map(({ nome }, i) => ({
-    id: 'chegada-' + (i + 1), meta: 1, medir: () => (jaViuACena(i + 1) ? 1 : 0), nome: 'Encontre a macaquinha depois da ilha ' + nome,
-  })),
+  ...ILHAS_DA_FILA.map(({ id, nome }, i) => ({ id: 'ilha-' + id, meta: 1, medir: () => (contarIlhasVencidas() > i ? 1 : 0), nome: 'Complete a ilha ' + nome })),
   { id: 'final', meta: 1, medir: () => (viuOFinal() ? 1 : 0), nome: 'Veja o final verdadeiro' },
   { id: 'capturas-50', meta: 50, medir: contarTodasAsCapturas, nome: 'Capture 50 bichos' },
   { id: 'capturas-150', meta: 150, medir: contarTodasAsCapturas, nome: 'Capture 150 bichos' },
   { id: 'capturas-300', meta: 300, medir: contarTodasAsCapturas, nome: 'Capture 300 bichos' },
   { id: 'catalogo', meta: TOTAL_DO_CATALOGO, medir: contarDescobertos, nome: 'Complete o catálogo' },
   { id: 'chefes', meta: CHEFES_DO_CATALOGO.length * VITORIAS_DE_CADA_CHEFE, medir: contarVitoriasQueValem, nome: 'Vença cada chefe ' + VITORIAS_DE_CADA_CHEFE + ' vezes' },
-  { id: 'rapido', meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Vença o Kraken e chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
+  { id: 'rapido', meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Vença a Moreia e chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
 ];
 export const marcoFoiCumprido = (id) => Boolean(lerMarcos()?.marcos.includes(id));
 

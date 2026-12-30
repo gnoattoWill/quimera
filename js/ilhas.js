@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { criarCoqueiro, ALTURA_DO_COQUEIRO } from './coqueiro.js';
-import { criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './plantasDoAbismo.js';
 
 // ===== Valores para ajustar testando =====
 // Versão 1.0.13 (pedido do dono: "faça as ilhas menores"): raio de 14 m para 10 m
@@ -33,22 +32,28 @@ const criarPedraDaIlha = () => criarPecaPorAneis([
   { y: 1, pontos: anelRedondo(7, 0.55, 0.52).map(([x, z]) => [x + 0.04, z - 0.03]) },
 ], { fecharEmbaixo: false });
 
-// Bloco de gelo (versão 1.0.37): mais reto e quebrado que a pedra, com neve por cima
-const criarBlocoDeGelo = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(6, 1, 0.96).map(([x, z], i) => [x * (i % 2 ? 1.04 : 0.95), z]), luz: 0.85 },
-  { y: 0.62, pontos: anelRedondo(6, 0.98, 0.9).map(([x, z], i) => [x * (i % 3 ? 1 : 0.92), z * (i % 2 ? 1.05 : 0.94)]), luz: 1 },
-  { y: 0.93, pontos: anelRedondo(6, 0.82, 0.76), luz: 1.15 },
-], { fecharEmbaixo: false });
-const criarNeveDoBloco = () => criarPecaPorAneis([
-  { y: 0.86, pontos: anelRedondo(7, 0.9, 0.84).map(([x, z], i) => [x * (i % 2 ? 1.05 : 0.92), z * (i % 3 ? 1 : 0.9)]) },
-  { y: 0.95, pontos: anelRedondo(7, 0.86, 0.8) },
-  { y: 1, pontos: anelRedondo(7, 0.58, 0.54) },
-], { fecharEmbaixo: false });
 // Coluna de basalto: prisma de 6 lados com o topo cortado meio torto
 const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
   { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false).map(([x, z]) => [x, 0, z]) },
   { pontos: anelRedondo(6, RAIO_DA_COLUNA * 0.96, RAIO_DA_COLUNA * 0.96, false).map(([x, z]) => [x, altura - 0.12 + x * 0.25, z]) },
 ]);
+
+// Buraco na rocha: uma borda baixa de pedra em volta (dá para andar por cima) e o fundo preto
+const criarBordaDoBuraco = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(9, 1.05, 1.05).map(([x, z], i) => [x * (i % 2 ? 1.08 : 0.94), z * (i % 3 ? 1 : 1.08)]) },
+  { y: 0.17, pontos: anelRedondo(9, 0.84, 0.84).map(([x, z], i) => [x * (i % 2 ? 0.96 : 1.05), z]) },
+  { y: 0.09, pontos: anelRedondo(9, 0.64, 0.64) },
+], { fecharEmbaixo: false, fecharEmCima: false });
+const criarFundoDoBuraco = () => criarPecaPorAneis([
+  { y: 0.07, pontos: anelRedondo(9, 0.68, 0.68) },
+  { y: 0.09, pontos: anelRedondo(9, 0.66, 0.66) },
+], { fecharEmbaixo: false });
+
+// (o visualizador também usa, embaixo da Moreia)
+export function adicionarBuraco(grupo, paleta, opcoes, x = 0, z = 0) {
+  adicionarPecaComContorno(grupo, 'bordaDoBuraco', criarBordaDoBuraco, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO, x, 0, z);
+  adicionarPecaComContorno(grupo, 'fundoDoBuraco', criarFundoDoBuraco, obterMaterial(0x0c0608, opcoes), opcoes, 0, x, 0, z);
+}
 
 // ---------- Modelos ----------
 
@@ -63,25 +68,15 @@ function criarGrupoDeColunas(paleta, opcoes) {
   return grupo;
 }
 
-// A pedra de cada tema, com 1 m de raio e de altura (bloco de gelo com neve no gelo)
-export function criarPedraDoTema(paleta, opcoes, tipo) {
-  if (tipo !== 'gelo') return criarPedraSolta(paleta, opcoes);
-  const bloco = new THREE.Group();
-  adicionarPecaComContorno(bloco, 'blocoDeGelo', criarBlocoDeGelo, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO);
-  adicionarPecaComContorno(bloco, 'neveDoBloco', criarNeveDoBloco, obterMaterial(paleta.neve, opcoes), opcoes, CONTORNO_DO_CORPO);
-  return bloco;
-}
-// O que há de alto em cada tema: coqueiro; colunas de basalto ou de gelo (sólidas como as pedras); costelas de baleia
-// no Abismo. Devolve { modelo, raio, altura, raioDoTopo, ehCoqueiro, coresDosPedacos }
+// O que há de alto em cada tema: coqueiro ou colunas de basalto (sólidas como as pedras). Devolve { modelo, raio, altura, raioDoTopo, ehCoqueiro, coresDosPedacos }
 export function criarAltoDaIlha(paleta, opcoes, tipo) {
-  if (tipo === 'abismo') return { modelo: criarCostelasDeBaleia(opcoes), raio: 0.6, altura: ALTURA_DAS_COSTELAS, raioDoTopo: 0.2, ehCoqueiro: false, coresDosPedacos: [COR_DAS_COSTELAS] };
-  if (tipo === 'vulcanica' || tipo === 'gelo') {
+  if (tipo === 'vulcanica') {
     return { modelo: criarGrupoDeColunas(paleta, opcoes), raio: RAIO_DO_GRUPO_DE_COLUNAS, altura: ALTURAS_DAS_COLUNAS[0] - 0.15, raioDoTopo: RAIO_DA_COLUNA * 0.8, ehCoqueiro: false, coresDosPedacos: [paleta.basalto] };
   }
   return { modelo: criarCoqueiro(opcoes), raio: RAIO_DO_TRONCO_NO_CHAO, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true };
 }
 
-// Uma pedra com 1 m de raio e de altura (a ilha de casa, ilhaDeCasa.js)
+// Uma pedra com 1 m de raio e de altura
 export function criarPedraSolta(paleta, opcoes) {
   const pedra = new THREE.Group();
   adicionarPecaComContorno(pedra, 'pedraDaIlha', criarPedraDaIlha, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO);
