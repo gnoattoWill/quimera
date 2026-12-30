@@ -1,6 +1,6 @@
 // Peças das ilhas (versão 1.0.7): as medidas delas, as pedras e as colunas (o coqueiro é coqueiro.js).
 // O chão é de blocos (pisoDeBlocos.js) em todas desde a versão 1.1.12; as ilhas são montadas em ilhaDeBlocos.js e
-// ilhaDeCasa.js, e as pontes, em ponteDeBlocos.js. Onde se pisa é terreno.js, e quem sobe, afunda e troca as ilhas é o
+// filaDeIlhas.js, e as pontes, em ponteDeBlocos.js. Onde se pisa é terreno.js, e quem sobe, afunda e troca as ilhas é o
 // arquipélago (mapaDaArena.js).
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
 import * as THREE from 'three';

@@ -3,7 +3,6 @@
 // (personagem.js e rostoDoMacaco.js), para todos parecerem do mesmo desenho.
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon.
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { OURO } from './dourado.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 
 export const PRETO = 0x1a1218;
@@ -20,35 +19,16 @@ const criarOvo = (largura, altura, fundo, fino, lados) => () => criarPecaPorAnei
   return { y: fatia * altura, luz: Math.min(1.12, 0.86 + i * 0.05), pontos: anelRedondo(lados, largura * raio, fundo * raio) };
 }));
 
-// Sombra lisa: a normal de cada ponto passa a ser a do ovo de verdade
-function alisarOvo(geometria, largura, altura, fundo) {
-  const { position: posicoes, normal: normais } = geometria.attributes;
-  for (let i = 0; i < posicoes.count; i++) {
-    const [x, y, z] = [posicoes.getX(i) / largura ** 2, posicoes.getY(i) / altura ** 2, posicoes.getZ(i) / fundo ** 2];
-    const tamanho = Math.hypot(x, y, z) || 1;
-    normais.setXYZ(i, x / tamanho, y / tamanho, z / tamanho);
-  }
-  return geometria;
-}
-
-// Quem monta as peças: guarda as opções e dá um nome próprio a cada geometria. ovosLisos: a sombra
-// dos ovos não mostra as faces (os macaquinhos); sem isso, facetados (os moradores)
-export function criarMontador(id, opcoes, ovosLisos = false) {
+// Quem monta as peças: guarda as opções e dá um nome próprio a cada geometria
+export function criarMontador(id, opcoes) {
   let contagem = 0;
   const darNome = () => id + '-' + contagem++;
-  const pintar = (corPedida, liso = false) => {
-    const { cor, ehOuro } = opcoes.tingir?.(corPedida) ?? { cor: corPedida, ehOuro: corPedida === OURO };
-    return obterMaterial(cor, opcoes, { liso, ehOuro });
-  };
+  const pintar = (cor) => obterMaterial(cor, opcoes);
   const montador = {
     ovo(pai, cor, [x, y, z], [largura, altura, fundo], { fino = 0, contorno = CONTORNO_DO_CORPO, lados = 10, giro = [0, 0, 0] } = {}) {
       const lugar = criarJunta(x, y, z);
       lugar.rotation.set(...giro);
-      const criar = criarOvo(largura, altura, fundo, fino, lados);
-      adicionarPecaComContorno(
-        lugar, darNome(), ovosLisos ? () => alisarOvo(criar(), largura, altura, fundo) : criar,
-        pintar(cor, ovosLisos), opcoes, contorno,
-      );
+      adicionarPecaComContorno(lugar, darNome(), criarOvo(largura, altura, fundo, fino, lados), pintar(cor), opcoes, contorno);
       pai.add(lugar);
       return lugar;
     },

@@ -31,14 +31,12 @@ export function criarMacaquinha(opcoes) {
   sombra.position.y = ALTURA_DA_SOMBRA;
   modelo.add(sombra);
   const estadoDaAnimacao = criarEstadoDaAnimacao();
-  // andando: 0 a 1 (voltando para o canto dela, em casa)
   const macaquinha = {
     modelo,
     juntas,
     sombra,
-    andando: 0,
     atualizar(segundos) {
-      animarPersonagem(juntas, estadoDaAnimacao, segundos, macaquinha.andando, 0);
+      animarPersonagem(juntas, estadoDaAnimacao, segundos, 0, 0);
     },
   };
   return macaquinha;

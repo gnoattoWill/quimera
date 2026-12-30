@@ -1,7 +1,7 @@
 // O chão das ilhas, montado com peças de 2 m (versão 1.1.8, pedido do dono: "faça ilhas com tilesets"). Tileset é um
 // jogo de peças quadradas que se encaixam: piso, beira e quina. Cada tema tem o dele:
 // - tropical: areia em volta e grama xadrez no meio, com tufos, flores, conchas e pedrinhas;
-//   (a casa, a ilha do vendedor e a da macaquinha usam este também, desde a versão 1.1.12)
+//   (a ilha do vendedor e a da macaquinha usam este também, desde a versão 1.1.12)
 // - vulcânica: cascalho e placas de rocha.
 // Tudo vira UMA malha só, com a cor em cada ponto: a placa de vídeo desenha a ilha de uma vez.
 // Que blocos têm chão vem do sorteio (sorteioDaIlha.js) ou de um mapa desenhado (mapasDoMundo.js).

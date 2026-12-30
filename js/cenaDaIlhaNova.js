@@ -1,8 +1,8 @@
 // A cena da ilha liberada (versão 1.1.32, pedido do dono): ele volta para o hub na ilha que venceu; a câmera vai até o mar, a
 // ponte sobe, e ele a atravessa enquanto a ilha nova ganha cor. Um toque pula.
-// Aqui fica o tempo de cada parte. A ponte e as cores são de filaDeIlhas.js; quem corre é passeioEmCasa.js; quem chama, a
+// Aqui fica o tempo de cada parte. A ponte e as cores são de filaDeIlhas.js; quem corre é passeioNoHub.js; quem chama, a
 // tela de missão.
-import { COLUNAS_ENTRE_ILHAS } from './ilhaDeCasa.js';
+import { COLUNAS_ENTRE_ILHAS } from './partesDoHub.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 
 // ===== Valores para ajustar testando =====

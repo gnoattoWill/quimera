@@ -13,7 +13,6 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { criarFolha, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
 import { achatarLugares } from './montadorFofo.js';
-import { virarMetal } from './dourado.js';
 import { montarLaco } from './rostoDoMacaco.js';
 import { montarPeleDoMacaquinho, soltarPeleDoMacaquinho } from './peleDoMacaquinho.js';
 
@@ -70,19 +69,16 @@ function prepararComCurvatura(material, opcoes) {
 
 // Material toon de 2 tons. opcoes: { usarCurvatura, materialUnico (silhueta) }.
 // degrade: usa a "luz" guardada nos vértices (só no cabelo, como pede o guia).
-// liso: a sombra segue as normais da geometria, sem quina por face (corpo redondo do macaquinho,
-// versão 1.0.44: com faces pequenas, a sombra de 2 tons virava um xadrez).
-// ehOuro: brilha como metal (dourado.js, versão 1.0.75).
-export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false, liso = false, ehOuro = false } = {}) {
+export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {}) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
-  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + liso + '|' + ehOuro + '|' + Boolean(opcoes.usarCurvatura);
+  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     const material = new THREE.MeshToonMaterial({
       color: cor, emissive: brilho, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide, vertexColors: degrade,
     });
-    material.flatShading = !liso; // cada face com uma cor: quinas bem visíveis
+    material.flatShading = true; // cada face com uma cor: quinas bem visíveis
     prepararComCurvatura(material, opcoes);
-    materiaisGuardados.set(chave, ehOuro ? virarMetal(material) : material);
+    materiaisGuardados.set(chave, material);
   }
   return materiaisGuardados.get(chave);
 }
@@ -163,7 +159,6 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida).
-// ehDeOuro: a pele inteira de metal, menos o rosto (a estátua, 1.0.75).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
   soltarPeleDoMacaquinho(grupo);
@@ -253,7 +248,6 @@ export function montarPersonagem(grupo, opcoes = {}) {
     cara: opcoes.corDaCara ?? COR_DA_CARA,
     ehFemea: Boolean(opcoes.comLaco),
     temOrelhaMordida: !opcoes.comLaco,
-    ehDeOuro: Boolean(opcoes.ehDeOuro),
   }, opcoes);
   grupo.userData.partes = partes;
   return partes;

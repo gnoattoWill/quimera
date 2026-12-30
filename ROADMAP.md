@@ -259,3 +259,4 @@
   - [x] **Versão 1.2.4:** cratera no chão e fumaça subindo onde o terreno é destruído (GDD 9.2.4).
   - [x] **Versão 1.2.5:** a cratera cobre só o bloco do chão dela (GDD 9.2.4).
   - [x] **Versão 1.3.0:** volta à 1.2.5; só a Tropical (Tamarutaca) e a Vulcânica (Moreia); cenas novas de abertura, fim de ilha e final (GDD 9.3.0).
+  - [x] **Versão 1.3.1:** hub só com as duas ilhas; saem a casa, as melhorias, os bilhetes, a decoração e as conchas (GDD 9.3.1).

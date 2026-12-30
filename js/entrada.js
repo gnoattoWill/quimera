@@ -6,7 +6,7 @@
 // - Toque: sai quase sem mover.
 // - Deslizar: movimento rápido e curto, e o dedo sai logo.
 // - Pinça: os DOIS dedos se movem em sentidos contrários, sem nenhum andando antes. Vira zoom.
-// Nas telas sem joystick (casa, visualizador) só o primeiro dedo faz gestos, e o segundo vira pinça.
+// Nas telas sem joystick (hub, visualizador) só o primeiro dedo faz gestos, e o segundo vira pinça.
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado

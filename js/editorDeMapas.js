@@ -6,7 +6,6 @@
 // Aqui fica a tela. As letras são as de mapasDoMundo.js; quem monta a ilha é ilhaDeBlocos.js.
 import { obterBioma, BIOMA_VULCANICO } from './biomas.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
-import { CIRCULOS_DA_ILHA } from './gradeDosEnfeites.js';
 import { LUGARES_OCUPADOS } from './ilhaDaMacaquinha.js';
 import { BURACOS, RAIO_DO_BURACO } from './ilhaDeBlocos.js';
 import { escreverMapaDaIlha } from './ilhaDoMapa.js';
@@ -25,7 +24,7 @@ const TEMPO_DO_RECADO = 2500; // ms
 // ========================================
 
 const TEMAS = [['tropical', 'Tropical'], ['vulcanica', 'Vulcânica']];
-const LUGARES = [['casa', 'Casa'], ['vendedor', 'Vendedor'], ['macaquinha', 'Macaquinha']];
+const LUGARES = [['vendedor', 'Vendedor'], ['macaquinha', 'Macaquinha']];
 const CHEFES = [['chefe-tropical', 'Tamarutaca'], ['chefe-vulcanica', 'Moreia']];
 const PONTES = [['ponteReta', 'Ponte reta'], ['ponteDaEsquerda', 'Ponte da esquerda'], ['ponteDaDireita', 'Ponte da direita']];
 const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta };
@@ -36,11 +35,10 @@ const NOMES_DA_ARMADILHA = { tropical: 'Espinhos', vulcanica: 'Fogo' };
 
 // Até onde se pinta: [primeira coluna, primeira linha, última coluna, última linha]
 const AREA_DA_ILHA = [-5, -5, 5, 5];
-const AREAS = { casa: [-4, -5, 4, 5], ponteReta: [-4, -12, 4, -3], ponteDaEsquerda: [-11, -12, 1, -3], ponteDaDireita: [-1, -12, 11, -3] };
+const AREAS = { ponteReta: [-4, -12, 4, -3], ponteDaEsquerda: [-11, -12, 1, -3], ponteDaDireita: [-1, -12, 11, -3] };
 
 // O que já está em cada mapa e não sai do lugar: [x, z, raio]. Embaixo sempre há chão, e nenhuma peça vai em cima
 const OCUPADOS = {
-  casa: CIRCULOS_DA_ILHA,
   vendedor: [[0, 0, 2.2]],
   macaquinha: LUGARES_OCUPADOS,
   'chefe-vulcanica': BURACOS.map(([x, z]) => [x, z, RAIO_DO_BURACO]),
@@ -64,9 +62,9 @@ export function criarEditorDeMapas({ aoTestar }) {
   const lerElemento = (id) => document.getElementById(id);
   const botoes = { nome: lerElemento('nomeDoMapa'), desfazer: lerElemento('desfazerNoMapa'), original: lerElemento('originalDoMapa'), copiar: lerElemento('copiarMapa'), testar: lerElemento('testarMapa'), fechar: lerElemento('fecharEditor') };
 
-  let id = 'casa';
+  let id = 'chefe-tropical';
   let ficha = lerFichaDoMapa(id);
-  let area = AREAS.casa;
+  let area = AREA_DA_ILHA;
   let letras = new Map(); // 'coluna,linha' -> letra (só o que não é mar)
   let coisas = { pedras: [], coqueiros: [], armadilhas: [] };
   let peca = null; // a escolhida
@@ -128,7 +126,6 @@ export function criarEditorDeMapas({ aoTestar }) {
   function estaPreso(coluna, linha) {
     if (ficha.parte === 'ponte') return false;
     if (Math.abs(coluna) <= 1 && (Math.abs(linha) <= 1 || Math.abs(linha) === 3 || Math.abs(linha) === 4)) return true;
-    if (id === 'casa' && linha === 1 && coluna >= -2 && coluna <= 4) return true;
     const [x, z] = [coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO];
     return (OCUPADOS[id] ?? []).some(([doX, doZ, raio]) => Math.hypot(Math.max(0, Math.abs(x - doX) - 1), Math.max(0, Math.abs(z - doZ) - 1)) < raio);
   }
@@ -344,7 +341,7 @@ export function criarEditorDeMapas({ aoTestar }) {
     }
     if (ficha.parte === 'ponte') return;
     escreverNoMapa('▲ saída', 0, area[1] - 1, bloco);
-    if (id !== 'casa') escreverNoMapa('▲ chegada', 0, area[3] + 1, bloco);
+    escreverNoMapa('▲ chegada', 0, area[3] + 1, bloco);
   }
   // As ilhas que a ponte liga e a outra ponte, apagadas: só para se localizar
   function desenharVizinhas(encher) {
@@ -494,7 +491,7 @@ export function criarEditorDeMapas({ aoTestar }) {
     }
     const sumiu = ehSoDoDono();
     apagarDesenho(id);
-    abrirMapa(sumiu ? listarMapasDeOnda(ficha.tipo)[0] ?? 'casa' : id);
+    abrirMapa(sumiu ? listarMapasDeOnda(ficha.tipo)[0] ?? 'chefe-tropical' : id);
     darRecado(sumiu ? 'Desenho apagado' : 'Voltou ao original');
   });
   botoes.copiar.addEventListener('click', () => {

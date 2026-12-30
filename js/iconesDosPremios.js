@@ -1,4 +1,4 @@
-// Os desenhos dos prêmios (versão 1.1.5): moeda, concha, coração, estouro, cura, bolha e estrela. São desenhados em código, uma vez
+// Os desenhos dos prêmios (versão 1.1.5): moeda, coração, estouro, cura, bolha e estrela. São desenhados em código, uma vez
 // só, e servem à placa das ilhas (placaDaEscolha.js) e às telas: "publicarIcones" os entrega ao CSS como
 // variáveis (--icone-moedas...), que a classe .iconeDePremio usa (css/estilo.css).
 const CONTORNO = '#4a2612';
@@ -17,27 +17,6 @@ const DESENHOS = {
     pintarForma(lapis, '#f5b52a', () => lapis.arc(0, 0, 0.86, 0, Math.PI * 2));
     pintarForma(lapis, '#ffdc62', () => lapis.arc(0, 0, 0.56, 0, Math.PI * 2), 0.09);
     pintarForma(lapis, '#ffffff', () => lapis.ellipse(-0.3, -0.36, 0.17, 0.09, -0.8, 0, Math.PI * 2), 0);
-  },
-  // Leque com as canaletas
-  conchas(lapis) {
-    pintarForma(lapis, '#e79ab4', () => lapis.rect(-0.3, 0.52, 0.6, 0.32));
-    pintarForma(lapis, '#ffc9d8', () => {
-      lapis.moveTo(-0.24, 0.74);
-      lapis.lineTo(-0.9, 0.02);
-      for (let i = 0; i < 5; i++) {
-        const de = Math.PI + (i / 5) * Math.PI;
-        const ate = de + Math.PI / 5;
-        lapis.quadraticCurveTo(Math.cos(de + Math.PI / 10) * 1.06, Math.sin(de + Math.PI / 10) * 1.0, Math.cos(ate) * 0.9, Math.sin(ate) * 0.8 + 0.02);
-      }
-      lapis.lineTo(0.24, 0.74);
-    });
-    lapis.lineWidth = 0.08;
-    for (const lado of [-0.5, 0, 0.5]) {
-      lapis.beginPath();
-      lapis.moveTo(lado * 0.3, 0.6);
-      lapis.lineTo(lado, -0.45 + Math.abs(lado) * 0.25);
-      lapis.stroke();
-    }
   },
   vida(lapis) {
     pintarForma(lapis, '#ff5b6e', () => {
@@ -67,7 +46,6 @@ const DESENHOS = {
     pintarForma(lapis, '#ffffff', () => lapis.ellipse(-0.32, -0.38, 0.24, 0.13, -0.8, 0, Math.PI * 2), 0);
   },
 };
-DESENHOS.tesouro = DESENHOS.moedas;
 
 function pintarForma(lapis, cor, tracar, contorno = 0.15) {
   lapis.beginPath();

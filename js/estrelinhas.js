@@ -79,7 +79,7 @@ export function criarEstrelinhas(modelo, alturaNoModelo, escalaDoModelo = 1, tam
   let quantidadeAnterior = 0;
   return {
     grupo,
-    // Apaga tudo na hora, sem som (quem volta para casa ou reaparece)
+    // Apaga tudo na hora, sem som (quem volta ao hub ou reaparece)
     zerar() {
       quantidadeAnterior = 0;
       escalas.fill(0);

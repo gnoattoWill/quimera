@@ -1,5 +1,5 @@
-// As pérolas saíram do jogo na versão 1.1.5 (pedido do dono). Quem já jogava não perde nada: as melhorias e os
-// enfeites continuam dele, e cada pérola que ainda não tinha gasto vira 10 moedas e 10 conchas.
+// As pérolas saíram do jogo na versão 1.1.5 (pedido do dono). Cada pérola que quem já jogava ainda não
+// tinha gasto vira 10 moedas.
 // Só save.js usa, uma vez, ao abrir um save antigo. Os preços daqui são os daquela época: não mudam mais.
 const VALOR_DE_UMA_PEROLA = 10;
 const CUSTOS_DAS_MELHORIAS = { vida: [1, 2, 3, 4, 5, 6], vidaExtra: [4, 6] };
@@ -27,8 +27,7 @@ function contarPerolasGuardadas({ perolas, cocos, decoracao }) {
 
 export function trocarPerolas(personagem) {
   const saldo = contarPerolasGuardadas(personagem) * VALOR_DE_UMA_PEROLA;
-  const { vida, vidaExtra } = personagem.perolas.niveis;
-  personagem.carteira = { moedas: saldo, conchas: saldo, niveis: { vida: vida ?? 0, vidaExtra: vidaExtra ?? 0 } };
+  personagem.carteira = { moedas: saldo };
   // O catálogo e os moradores contam com os chefes vencidos antes de o catálogo existir
   personagem.chefesDeAntes = personagem.perolas.conquistas.filter((id) => id.startsWith('chefe-')).map((id) => id.slice('chefe-'.length));
   delete personagem.perolas;

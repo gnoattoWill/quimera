@@ -52,11 +52,10 @@ export function lerMapa({ canto: [primeiraColuna, primeiraLinha], blocos }) {
 }
 
 // As partes ligadas viram um chão só. partes: [{ grade, coluna, linha }], onde fica o meio de cada uma
-const COLUNAS_DO_MUNDO = 14; // para cada lado da ilha atual
-const LINHAS_DO_MUNDO = 27; // na abertura a ponte da ilha 1 vai até a linha -26
-export const COLUNAS_DO_HUB = 50; // com a fila de ilhas (versão 1.1.29)
-export function juntarGrades(partes, colunas = COLUNAS_DO_MUNDO) {
-  const mundo = criarGrade(colunas, LINHAS_DO_MUNDO);
+const COLUNAS_DO_MUNDO = 14; // para cada lado da ilha atual (no hub, até a que sobe ao norte da Vulcânica: 9 + 5)
+const LINHAS_DO_MUNDO = 27; // com folga: a ilha da frente vai até a -20
+export function juntarGrades(partes) {
+  const mundo = criarGrade(COLUNAS_DO_MUNDO, LINHAS_DO_MUNDO);
   for (const { grade, coluna, linha } of partes) for (const [daColuna, daLinha] of grade.blocos) mundo.por(daColuna + coluna, daLinha + linha);
   return fecharGrade(mundo);
 }

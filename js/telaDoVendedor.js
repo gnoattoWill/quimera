@@ -1,7 +1,7 @@
 // A loja da ilha do vendedor (versão 1.0.59, vendedor.js; GDD 9.0.59). Ocupa a parte de baixo da tela, com a
 // barraca à vista em cima; o jogo espera. Tocar numa coisa a escolhe; "Comprar" leva.
 import { COISAS_DO_VENDEDOR, FALTAM_MOEDAS, lerImpedimento } from './vendedor.js';
-import { lerSaldo } from './carteira.js';
+import { lerMoedas } from './carteira.js';
 import { criarIcone } from './iconesDosPremios.js';
 
 // aoEscolher(); aoComprar(coisa): devolve se comprou; aoFechar()
@@ -17,7 +17,7 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
   const cartoes = COISAS_DO_VENDEDOR.map((coisa) => {
     const cartao = document.createElement('button');
     cartao.type = 'button';
-    cartao.className = 'cartaoDaDecoracao';
+    cartao.className = 'cartaoDoVendedor';
     const nome = document.createElement('strong');
     nome.textContent = coisa.nome;
     const situacao = document.createElement('small');
@@ -33,7 +33,7 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
   });
 
   function mostrar() {
-    moedas.textContent = String(lerSaldo('moedas'));
+    moedas.textContent = String(lerMoedas());
     for (const { coisa, cartao, situacao } of cartoes) {
       cartao.classList.toggle('escolhida', coisa === escolhida);
       const impedimento = lerImpedimento(coisa, combate);

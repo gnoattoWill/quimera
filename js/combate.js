@@ -237,7 +237,7 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // golpes: quanto da barra o acerto tira (versão 1.0.30: mobs 2, chefe 3; antes sempre 1)
 // O bicho da mão não cai mais (versão 1.0.81, pedido do dono): só quando ele perde (mobPego.js)
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
-  // Sem proteção depois de apanhar (versão 1.0.82, pedido do dono): só a da vida extra e a da concha
+  // Sem proteção depois de apanhar (versão 1.0.82, pedido do dono): só a da bolha
   if (combate.perdeu || (combate.tempoSemDano > 0 && !emSequencia)) return false;
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.

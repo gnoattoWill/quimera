@@ -11,13 +11,13 @@
 
 ## 2. A partida
 Desde a versão 1.1.29 (pedido do dono; GDD 9.1.29) **cada bioma é uma partida**, escolhida no hub.
-1. No hub, à direita da Casa, ficam as ilhas lado a lado: **Tropical → Vulcânica** (só estas duas desde a versão 1.3.0, pedido do dono; GDD 9.3.0). Só a Tropical começa liberada; **completar uma libera a próxima**.
+1. No hub ficam as ilhas lado a lado: **Tropical → Vulcânica** (só estas duas desde a versão 1.3.0, pedido do dono; GDD 9.3.0). Só a Tropical começa liberada; **completar uma libera a próxima**.
 2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 1 onda cada**, de 1 a 5 bichos (versão 1.1.43, pedido do dono; GDD 9.1.43).
 3. Um caminho só leva à **ilha do chefe**. Vencida a Tamarutaca, o macaquinho comemora e volta ao hub com a Vulcânica liberada.
 4. Vencida a **Moreia**, sobe a ilha final: o macaquinho anda até a macaquinha e a cena começa sozinha (GDD 9.1.0).
 5. Perdendo, volta ao hub e recomeça só aquela ilha.
 
-Entre uma ilha de bichos e outra sobem **duas passagens, cada uma com um prêmio na placa** e na apresentação delas: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
+Entre uma ilha de bichos e outra sobem **duas passagens, cada uma com um prêmio na placa** e na apresentação delas: moedas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
@@ -122,30 +122,25 @@ Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Moedas** (versão 1.1.5, pedido do dono; no lugar das pérolas) | prêmio de ilha: 5 na de onda, 10 na do chefe | melhorias permanentes na ostra de casa (mais vida, 6 níveis; vida extra, 2 níveis) e as coisas do vendedor | fica |
-| **Conchas** (versão 1.1.5) | igual | decoração | fica |
+| **Moedas** (versão 1.1.5, pedido do dono; no lugar das pérolas) | prêmio de ilha: 5 na de onda, 10 na do chefe | a cura e a bolha do vendedor | fica |
 
-Preços e prêmios: GDD 9.1.5. Os marcos (GDD 9.0.45) são só uma lista de conquistas: não pagam nada.
+As conchas e as melhorias permanentes saíram na versão 1.3.1 (pedido do dono; GDD 9.3.1). Preços e prêmios: GDD 9.1.5. Os marcos (GDD 9.0.45) são só uma lista de conquistas, no Catálogo: não pagam nada.
 
 ## 7. Hub
-Desde a versão 1.1.30 (pedido do dono; GDD 9.1.30) é a ilha da Casa, com a cabana, a ostra e a garrafa, e à direita a fila de ilhas dos biomas; percorre-se deslizando, e dá para entrar na casa (GDD 9.0.53).
+Desde a versão 1.3.1 (pedido do dono; GDD 9.3.1) são **só as ilhas dos biomas**, lado a lado: desliza-se de uma para a outra e um toque começa a partida. A casa, as melhorias, os bilhetes, a decoração e a macaquinha saíram dele.
 
-Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40) ou a andar pelas ilhas (versão 1.0.59; GDD 9.0.59).
+Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a andar pelas ilhas (versão 1.0.59; GDD 9.0.59).
 
 | Morador | Preso com | Função |
 |---|---|---|
 | **Caranguejo-eremita** | Moreia (versão 1.1.29) | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
 
-O **Pelicano** e a **Lontra** saíram na versão 1.1.30 (pedido do dono). A decoração se compra no Arrumar do menu.
-
-- **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
+O **Pelicano** e a **Lontra** saíram na versão 1.1.30 (pedido do dono).
 
 ## 8. História dos macaquinhos
-- Depois de **toda partida**, ganhando ou perdendo, chega um bilhete novo da macaquinha: numa garrafa em casa, que também guarda os lidos.
-- **Abertura:** da ilha dela, a macaquinha manda um beijo, e o coração voa por cima das duas ilhas até ele (versão 1.3.0; GDD 9.3.0).
+- **Abertura:** da ilha dela, a macaquinha manda um beijo, e o coração voa por cima da Vulcânica até ele, na Tropical (GDD 9.3.1).
 - **Final verdadeiro na primeira vitória contra a Moreia:** ele atravessa até a ilha dela, os dois se abraçam e se beijam ao pôr do sol. Créditos. Ninguém rapta a macaquinha (pedido do dono).
-- **Depois do final** ela mora na casa dele, deixa os bilhetes ali e, na ilha final, espera com um piquenique. Dá para jogar à vontade.
-- Quando o jogo abre depois do final, os dois aparecem juntos na frente da casa.
+- **Depois do final** ela espera na ilha dela com um piquenique. Dá para jogar à vontade.
 
 ## 9. Aparência
 - **Macaquinho mais fofo:** cabeça com quase metade da altura, braços e pernas mais curtos; olhos maiores e mais baixos, com brilho branco; máscara redonda, bochechas rosadas e contorno mais fino no rosto. A macaquinha segue as mesmas proporções.

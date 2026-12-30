@@ -12,25 +12,6 @@
 // armadilhas: [x, z]. O jogo lê tudo por mapasDoDono.js (obterMapa).
 // Quem lê as letras é gradeDeBlocos.js; quem desenha, pisoDeBlocos.js; quem junta as partes, mapaDaArena.js.
 export const MAPAS = {
-  casa: {
-    canto: [-4, -5],
-    blocos: [
-      '..aaaaa..',
-      '.aaaaaaa.',
-      'aagggggaa',
-      'aggggggga',
-      'aggggggga',
-      'aggtgggga',
-      'agttttttt',
-      'aagggggaa',
-      'aagggggaa',
-      '.aaaaaaa.',
-      '..aaaaa..',
-    ],
-    pedras: [[-5.3, -2.2, 0.8, 1.1, -14.4], [5.2, -4.4, 0.8, 1.1, 4.5]],
-    coqueiros: [[-5.6, -5.4, 0.6], [-4.2, -7.4, 2.4], [6.2, -6.4, 5.2], [6.6, -3, 0.4]],
-    enfeitaSoAAreia: true, // conchas e pedrinhas só na beira: a grama é das decorações
-  },
   chefe: {
     canto: [-5, -5],
     blocos: [
@@ -132,25 +113,25 @@ export const MAPAS = {
   },
 };
 
-// As ilhas do hub, uma de cada bioma (versão 1.1.29; filaDeIlhas.js). Desde a versão 1.1.30, no estilo da ilha de casa: o
-// gramado (ou o chão do bioma) com a trilha, e os coqueiros no fundo. Todas com a mesma forma: a do mar é uma só
-const BLOCOS_DA_FILA = [
+// As ilhas do hub, uma de cada bioma (versão 1.1.29; filaDeIlhas.js): o gramado (ou o chão do bioma) com a trilha, e os
+// coqueiros no fundo. Todas com a mesma forma: a do mar é uma só. A trilha vai para o norte e para a ilha vizinha
+const criarBlocosDaFila = (linhaDaTrilha) => [
   '..aaa..',
   '.aataa.',
   'aagtgaa',
   'aggtgga',
   'aggtgga',
   'aggtgga',
-  'ttttttt',
+  linhaDaTrilha,
   'aagggaa',
   'aagggaa',
   '.aaaaa.',
   '..aaa..',
 ];
-const criarMapaDaFila = (pecas) => ({ canto: [-3, -5], blocos: BLOCOS_DA_FILA, ...pecas });
+const criarMapaDaFila = (linhaDaTrilha, pecas) => ({ canto: [-3, -5], blocos: criarBlocosDaFila(linhaDaTrilha), ...pecas });
 export const MAPAS_DA_FILA = {
-  tropical: criarMapaDaFila({ coqueiros: [[-5, -4.6, 0.6], [-3.6, -6.8, 2.4], [3.7, -6.9, 5.2], [5.2, -5, 0.4]], pedras: [[-3.9, -3.4, 0.7, 0.9, 1], [4.3, -3.2, 0.8, 1.1, 2]] }),
-  vulcanica: criarMapaDaFila({ coqueiros: [[-4.6, -5.2, 0.4], [3.6, -6.9, 2]], pedras: [[-3.6, -3.2, 0.8, 1.1, 1], [4.6, -4.6, 1, 1.7, 2], [3.6, -2.4, 0.6, 0.8, 3]] }),
-  // Da casa ou da ilha da esquerda até esta
+  tropical: criarMapaDaFila('aagtttt', { coqueiros: [[-5, -4.6, 0.6], [-3.6, -6.8, 2.4], [3.7, -6.9, 5.2], [5.2, -5, 0.4]], pedras: [[-3.9, -3.4, 0.7, 0.9, 1], [4.3, -3.2, 0.8, 1.1, 2]] }),
+  vulcanica: criarMapaDaFila('ttttgaa', { coqueiros: [[-4.6, -5.2, 0.4], [3.6, -6.9, 2]], pedras: [[-3.6, -3.2, 0.8, 1.1, 1], [4.6, -4.6, 1, 1.7, 2], [3.6, -2.4, 0.6, 0.8, 3]] }),
+  // Da ilha da esquerda até esta
   ponte: { canto: [-7, 0], blocos: ['pppp', 'pppp'] },
 };

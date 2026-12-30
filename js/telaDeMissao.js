@@ -9,13 +9,13 @@
 //   com ondas maiores e mobs mais apressados (arcade.js);
 // - vencido o chefe, uma comemoração curta (comemoracaoDaIlha.js) e a volta ao hub; na última ilha da fila, sobe a da
 //   macaquinha (versão 1.3.0).
-// Moedas e conchas (carteira.js): compram melhorias (melhorias.js, telaDeMelhorias.js) e decoração (decoracao.js).
+// Moedas (carteira.js): compram a cura e a bolha na ilha do vendedor.
 // Fim da partida: a barra de vida zerada (5 golpes, versão 1.0.22; eram 3 estrelinhas) = voo para
 // o mar e "VOCÊ PERDEU", ou Voltar ao início (menu).
-// Volta à tela de início, em casa.
+// Volta à tela de início, no hub.
 // Fim (versão 1.0.26, pedido do dono): depois da Moreia vem a ilha da macaquinha. Ao
 // chegar, ele anda até ela, os dois se beijam (corações) e aparece o tempo da partida com o botão
-// "Voltar para casa" (volta ao hub, na tela de início).
+// "Voltar ao início" (volta ao hub, na tela de início).
 // Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
 //
 // Cada mapa é um objeto com: cena, arena (chão para terreno.js), obstaculos, limite,
@@ -27,29 +27,21 @@
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { esquecerRuidos } from './chefesIlustrados/estilo.js';
-import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
-import { lerSaldo } from './carteira.js';
+import { lerMoedas } from './carteira.js';
 import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
 import { criarIcone, publicarIcones } from './iconesDosPremios.js';
 import { criarAvisoDePremio } from './avisoDePremio.js';
 import { COMECO_DA_SEGUNDA_ILHA, lerImpactoDaIlha, RAPIDEZ_DA_CENA, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
-import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
-import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
-import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
-import { criarPasseioEmCasa } from './passeioEmCasa.js';
+import { PARTES_DO_HUB, Z_DA_TRILHA } from './partesDoHub.js';
+import { criarPasseioNoHub } from './passeioNoHub.js';
 import { criarCenaDaIlhaNova } from './cenaDaIlhaNova.js';
 import { criarComemoracaoDaIlha } from './comemoracaoDaIlha.js';
 import { acharNaFila, contarIlhasVencidas, ILHAS_DA_FILA, registrarIlhaVencida } from './progressoDasIlhas.js';
-import { CHEGADA_NO_QUARTO, VISTA_DO_QUARTO, criarQuartoDeCasa } from './quartoDeCasa.js';
-import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO } from './decoracao.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
-import { criarTelaDeConversa } from './telaDeConversa.js';
-import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
-import { criarTelaDeDecoracao } from './telaDeDecoracao.js';
 import { conferirMarcos, registrarTempoDaChegada } from './marcos.js';
 import { criarCenasDeChegada } from './cenasDeChegada.js';
 import { DISTANCIA_PARA_A_CENA } from './ilhaDaMacaquinha.js';
-import { CENA_DO_FINAL, contarChegadas, lerCenaDoEncontro, receberBilhete, registrarChegada, viuOFinal } from './historia.js';
+import { CENA_DO_FINAL, contarChegadas, lerCenaDoEncontro, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
 import { acharMorador, acharPrisioneiro, foiSolto, montarConversa, prepararMoradores, registrarConversa, registrarSolto } from './moradores.js';
 import { comprarDoVendedor } from './vendedor.js';
@@ -65,7 +57,7 @@ import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
-  criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarQuartoAoArrumar, enquadrarIlhaAoArrumar, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarNaLoja, enquadrarIlhaDoHub, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
 } from './camera.js';
 import {
@@ -116,7 +108,7 @@ import { comecarSopro, soprarBolhas, GOLPES_DOS_BICHOS } from './tirosDosMobs.js
 import { esquecerGolpesPedidos, ordens } from './ordensDaSala.js';
 import { criarJatosDeAgua } from './jatoDeAgua.js';
 import { criarCoracoes } from './coracoes.js';
-import { AO_LADO_DELE, criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
+import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import {
@@ -124,6 +116,7 @@ import {
   ILHAS_ANTES_DO_CHEFE, sortearTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS,
 } from './arcade.js';
+import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -206,13 +199,10 @@ const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.
 const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
 const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
 const ESPERA_ENTRE_CONFERIR_MARCOS = 0.6; // segundos
-// Em casa (versão 1.0.53)
-const TEMPO_ATE_TROCAR_DE_CENA = 0.45; // segundos: a tela preta cobre a troca (css, telaPreta)
+// No hub
 const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a 1ª ilha
 const ENTRADA_DA_PASSAGEM = -8.5; // z: o norte da ilha da fila (filaDeIlhas.js)
-const VISTA_DE_CASA_AO_ARRUMAR = 4; // metros para cada lado
 const CORRIDA_MAXIMA_ATE_A_ILHA = 9; // metros: começando de mais longe, ele já aparece a esta distância dela
-const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 0.6; // segundos depois de vencer a ilha
 const ESPERA_PARA_COMEMORAR = 1; // idem, o chefe: a comemoração começa (versão 1.3.0)
 // Ilha do vendedor (versão 1.0.59): quando as próximas ilhas começam a subir
@@ -323,11 +313,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoPedirVoltar: () => {
       if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
     },
-    aoArrumar: () => {
-      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) abrirLoja();
-    },
     aoAbrirCatalogo: () => {
-      if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) telaDoCatalogo.abrir();
+      if (estaAtiva && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) telaDoCatalogo.abrir();
     },
     montarTestes: () => salaDeTestes.montar(),
   });
@@ -377,67 +364,21 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let totalDaOnda = 0;
   let mortosNaOnda = 0;
   let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
-  const sinalDaVidaExtra = document.getElementById('sinalDaVidaExtra');
-  let guardadosNaTela = 0;
-  // Distribuir as moedas na ostra de casa (versão 1.0.35)
-  const telaDeMelhorias = criarTelaDeMelhorias({
-    aoMudar: () => tocarEstrelaAparecendo(3),
-    aoFechar: () => {
-      aplicarMelhorias(combate);
-      mostrarObjetivo();
-      passeio.arrumar();
-    },
-  });
+  const sinalDaBolha = document.getElementById('sinalDaBolha');
+  let bolhaNaTela = false;
   // Catálogo de bichos e chefes (versão 1.0.40), na barra do menu desde a 1.0.77
   const telaDoCatalogo = criarTelaDoCatalogo({ renderizador, aoTocar: () => tocarEstrelaAparecendo(1) });
-  // As conversas e os bilhetes (versão 1.0.41, etapa R8)
-  const telaDeConversa = criarTelaDeConversa({
-    aoFalar: () => {
-      tocarEstrelaAparecendo(2);
-    },
-    aoFechar: () => {
-      mapa.correio.arrumar();
-      passeio.mostrar(true);
-    },
-    abrirBilhetes: (ids, comeco) => telaDeBilhetes.abrir(ids, comeco),
-  });
-  // Em casa se desliza de uma parte para a outra (versão 1.0.53)
-  const passeio = criarPasseioEmCasa({ jogador, camera, listarCoisas: listarCoisasDeCasa, contarLiberadas: () => mapa?.contarLiberadas() ?? 1,
-    aoTrocarDeParte() {
+  // No hub se desliza de uma ilha para a outra (versão 1.0.53)
+  const passeio = criarPasseioNoHub({
+    jogador, camera, contarLiberadas: () => mapa?.contarLiberadas() ?? 1,
+    aoTrocarDeIlha() {
       tocarEstrelaAparecendo(1);
       mostrarObjetivo();
     },
-    aoMostrar: (estaVisivel) => barraDoMenu.mostrarOpcoesDeCasa(estaVisivel), aoSair: () => trocarDeCena(false) });
-  let quarto = null; // a casa por dentro, criada na primeira vez que ele entra
-  let estaNoQuarto = false;
+    aoMostrar: (estaVisivel) => barraDoMenu.mostrarCatalogo(estaVisivel),
+    aoTocar: (id) => (acharNaFila(id) < mapa.contarLiberadas() ? partirDoHub(id) : negarIlha()),
+  });
   let estaPartindo = false; // correndo para a ilha 1
-  let tempoDaTrocaDeCena = -1; // -1: não está trocando
-  let vaiEntrarNoQuarto = false;
-  // Bilhetes da macaquinha (versão 1.0.43, etapa R9)
-  const telaDeBilhetes = criarTelaDeBilhetes({
-    aoAbrir: () => tocarEstrelaAparecendo(3),
-    aoFechar: () => {
-      mapa.correio.arrumar(); // o sinal amarelo some depois de lido
-      passeio.arrumar();
-    },
-  });
-  // A loja da decoração e o aviso do prêmio ganho (versão 1.0.46, etapa R10)
-  const telaDeDecoracao = criarTelaDeDecoracao({
-    aoMostrar: (lugar, id) => mapa.decoracao.mostrar(lugar, id), // no quarto tudo é solto (versão 1.0.56)
-    aoTocar: () => tocarEstrelaAparecendo(1),
-    aoComprar: () => tocarFrutaEscolhida(),
-    aoFechar: () => {
-      // O que só estava à mostra some
-      quarto?.lerMoveis();
-      if (!estaNoQuarto) {
-        mapa.arrumarDecoracao();
-        porJogadorEm(passeio.lerParte().x, Z_DA_TRILHA, 0); // na trilha não há enfeite em cima dele
-      } else if (!quarto.estaLivre(jogador.modelo.position.x, jogador.modelo.position.z)) porJogadorEm(CHEGADA_NO_QUARTO.x, CHEGADA_NO_QUARTO.z, 0);
-      definirJoystickHabilitado(estaNoQuarto);
-      jogador.modelo.visible = true;
-      passeio.mostrar(true, !estaNoQuarto);
-    },
-  });
   publicarIcones();
   const avisoDePremio = criarAvisoDePremio(() => tocarEstrelaAparecendo(3));
   let tempoParaConferirMarcos = 0;
@@ -456,10 +397,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (!vaiSubirIlha && !estaApresentando(apresentacao) && !cenaDaIlhaNova.estaAcontecendo()) avisoDePremio.mostrarProximo();
   }
   // ---------- Editor de mapas (versão 1.1.13; editorDeMapas.js) ----------
-  // Testar é na sala de testes, para nada contar no jogo. A casa e a ponte reta se veem em casa mesmo
+  // Testar é na sala de testes, para nada contar no jogo. A ponte reta se vê saindo do hub mesmo
   const editorDeMapas = criarEditorDeMapas({
     aoTestar(id) {
-      if (id === 'casa' || id === 'ponteReta') aoRecomecar({ pularCamera: true });
+      if (id === 'ponteReta') aoRecomecar({ pularCamera: true });
       else if (salaDeTestes.estaLigada) testarMapa(id);
       else aoRecomecar({ pularCamera: true, vaiParaOsTestes: true, mapaParaTestar: id });
     },
@@ -491,7 +432,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       comecarEncontro(qualCena);
     },
     // Depois da abertura, o jogo segue na tela de início, fora da sala
-    verAbertura: (estaoJuntos) => aoRecomecar({ pularCamera: true, abertura: estaoJuntos ? 'juntos' : 'beijo' }),
+    verAbertura: () => aoRecomecar({ pularCamera: true, temAbertura: true }),
     verComemoracao() {
       if (tempoDesmaiado >= 0) return;
       if (encontro.fase) irParaIlhaDeTeste(salaDeTestes.ilha === 'final' ? 'tropical' : salaDeTestes.ilha);
@@ -850,7 +791,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         estaPartindo = false;
         passeio.parar();
       }
-      passeio.mostrar(false); // a casa ficou para trás: daqui em diante, joystick
+      passeio.mostrar(false); // o hub ficou para trás: daqui em diante, joystick
       definirJoystickHabilitado(true);
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
       novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerDonoDaIlha()];
@@ -898,7 +839,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       window.depuracaoDoMapa = {
         espirrosDeAgua,
         mapa, jogador, camera, lerCombate: () => combate, contextoDosInimigos,
-        gaiola, passeio, partirDeCasa, telaDoVendedor, lerQuarto: () => quarto,
+        gaiola, passeio, partirDoHub, telaDoVendedor,
         abertura, encontro, comecarEncontro, salaDeTestes,
         lerIlha: () => ({ numeroDaIlha, passo: mapa.lerPassoDoTema(), premio: mapa.lerPremioDaIlha(), ondaJaComecou, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, lerTempoDaPartida: () => segundosDaPartida,
@@ -916,7 +857,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     coracoes.colocarNaCena(mapa.cena);
   }
 
-  // Pisca enquanto a vida extra ou a concha o protegem (versão 1.0.82: depois de um golpe comum, não há proteção)
+  // Pisca enquanto a bolha que estourou o protege (versão 1.0.82: depois de um golpe comum, não há proteção)
   function piscarAoLevarDano() {
     const estaPiscando = combate.tempoSemDano > 0 && tempoDesmaiado < 0;
     if (estaPiscando) jogador.modelo.visible = Math.floor(combate.tempoSemDano * PISCADAS_POR_SEGUNDO * 2) % 2 === 0;
@@ -941,8 +882,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     confirmacaoDeVoltar.hidden = true;
   });
 
-  // "Voltar para casa" no fim (versão 1.0.26): a tela escurece e a partida recomeça no hub
-  document.getElementById('botaoVoltarParaCasa').addEventListener('click', () => {
+  // "Voltar ao início" no fim (versão 1.0.26): a tela escurece e a partida recomeça no hub
+  document.getElementById('botaoVoltarDoFim').addEventListener('click', () => {
     if (!estaAtiva || encontro.fase !== 'fim') return;
     telaDoFim.hidden = true;
     voltarDoEncontro();
@@ -974,7 +915,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function escreverObjetivo() {
     if (encontro.fase) return 'Ilha da macaquinha · ' + (encontro.cena === CENA_DO_FINAL ? 'Chegue perto dela!' : 'O piquenique está pronto!');
     if (salaDeTestes.estaLigada) return 'Sala de testes · ' + escreverNomeDoChefe();
-    if (estaNoQuarto) return 'Dentro de casa · Arraste para andar';
     if (numeroDaIlha === 0) return escreverObjetivoDoHub();
     const ehDoChefe = mapa.ehIlhaDoChefe();
     const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : ehDoChefe ? ILHAS_DA_FILA[numeroDaIlha - 1].nome : 'Ilha ' + mapa.lerPassoDoTema() + ' de ' + ILHAS_ANTES_DO_CHEFE) + ' · ';
@@ -986,7 +926,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const { nome, artigo } = gaiola.lerMorador();
       const amigo = artigo.toLowerCase() + ' ' + nome.toLowerCase();
       if (gaiola.estaFechada()) return ilha + 'Solte ' + amigo + '!';
-      return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' ' + (gaiola.lerMorador().destino ?? 'vai morar com você!') : 'Vencida!');
+      return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' ' + gaiola.lerMorador().destino : 'Vencida!');
     }
     if (mapa?.lerFase() !== 'ligadas') return ilha + (ehDoChefe ? 'Completa!' : 'Vencida!');
     return ilha + (temEscolhaDeIlha() ? 'Escolha o prêmio!' : ehDoChefe ? 'Siga a passagem!' : 'Siga até o chefe!');
@@ -994,8 +934,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Nas ilhas da fila (versão 1.1.29): quem mora nela, e se ele já a completou
   function escreverObjetivoDoHub() {
-    const { id, nome, ehIlha } = estaPartindo ? PARTES_DO_HUB.find((parte) => parte.id === mapa.lerBioma()) : passeio.lerParte();
-    if (!ehIlha) return 'Casa · ' + (daParaMelhorar() ? 'Use as moedas na ostra!' : 'Deslize para os lados');
+    const { id, nome } = estaPartindo ? PARTES_DO_HUB.find((parte) => parte.id === mapa.lerBioma()) : passeio.lerParte();
     const indice = acharNaFila(id);
     if (cenaDaIlhaNova.estaAcontecendo()) return passeio.lerParte().nome + (liberouOutra ? ' · Completa!' : ' · Liberada!');
     if (indice >= mapa.contarLiberadas()) return nome + ' · Bloqueada';
@@ -1009,9 +948,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // ---------- Prêmios (versão 1.1.5, pedido do dono; GDD 9.1.5) ----------
 
-  // As duas moedas, na tela de início e na do fim
+  // As moedas, na tela de início e na do fim
   function mostrarSaldo(lugar) {
-    lugar.replaceChildren(...['moedas', 'conchas'].flatMap((qual) => [criarIcone(qual), String(lerSaldo(qual))]));
+    lugar.replaceChildren(criarIcone('moedas'), String(lerMoedas()));
   }
 
   // Venceu a onda ou o chefe: ganha o prêmio que escolheu ao vir para esta ilha
@@ -1063,76 +1002,16 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return { ...melhor, y: 0 };
   }
 
-  // Vida extra: em vez de perder, levanta com metade da vida (uma vez por nível da melhoria, em cada partida)
-  function usarVidaExtra() {
-    combate.vidasExtras -= 1;
-    combate.perdeu = false;
-    combate.vida = Math.ceil(combate.vidaMaxima / 2); // metade (versão 1.0.84, pedido do dono; era cheia)
-    combate.tempoSemDano = TEMPO_SEM_DANO_DA_VIDA_EXTRA;
-    combate.tempoAtordoado = 0;
-    const posicao = jogador.modelo.position;
-    coracoes.soltar(posicao.x, posicao.y + 1.2, posicao.z, 4);
-    ondasDeImpacto.emitir(posicao.x, posicao.y, posicao.z);
-    tocarFrutaEscolhida();
-  }
+  // ---------- No hub (passeioNoHub.js) ----------
 
-  function atualizarCoisasDeCasa(segundos) {
-    const centro = mapa.lerCentroDaIlha();
-    const posicaoX = jogador.modelo.position.x - centro.x;
-    const posicaoZ = jogador.modelo.position.z - centro.z;
-    mapa.correio.atualizar(segundos);
-    mapa.arrumador.atualizar(segundos);
-    mapa.virarMacaquinhaEmCasa(posicaoX, posicaoZ, segundos, !estaNaTelaDeInicio);
-  }
-
-  // ---------- Em casa (versão 1.0.53, passeioEmCasa.js; GDD 9.0.53) ----------
-
-  // O que dá para tocar na parte de agora (ou no quarto)
-  function listarCoisasDeCasa(parte) {
-    if (estaNoQuarto) return [];
-    const conversas = mapa.correio.listar().map((quem) => {
-      const { x, z } = quem.lugar;
-      return {
-        parte: 'casa',
-        nome: quem.nome, temNovidade: quem.temNovidade,
-        x, z, // Quem está na frente tem a etiqueta nos pés, para não tapar quem está atrás
-        altura: z > -2 ? -1.35 : 1.9,
-        usar() {
-          telaDeConversa.abrir(quem);
-          if (telaDeConversa.estaAberta()) passeio.mostrar(false); // a conversa ocupa a parte de baixo
-        },
-      };
-    });
-    const fixas = [
-      { parte: 'casa', nome: 'Entrar', x: LUGAR_DA_CABANA.x, altura: 1.75, z: LUGAR_DA_CABANA.z + 2.1, usar: () => trocarDeCena(true) },
-      { parte: 'casa', nome: 'Melhorias', temNovidade: daParaMelhorar(), x: LUGAR_DA_OSTRA.x, altura: 1.6, z: LUGAR_DA_OSTRA.z, usar: () => telaDeMelhorias.abrir() },
-    ];
-    const ilhas = PARTES_DO_HUB.filter(({ ehIlha }) => ehIlha).map(({ id, x }, i) => {
-      const estaLiberada = i < mapa.contarLiberadas();
-      return {
-        parte: id, nome: estaLiberada ? 'Toque para jogar' : 'Complete a ilha anterior', ehDica: true, x, altura: 1.5, z: -7,
-        usar: () => (estaLiberada ? partirDeCasa(id) : negarIlha()),
-      };
-    });
-    return [...conversas, ...fixas, ...ilhas].filter((coisa) => coisa.parte === parte);
-  }
   // Tocou numa bloqueada
   function negarIlha() {
     tocarQuiqueNaConcha();
     tremerCamera(0.05);
   }
-  const daParaDeslizarEmCasa = () => mapa.estaNoHub() && !estaNaTelaDeInicio && !estaNoQuarto && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo() && tempoDaTrocaDeCena < 0;
-  // A loja e a grade (versão 1.0.56), da ilha ou do quarto
-  function abrirLoja() {
-    const arrumador = estaNoQuarto ? quarto.arrumador : mapa.arrumador;
-    arrumador.abrir(camera, estaNoQuarto ? { x: 0, menor: -VISTA_DO_QUARTO, maior: VISTA_DO_QUARTO } : { x: 0, menor: -VISTA_DE_CASA_AO_ARRUMAR, maior: VISTA_DE_CASA_AO_ARRUMAR });
-    telaDeDecoracao.abrir(estaNoQuarto ? LUGARES_DO_QUARTO : LUGARES_DA_DECORACAO, 'Arrumar', arrumador);
-    jogador.modelo.visible = false; // ele taparia os enfeites e os quadradinhos
-    definirJoystickHabilitado(false);
-    passeio.mostrar(false);
-  }
+  const daParaDeslizar = () => mapa.estaNoHub() && !estaNaTelaDeInicio && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo();
   // Corre até a ilha escolhida na fila e, pela ponte, até a primeira da partida; lá o joystick volta (aoChegarNaNova)
-  function partirDeCasa(id) {
+  function partirDoHub(id) {
     const { x } = PARTES_DO_HUB.find((parte) => parte.id === id);
     const falta = x - jogador.modelo.position.x;
     if (Math.abs(falta) > CORRIDA_MAXIMA_ATE_A_ILHA) porJogadorEm(x - Math.sign(falta) * CORRIDA_MAXIMA_ATE_A_ILHA, Z_DA_TRILHA, jogador.anguloDoCorpo);
@@ -1142,48 +1021,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarObjetivo();
     passeio.mostrar(false);
     comecarTransicaoDeCamera();
-  }
-  // Entra na casa ou sai dela: a tela escurece, troca a cena e clareia
-  function trocarDeCena(vaiEntrar) {
-    if (tempoDaTrocaDeCena >= 0) return;
-    vaiEntrarNoQuarto = vaiEntrar;
-    tempoDaTrocaDeCena = 0;
-    passeio.mostrar(false);
-    definirJoystickHabilitado(false);
-    escurecerTela('');
-  }
-  function atualizarTrocaDeCena(segundos) {
-    const antes = tempoDaTrocaDeCena;
-    tempoDaTrocaDeCena += segundos;
-    if (antes < TEMPO_ATE_TROCAR_DE_CENA && tempoDaTrocaDeCena >= TEMPO_ATE_TROCAR_DE_CENA) {
-      if (vaiEntrarNoQuarto) entrarNoQuarto();
-      else sairDoQuarto();
-      clarearTela();
-      tempoDaTrocaDeCena = -1;
-      passeio.mostrar(true, !estaNoQuarto);
-    }
-  }
-  function entrarNoQuarto() {
-    quarto ??= criarQuartoDeCasa(OPCOES_DOS_MAPAS);
-    quarto.arrumador.arrumar();
-    quarto.lerMoveis();
-    estaNoQuarto = true;
-    definirTerreno(null);
-    quarto.cena.add(jogador.modelo);
-    porJogadorEm(CHEGADA_NO_QUARTO.x, CHEGADA_NO_QUARTO.z, Math.PI);
-    tela.cena = quarto.cena;
-    definirJoystickHabilitado(true); // dentro de casa ele anda normalmente (versão 1.0.62)
-    mostrarObjetivo();
-    pularCameraParaOEnquadramento();
-  }
-  function sairDoQuarto() {
-    estaNoQuarto = false;
-    definirTerreno(mapa.arena);
-    mapa.cena.add(jogador.modelo);
-    porJogadorEm(LUGAR_DA_CABANA.x, Z_DA_TRILHA, 0);
-    tela.cena = mapa.cena;
-    mostrarObjetivo();
-    pularCameraParaOEnquadramento();
   }
   function porJogadorEm(x, z, angulo) {
     passeio.parar();
@@ -1278,20 +1115,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     cenaDaIlhaNova.comecar(id, PARTES_DO_HUB.find((parte) => parte.id === id).x);
     mostrarObjetivo();
   }
-  // Um quadro em casa. Aqui não há luta: só ele, os moradores, o mar e a câmera
-  function atualizarCasa(segundos) {
+  // Um quadro no hub. Aqui não há luta: só ele, o mar e a câmera
+  function atualizarHub(segundos) {
     const posicao = jogador.modelo.position;
-    if (tempoDaTrocaDeCena >= 0) atualizarTrocaDeCena(segundos);
-    if (estaNoQuarto) {
-      const { x, z } = posicao;
-      moverJogador(jogador, tempoDaTrocaDeCena >= 0 ? JOYSTICK_PARADO : joystick, segundos, mapa.limite, []);
-      quarto.segurar(posicao, x, z);
-      if (quarto.estaNaSaida(posicao)) trocarDeCena(false);
-      quarto.atualizar(segundos);
-      enquadrarQuarto(camera, posicao, segundos);
-      passeio.posicionarEtiquetas(segundos);
-      return;
-    }
     if (estaPartindo) {
       const { x, z } = mapa.lerProximasIlhas()[0];
       const estaNaTrilha = posicao.z > Z_DA_TRILHA - 1;
@@ -1301,14 +1127,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     if (cenaDaIlhaNova.estaAcontecendo()) cenaDaIlhaNova.atualizar(segundos);
     passeio.atualizar(segundos, mapa.limite);
-    atualizarCoisasDeCasa(segundos);
     mapa.atualizarCenario(posicao, segundos, camera); // chegando na ilha 1, avisa aoChegarNaNova
     if (estaPartindo || !mapa.estaNoHub()) enquadrarJogador(camera, posicao, segundos);
-    else enquadrarParteDeCasa(camera, cenaDaIlhaNova.estaAcontecendo() ? cenaDaIlhaNova.lerCentroDaCamera() : passeio.lerCentroDaCamera(), segundos);
+    else enquadrarIlhaDoHub(camera, cenaDaIlhaNova.estaAcontecendo() ? cenaDaIlhaNova.lerCentroDaCamera() : passeio.lerCentroDaCamera(), segundos);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundos);
     coracoes.atualizar(segundos, camera);
-    passeio.posicionarEtiquetas(segundos);
+    passeio.posicionarDica(segundos);
   }
 
   // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
@@ -1855,12 +1680,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarVoltaAoHub(segundos) {
     tempoVoltandoAoHub += segundos;
     if (tempoVoltandoAoHub < TEMPO_ESCURECENDO_AO_VOLTAR) return false;
-    voltarParaAIlhaVencida();
+    voltarAoHubDepoisDeVencer();
     return true;
   }
-  function voltarParaAIlhaVencida() {
+  function voltarAoHubDepoisDeVencer() {
     const indice = acharNaFila(mapa.lerBioma());
-    aoRecomecar({ pularCamera: true, parte: ILHAS_DA_FILA[indice].id, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
+    aoRecomecar({ pularCamera: true, voltouDeUmaIlha: true, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
   }
 
   // ---------- Mira automática (GDD 9.4; de volta na versão 1.0.65, mais de perto) ----------
@@ -2067,8 +1892,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     pararComemoracao(comemoracao, jogador, combate.mobPego?.mob);
     cortarApresentacao();
     tocarDesmaio();
-    const chefeDaDerrota = mapa.chefe?.estaLutando ? mapa.chefe.ficha.nome : null;
-    receberBilhete({ quando: 'derrota', chefe: chefeDaDerrota }); // versão 1.0.43
     gaiola.esconder(); // volta na próxima vitória
     tempoDesmaiado = 0;
     tempoParaOChefe = -1;
@@ -2136,7 +1959,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('VOCÊ PERDEU'); // versão 1.0.15 (pedido do dono; antes "DESMAIOU...")
     if (tempoAntes < MOMENTO_DE_RECOMECAR && tempoDesmaiado >= MOMENTO_DE_RECOMECAR) {
-      aoRecomecar({ desmaiou: true, vaiParaOsTestes: salaDeTestes.estaLigada, parte: salaDeTestes.estaLigada ? null : mapa.lerBioma() }); // na ilha em que perdeu
+      aoRecomecar({ desmaiou: true, vaiParaOsTestes: salaDeTestes.estaLigada, voltouDeUmaIlha: !salaDeTestes.estaLigada });
       return true; // a fase recomeçou
     }
     return false;
@@ -2174,17 +1997,16 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     numerosDeDano.atualizar(segundos, camera);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: nem ao vencer o chefe (versão 1.0.83).
     mostrarBarraDeVida(tempoDesmaiado < 0 ? Math.max(0, combate.vida) : 0, combate.vidaMaxima);
-    const tamanhoDaBarra = medirTamanhoDaBarra(combate); // a melhoria Mais vida alonga a barra
+    const tamanhoDaBarra = combate.vidaMaxima / GOLPES_PARA_DERROTAR_JOGADOR; // o prêmio de vida alonga a barra
     if (tamanhoDaBarra !== tamanhoDaBarraMostrado) {
       tamanhoDaBarraMostrado = tamanhoDaBarra;
       barraDeVida.style.setProperty('--tamanhoDaBarra', tamanhoDaBarra);
     }
-    // O que ele tem guardado: vida extra e concha (versão 1.0.59). Só mexe na página quando muda
-    const guardados = (combate.temBolha ? 1 : 0) + combate.vidasExtras * 2;
-    if (guardados !== guardadosNaTela) {
-      guardadosNaTela = guardados;
-      sinalDaVidaExtra.hidden = guardados === 0;
-      sinalDaVidaExtra.textContent = [combate.vidasExtras > 0 && '♥ +' + combate.vidasExtras, combate.temBolha && 'Bolha'].filter(Boolean).join('  ');
+    // A bolha guardada. Só mexe na página quando muda
+    const temBolha = Boolean(combate.temBolha);
+    if (temBolha !== bolhaNaTela) {
+      bolhaNaTela = temBolha;
+      sinalDaBolha.hidden = !temBolha;
     }
     esconderHudForaDaLuta();
     // Atordoado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
@@ -2213,7 +2035,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Conta já aqui: fechar o jogo no meio não perde a chegada
     encontro.cena = qualCena;
     registrarChegada(qualCena);
-    receberBilhete({ quando: 'chegada', cena: qualCena });
     registrarTempoDaChegada(segundosDaPartida); // a conquista da partida rápida
     mapa.cena.add(cenas.palco);
     cenas.preparar(encontro.cena);
@@ -2292,13 +2113,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (encontro.fase === 'voltando' && encontro.tempo >= TEMPO_ESCURECENDO_AO_VOLTAR) {
       encontro.fase = null;
       cenas.terminar();
-      // Ao hub, na tela de início. Depois do final, com a cena dos dois em casa
-      aoRecomecar({ pularCamera: true, abertura: encontro.cena === CENA_DO_FINAL && !salaDeTestes.estaLigada ? 'juntos' : null });
+      aoRecomecar({ pularCamera: true }); // ao hub, na tela de início
     }
   }
 
   // As cenas de chegada (versão 1.0.43, etapa R9; cenasDeChegada.js). Depois do final vêm os créditos;
-  // no fim de todas, a tela que comemora e leva para casa
+  // no fim de todas, a tela que comemora e leva ao início
   function comecarCena() {
     if (!estaAtiva || encontro.fase !== 'passeando' || !confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
     encontro.fase = 'cena';
@@ -2326,7 +2146,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     creditos.hidden = true;
     const ehOFinal = encontro.cena === CENA_DO_FINAL;
     tituloDoFim.textContent = ehOFinal ? 'Final verdadeiro!' : 'Que piquenique bom!';
-    contagemDeChegadas.textContent = ehOFinal ? 'Agora ela vai morar com você.' : 'Chegadas: ' + contarChegadas();
+    contagemDeChegadas.textContent = ehOFinal ? 'Agora tem piquenique na ilha dela!' : 'Chegadas: ' + contarChegadas();
     tempoDoFim.textContent = escreverTempo(segundosDaPartida);
     mostrarSaldo(saldoDoFim);
     telaDoFim.hidden = false;
@@ -2367,24 +2187,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // Cutscene de abertura (versão 1.0.27, aberturaDoJogo.js): a fila de ilhas sobe, a macaquinha manda o beijo da ilha
-  // dela, e ele voa até o macaquinho. estaoJuntos (depois do final): os dois em casa. Sem o título, só "Toque para pular".
-  function comecarAberturaDoJogo(estaoJuntos) {
-    const { position } = jogador.modelo;
-    if (estaoJuntos) {
-      lugarDaMacaquinha.set(position.x + AO_LADO_DELE, 0, position.z);
-      mapa.porMacaquinhaEmCasa(lugarDaMacaquinha.x, lugarDaMacaquinha.z);
-    } else {
-      mapa.mostrarIlhasDaAbertura();
-      mapa.lerLugarDaMacaquinhaNaAbertura(lugarDaMacaquinha);
-    }
-    comecarAbertura(abertura, mapa.cena, lugarDaMacaquinha, position, estaoJuntos);
+  // dela, e ele voa até o macaquinho, na Tropical do hub. Sem o título, só "Toque para pular".
+  function comecarAberturaDoJogo() {
+    mapa.mostrarIlhasDaAbertura();
+    mapa.lerLugarDaMacaquinhaNaAbertura(lugarDaMacaquinha);
+    comecarAbertura(abertura, mapa.cena, lugarDaMacaquinha, jogador.modelo.position);
     telaDeBloqueio.hidden = true;
     avisoDePular.hidden = false;
   }
   // Acabou ou foi pulada (toque): as ilhas afundam (ou somem na hora) e aparece a tela de início
   function acabarAberturaDoJogo(foiPulada) {
     terminarAbertura(abertura, mapa.macaquinha, jogador, coracoes);
-    if (!abertura.estaoJuntos) mapa.terminarIlhasDaAbertura(foiPulada);
+    mapa.terminarIlhasDaAbertura(foiPulada);
     avisoDePular.hidden = true;
     telaDeBloqueio.hidden = false;
     if (foiPulada) pularCameraParaOEnquadramento();
@@ -2394,10 +2208,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarTelaDeInicio(segundosDoQuadro) {
     moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
     if (!estaNaAbertura(abertura) || abertura.recebeuOBeijo) dancar(jogador, segundosDoQuadro); // antes, espera o beijo
-    atualizarCoisasDeCasa(segundosDoQuadro);
     // Na abertura o mar acompanha a câmera (versão 1.0.34). Preso ao macaquinho, ele não chegava às
     // ilhas do norte: elas ficavam sem água em volta e pareciam levantadas
-    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera, estaNaAbertura(abertura) && !abertura.estaoJuntos ? abertura.posicaoDaCamera : undefined);
+    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera, estaNaAbertura(abertura) ? abertura.posicaoDaCamera : undefined);
     coracoes.atualizar(segundosDoQuadro, camera);
     if (estaNaAbertura(abertura)) {
       if (atualizarAbertura(abertura, segundosDoQuadro, camera, mapa.macaquinha, jogador, coracoes)) acabarAberturaDoJogo(false);
@@ -2417,7 +2230,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     telaDeBloqueio.hidden = true;
     hud.hidden = false;
     barraDoMenu.mostrar();
-    passeio.mostrar(true); // em casa se desliza; o joystick volta na ilha 1 (versão 1.0.53)
+    passeio.mostrar(true); // no hub se desliza; o joystick volta na ilha 1 (versão 1.0.53)
     comecarTransicaoDeCamera();
   }
 
@@ -2426,7 +2239,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     camera,
     usaJoystick: true,
 
-    // Entra sempre na tela de início, com a fase do zero (em casa).
+    // Entra sempre na tela de início, com a fase do zero (no hub).
     // parametros.desmaiou: a tela está preta, então a câmera pula direto para o rosto (sem viajar)
     entrar(parametros = {}) {
       estaAtiva = true;
@@ -2436,12 +2249,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         terminarTestesNoSave();
         salaDeTestes.fechar();
       }
-      estaNoQuarto = estaPartindo = false;
-      tempoDaTrocaDeCena = -1;
+      estaPartindo = false;
       tempoVoltandoAoHub = -1;
       cenaDaIlhaNova.esquecer();
       comemoracaoDaIlha.esquecer();
-      passeio.reiniciar(parametros.parte);
+      passeio.reiniciar();
       passeio.mostrar(false);
       prepararMapa('arena');
       prepararArcade();
@@ -2450,12 +2262,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
       combate = criarEstadoDeCombate();
-      aplicarMelhorias(combate); // vida e vida extra das melhorias
-      telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
-      telaDeConversa.fechar();
-      telaDeBilhetes.fechar();
-      telaDeDecoracao.fechar();
       telaDoVendedor.fechar();
       gaiola.esconder();
       prepararCatalogo();
@@ -2474,8 +2281,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mostrarTelaDeInicio();
       // Desmaiou ou voltou do fim (versão 1.0.26): com a tela preta, a câmera pula direto
       if (parametros.desmaiou || parametros.pularCamera) pularCameraParaOEnquadramento();
-      // Quando o jogo abre (versão 1.0.27), e a dos dois depois do final (versão 1.3.0)
-      if (parametros.abertura || !(jaMostrouAbertura || parametros.desmaiou || parametros.pularCamera)) comecarAberturaDoJogo(parametros.abertura ? parametros.abertura === 'juntos' : viuOFinal());
+      // Quando o jogo abre (versão 1.0.27)
+      if (parametros.temAbertura || !(jaMostrouAbertura || parametros.desmaiou || parametros.pularCamera)) comecarAberturaDoJogo();
       jaMostrouAbertura = true;
       if (parametros.vaiParaOsTestes) {
         comecarFase();
@@ -2487,8 +2294,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         mostrarObjetivo();
         pularCameraParaOEnquadramento();
       }
-      // Voltou de uma ilha (versão 1.1.29): direto na fila, sem a tela de início
-      if (parametros.parte) {
+      // Voltou de uma ilha (versão 1.1.29): direto no hub, na Tropical, sem a tela de início
+      if (parametros.voltouDeUmaIlha) {
         porJogadorEm(passeio.lerParte().x, Z_DA_TRILHA, 0);
         comecarFase();
         if (parametros.ilhaNova) comecarCenaDaIlhaNova(parametros.ilhaNova);
@@ -2504,11 +2311,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       mapa?.chefes?.forEach(esconderChefe);
       barraDoChefe.esconder();
-      telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
-      telaDeConversa.fechar();
-      telaDeBilhetes.fechar();
-      telaDeDecoracao.fechar();
       telaDoVendedor.fechar();
       gaiola?.esconder();
       avisoDePremio.esconder();
@@ -2544,26 +2347,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (barraDoMenu.estaComPainelAberto() || editorDeMapas.estaAberto()) return; // o jogo espera
       segundosDoQuadro *= salaDeTestes.ritmo;
-      if (telaDeConversa.estaAberta()) {
-        atualizarCoisasDeCasa(segundosDoQuadro); // o jogo espera; só eles se mexem
-        return;
-      }
-      if (telaDeBilhetes.estaAberta()) {
-        atualizarCoisasDeCasa(segundosDoQuadro);
-        return;
-      }
-      if (telaDeDecoracao.estaAberta()) {
-        if (estaNoQuarto) quarto.atualizar(segundosDoQuadro);
-        else atualizarCoisasDeCasa(segundosDoQuadro);
-        const enquadre = telaDeDecoracao.lerEnquadre();
-        if (enquadre) {
-          const { x, y, z, distancia, giro } = enquadre;
-          const centro = mapa.lerCentroDaIlha();
-          enquadrarNaLoja(camera, centro.x + x, y, centro.z + z, distancia, giro, segundosDoQuadro);
-        } else if (estaNoQuarto) enquadrarQuartoAoArrumar(camera, quarto.arrumador.lerVista(), telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
-        else enquadrarIlhaAoArrumar(camera, mapa.arrumador.lerVista(), telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
-        return;
-      }
       if (telaDoVendedor.estaAberta()) {
         atualizarLojaDoVendedor(segundosDoQuadro);
         return;
@@ -2573,7 +2356,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       // Perguntando se volta ao início: o jogo espera parado
-      if (!confirmacaoDeVoltar.hidden || telaDeMelhorias.estaAberta()) return;
+      if (!confirmacaoDeVoltar.hidden) return;
       // Na ilha final (versão 1.0.26): só a cena do encontro
       if (encontro.fase) {
         if (encontro.fase === 'fim') atualizarGanhos(segundosDoQuadro);
@@ -2582,7 +2365,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (mapa.estaNoHub()) {
         atualizarGanhos(segundosDoQuadro);
-        atualizarCasa(segundosDoQuadro);
+        atualizarHub(segundosDoQuadro);
         contarTempoJogado(segundosDoQuadro);
         return;
       }
@@ -2665,10 +2448,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tentarComecarApresentacao();
 
       // Barra de vida zerada (versão 1.0.22): o voo para o mar e "VOCÊ PERDEU"
-      if (combate.perdeu && tempoDesmaiado < 0) {
-        if (combate.vidasExtras > 0) usarVidaExtra();
-        else comecarDesmaio();
-      }
+      if (combate.perdeu && tempoDesmaiado < 0) comecarDesmaio();
 
       // Pisca depois de um acerto (de volta na versão 0.20.70, decisão do dono; de 0.20.48 a
       // 0.20.69 não piscava)
@@ -2691,12 +2471,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       bolha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temBolha) && tempoDesmaiado < 0);
       atualizarBotaoDoVendedor();
-      coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
+      coracoes.atualizar(segundosDoQuadro, camera);
       contarTempoJogado(segundosDoQuadro);
     },
 
     // Tocar: com um bicho na mão, ataca com ele; sem bicho, dá o tapa (ou bate no peito)
-    aoTocar(x, y) {
+    aoTocar() {
       if (estaNaTelaDeInicio) {
         // Na cutscene de abertura, o toque só pula a cena (o próximo começa a partida)
         if (estaNaAbertura(abertura)) acabarAberturaDoJogo(true);
@@ -2709,7 +2489,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (mapa.estaNoHub()) {
         if (cenaDaIlhaNova.estaAcontecendo()) cenaDaIlhaNova.pular();
-        else if (tempoDaTrocaDeCena < 0 && !estaPartindo && !cenaDaIlhaNova.estaAcontecendo()) passeio.tocar(x, y);
+        else if (!estaPartindo) passeio.tocar();
         return;
       }
       if (tempoDesmaiado >= 0) return;
@@ -2743,16 +2523,16 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     // Deslizar para cima: pulo (versão 1.0.18, pedido do dono; no lugar da esquiva). Os outros
     // lados não fazem nada. Voltar ao início é só pela barra do menu (versão 0.20.35).
-    // Em casa, para os lados: a parte vizinha da ilha (versão 1.0.53)
+    // No hub, para os lados: a ilha vizinha (versão 1.0.53)
     aoArrastar(deslocamentoX) {
-      if (daParaDeslizarEmCasa()) passeio.arrastar(deslocamentoX);
+      if (daParaDeslizar()) passeio.arrastar(deslocamentoX);
     },
     aoTerminarArrasto() {
-      if (daParaDeslizarEmCasa()) passeio.terminarArrasto();
+      if (daParaDeslizar()) passeio.terminarArrasto();
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (mapa.estaNoHub()) {
-        if (daParaDeslizarEmCasa()) passeio.deslizar(nomeDaDirecao);
+        if (daParaDeslizar()) passeio.deslizar(nomeDaDirecao);
         return;
       }
       if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaApresentando(apresentacao) || comemoracaoDaIlha.estaAcontecendo() || tempoVoltandoAoHub >= 0) return;

@@ -20,10 +20,10 @@ const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanic
 const RITMO_LENTO = 0.25;
 
 // acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(),
-//   verFinal(cena), verAbertura(depoisDoFinal), verComemoracao(), jogarBichosNoMar(),
+//   verFinal(cena), verAbertura(), verComemoracao(), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), lerGolpesDoChefe(), mandarChefe(golpe),
 //   golpesDosBichos, mandarBicho(golpe), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
-//   lerOndeEsta() ('casa', 'onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
+//   lerOndeEsta() ('onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
 //   abrirEditor() (o dos mapas; editorDeMapas.js), fecharBarra()
 export function criarSalaDeTestes(acoes) {
   const conteudo = document.getElementById('conteudoDosTestes');
@@ -182,8 +182,7 @@ export function criarSalaDeTestes(acoes) {
       ...montarGrupo('Macaquinho e tempo', [...criarBotoesDeSempre(), criarAcao('Cair no mar', acoes.cairNoMar)]),
       ...montarEditor(),
       ...montarGrupo('Cenas', [
-        criarAcao('Abertura', () => acoes.verAbertura(false)),
-        criarAcao('Abertura depois do final', () => acoes.verAbertura(true)),
+        criarAcao('Abertura', () => acoes.verAbertura()),
         criarAcao('Fim de ilha', acoes.verComemoracao),
         ...[['Final', CENA_DO_FINAL], ['Piquenique', CENA_DO_PIQUENIQUE]].map(([nome, cena]) => criarAcao(nome, () => {
           sala.ilha = 'final'; // sem chefe

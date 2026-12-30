@@ -7,7 +7,7 @@
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta. O jogador PULA para cima das pedras (escalar saiu na versão 1.0.84)
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
-//   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe nem passa por cima.
+//   (versão 1.0.46: as peças do hub): ninguém sobe nem passa por cima.
 // Quem é lançado para cima (pulo, golpe que joga longe) ou sai do topo de uma pedra cai
 // com gravidade até o chão embaixo.
 // Uso: definirTerreno({ ilhas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
