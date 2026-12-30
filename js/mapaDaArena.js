@@ -8,7 +8,7 @@
 // Versão 1.1.29 (pedido do dono): cada bioma é uma partida, escolhida na fila de ilhas do hub (filaDeIlhas.js). São 3 ilhas
 // de ondas e a do chefe (passoDoTema). Entre as de ondas sobem DUAS passagens, com um poste no meio (placaDaEscolha.js):
 // as ilhas são iguais e ele escolhe o PRÊMIO (premios.js); a outra afunda. A 1ª e a do chefe vêm sozinhas. Vencido o
-// chefe, volta ao hub; no navio, a ilha final sobe.
+// chefe, volta ao hub; na última (a Vulcânica, versão 1.3.0), a ilha final sobe.
 // Versão 1.1.12 (pedido do dono): o mundo todo é uma grade só de blocos de 2 m. As ilhas e as pontes (ponteDeBlocos.js)
 // se encaixam sem emenda, e onde cada uma fica está em mapasDoMundo.js. "Passagem" aqui é o caminho: a ponte, a ilha
 // aonde ela leva e o prêmio.
@@ -16,26 +16,24 @@
 // Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
 // Versão 1.0.23 (pedido do dono): a partida começa no HUB (a casa do macaquinho, "ilha 0"); as ondas só
 // começam quando ele chega na ilha 1 (telaDeMissao.js).
-// Versão 1.0.26 (pedido do dono): depois do Kraken vem a ILHA FINAL (tropical, sem ondas) com a MACAQUINHA (macaquinha.js); quando ela sobe, o céu clareia num pôr do sol rosa (1.0.34).
+// Versão 1.0.26 (pedido do dono): no fim vem a ILHA FINAL (tropical, sem ondas) com a MACAQUINHA (macaquinha.js); quando ela sobe, o céu clareia num pôr do sol rosa (1.0.34).
 // A ordem dos temas é fixa (versão 1.0.83). Cada ilha de luta é sorteada ao subir: a forma, os obstáculos e as armadilhas
 // (versão 1.1.8, pedido do dono; ilhaDeBlocos.js). Os modelos ficam prontos, e um lugar "veste" um deles.
-// Versão 1.0.40 (etapa R6): depois delas vem o CEMITÉRIO DE NAVIOS (navio.js), onde se luta
-// com o Kraken; a ilha da macaquinha passou a ser a 6.
+// Versão 1.3.0 (pedido do dono): ficaram só duas ilhas de bioma, a Tropical e a Vulcânica.
 // Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
-// trás para o da nova (conforme o jogador anda); o horizonte desenhado de cada uma sobe (fundoDaIlha.js), no gelo neva.
-import { ILHAS_ANTES_DO_CHEFE } from './arcade.js';
+// trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo.
+import { ILHAS_ANTES_DO_CHEFE, TIPOS_DE_BICHO } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
-import { listarBichosDaIlha } from './bichosDasIlhas.js';
+import { prepararPeixeDesenho } from './peixeDesenho.js';
+import { prepararBichosPintados } from './bichoPintado.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import * as THREE from 'three';
-import { estaNaLama } from './pocasDeLama.js';
-import { obterBioma, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL, CEU_DA_NOITE } from './biomas.js';
+import { obterBioma, BIOMA_VULCANICO, CEU_DA_TINTA, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
-import { criarAguaDaIlha } from './aguaDaIlha.js';
-import { criarFundoDaIlha } from './fundoDaIlha.js';
-import { montarUmaPeca, soltarOutrosCenarios } from './cenarioDaIlha.js';
+import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
+import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
 import { Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
@@ -49,9 +47,7 @@ import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
 import { criarCantinhoDaMacaquinha, LUGAR_DA_MACAQUINHA, LUGAR_DO_PIQUENIQUE } from './ilhaDaMacaquinha.js';
 import { viuOFinal } from './historia.js';
-import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
-import { criarModeloDoNavio } from './navio.js';
-import { criarNeve } from './neve.js';
+import { atualizarEscuridao, pedirLuz } from './escuridao.js';
 import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import { medirCostaDaIlha, RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
@@ -66,50 +62,45 @@ import { criarModeloDaSalaDeDebug, CEU_DA_SALA } from './salaDeDebug.js';
 const LUGAR_DA_PLACA_DA_ESCOLHA = 16.1; // metros ao norte do meio da ilha: na borda de lá do caminho, onde ele se divide (8 até a 1.1.19)
 const COMECO_DA_PONTE = 9; // metros do meio da ilha: ali o céu começa a mudar, e a 9 m da outra já mudou...
 const FIM_DO_TRONCO = { paraOLado: 3, paraONorte: 15 }; // ...mas com duas pontes, só depois da curva: antes não se sabe a escolha
-const COSTA_DO_NAVIO = 2.6; // metros
 const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 1; // versão 1.1.4, pedido do dono: bem mais rápido (eram 4)
 const ATRASO_DA_SEGUNDA_ILHA = 1.3; // segundos: sobe quando a câmera da apresentação chega nela (versão 1.1.6)
 const SEGUNDOS_PARA_AFUNDAR = 3;
-const SEGUNDOS_PARA_O_FUNDO_SUBIR = 1.5;
 const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chegou
 const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha que está quase saindo do mar
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
+const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
-// Os biomas que são montados ao abrir o jogo. O Abismo só é montado depois de liberado
-const TIPOS_DE_ILHA = ['tropical', 'vulcanica', 'gelo'];
-// Encontro raro (versão 1.1.28, pedido do dono): em poucas partidas, um deles fica no lugar de uma das ondas, numa ilha
-// inteira e sem armadilhas. 'lama' é o Crocodilo-marinho, na ilha com poças (ilhaDeBlocos.js); os outros são os minichefes
-// (versão 1.2.10, minichefes.js). No navio, que não tem ondas, o Martelo-âncora luta no convés, antes do Kraken (versão 1.2.11)
-const CHANCE_DO_RARO = 0.15;
-const ONDAS_ONDE_ELE_APARECE = [2, 3]; // na 1ª, não: ainda não há bicho na mão
-const RAROS_DA_ILHA = { tropical: ['lama', 'baiacu'], vulcanica: ['fornalha'], gelo: ['morsa'], abismo: ['sombrinha'], navio: ['martelo'] };
-export const BIOMA_DO_RARO = Object.fromEntries(Object.entries(RAROS_DA_ILHA).flatMap(([bioma, raros]) => raros.map((raro) => [raro, bioma])));
 // Ilha do vendedor (versão 1.0.59, pedido do dono; ilhaDoVendedor.js): sempre à direita, uma vez por partida. Desde a
 // versão 1.1.29, na bifurcação antes da última ilha de ondas: a do chefe tem um caminho só
 const ILHA_DEPOIS_DO_VENDEDOR = 3;
-const LUZ_DA_PLANTA = { raio: 1.5, forca: 0.7 }; // metros em volta dela, sempre
-const RAIO_DA_PLANTA_ACESA = 6.5; // metros
-const TEMPO_APAGANDO = 1.2; // segundos: a luz encolhe no fim
-const LUZ_DA_ARMADILHA = { parada: 1.1, acesa: 2.6 }; // metros: as anêmonas do Abismo
+const VELOCIDADE_DELA_EM_CASA = 2.6; // metros por segundo
 const LUZ_DA_PLACA = { raio: 4, forca: 1 }; // para ler o prêmio no escuro (versão 1.1.5)
 const LUZ_DE_QUEM_VAI_ATACAR = { raio: 1.6, forca: 0.8 }; // o aviso do bicho aparece no escuro
-const PENUMBRA_DO_ABISMO = 0.62; // 1 = tão escuro quanto até a versão 1.2.8; 0 = claro. No ataque do Tamboril ainda apaga tudo
-const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
-export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS', vendedor: 'VENDEDOR' };
-export const ILHA_DO_KRAKEN = ILHAS_DA_FILA.length; // o número da ilha é o lugar dela na fila do hub
-const ILHA_FINAL = ILHA_DO_KRAKEN + 1; // a da macaquinha
-const MAPA_DO_LUGAR = { casa: 'casa', navio: 'navio', vendedor: 'vendedor', final: 'macaquinha' }; // as ilhas que não são sorteadas (mapasDoMundo.js)
+export const NOMES_DAS_ILHAS = { tropical: 'TROPICAL', vulcanica: 'VULCÂNICA', vendedor: 'VENDEDOR' };
+const ILHA_FINAL = ILHAS_DA_FILA.length + 1; // a da macaquinha (o número das outras é o lugar na fila do hub)
+const MAPA_DO_LUGAR = { casa: 'casa', vendedor: 'vendedor', final: 'macaquinha' }; // as ilhas que não são sorteadas (mapasDoMundo.js)
 const SEMENTE_DOS_MAPAS = 6; // dos enfeites do chão das ilhas desenhadas
 const PASSO_DO_CHEFE = ILHAS_ANTES_DO_CHEFE + 1; // a última ilha da partida
 // ========================================
 
-const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
-const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta };
+const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta };
+const TIPOS_DE_ILHA = Object.keys(PALETAS); // montados ao abrir o jogo
+
+// Pontos dos mobs: numa roda em volta do meio (só o lugar de guardar)
+function criarGruposDeMobs() {
+  return Object.entries(TIPOS_DE_BICHO).map(([tipoDoMob, quantidade]) => ({
+    tipoDoMob,
+    posicoes: Array.from({ length: quantidade }, (_, i) => {
+      const angulo = (i / quantidade) * Math.PI * 2;
+      return [Math.sin(angulo) * RAIO_DOS_MOBS, Math.cos(angulo) * RAIO_DOS_MOBS, 0];
+    }),
+  }));
+}
 
 // Suaviza o começo e o fim de um movimento de 0 a 1
 const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
@@ -127,21 +118,27 @@ export function criarArena() {
   const agua = criarAguaDaIlha();
   cena.add(agua.malha);
 
-  const fundo = criarFundoDaIlha(); // o horizonte desenhado (versão 1.2.9)
-  cena.add(fundo.grupo);
+  // Vulcão do fundo e as cores de antes e depois da mudança do céu (versão 1.0.21)
+  const vulcao = criarVulcaoDoFundo();
+  cena.add(vulcao.grupo);
   const luzAmbiente = cena.children.find((objeto) => objeto.isAmbientLight);
   const sol = cena.children.find((objeto) => objeto.isDirectionalLight);
+  const coresTropicais = {
+    alto: cena.background.clone(), neblina: cena.fog.color.clone(),
+    luzAmbiente: luzAmbiente.color.clone(), sol: sol.color.clone(),
+  };
   const lerCoresDoCeu = (ceu) => ({
     alto: new THREE.Color(ceu.ceuAlto), neblina: new THREE.Color(ceu.corDaNeblina),
     luzAmbiente: new THREE.Color(ceu.corDaLuzAmbiente), sol: new THREE.Color(ceu.corDoSol),
     nuvens: new THREE.Color(ceu.corDasNuvens),
     mar: Object.fromEntries(Object.entries(ceu.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)])),
   });
-  const coresTropicais = lerCoresDoCeu(bioma);
+  coresTropicais.mar = MAR_TROPICAL;
+  coresTropicais.nuvens = new THREE.Color(0xffffff);
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), vendedor: coresTropicais, abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL), debug: lerCoresDoCeu(CEU_DA_SALA), noite: lerCoresDoCeu(CEU_DA_NOITE),
+    vendedor: coresTropicais, tinta: lerCoresDoCeu(CEU_DA_TINTA), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL), debug: lerCoresDoCeu(CEU_DA_SALA),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -149,8 +146,6 @@ export function criarArena() {
   const corDasNuvensAgora = new THREE.Color(); // reaproveitada
   const solSePondo = criarSolSePondo();
   cena.add(solSePondo.grupo);
-  const neve = criarNeve();
-  cena.add(neve.malha);
 
   // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
   const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
@@ -158,10 +153,9 @@ export function criarArena() {
   // sobem); os que faltam são montados na hora, com as mesmas geometrias (versão 1.1.5)
   const modelosPorTipo = {};
   function criarModelo(tipo) {
-    const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
-      : tipo === 'debug' ? criarModeloDaSalaDeDebug(OPCOES_DOS_MAPAS)
+    const modelo = tipo === 'debug' ? criarModeloDaSalaDeDebug(OPCOES_DOS_MAPAS)
         : MAPA_DO_LUGAR[tipo] ? criarModeloDeBlocos(PALETAS.tropical, OPCOES_DOS_MAPAS, 'tropical', { temArmadilhas: false, temSorteio: false })
-          : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
+          : criarModeloDeBlocos(PALETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
     modelo.objetos = [];
@@ -182,11 +176,9 @@ export function criarArena() {
     return modelos[modelos.length - 1];
   }
   for (const tipo of TIPOS_DE_ILHA) modelosPorTipo[tipo] = [criarModelo(tipo)];
-  const modeloDoNavio = criarModelo('navio');
-  modelosPorTipo.navio = [modeloDoNavio];
   // Os 3 lugares de ilha. modelo, grupo e objetos: os do modelo vestido (vestirIlha)
   const GRUPO_VAZIO = new THREE.Group();
-  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
+  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', dono: null, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
   // A casa tem um modelo só dela, comprido (versão 1.0.53); até a 1.0.52 era a 1ª ilha tropical
   const modeloDeCasa = criarModelo('casa');
   modelosPorTipo.casa = [modeloDeCasa];
@@ -223,24 +215,23 @@ export function criarArena() {
     alturaEmQueORasoAparece: ALTURA_EM_QUE_O_RASO_APARECE,
   });
   const fila = criarFilaDeIlhas({
-    cena, agua, paletas: { ...PALETAS, ...PALETAS_SECRETAS }, opcoes: OPCOES_DOS_MAPAS, raioDoRaso: RAIO_DO_RASO,
+    cena, agua, paletas: PALETAS, opcoes: OPCOES_DOS_MAPAS, raioDoRaso: RAIO_DO_RASO,
     alturaDoFundo: ALTURA_DO_FUNDO, alturaEmQueORasoAparece: ALTURA_EM_QUE_O_RASO_APARECE,
   });
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], solidos: [] };
-  const mobsDoMapa = criarMobsDoMapa(cena, OPCOES_DOS_MAPAS); // os bichos são montados quando a ilha é escolhida
+  prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta os bichos já no carregamento, com as opções do mapa
+  prepararBichosPintados(OPCOES_DOS_MAPAS);
+  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS);
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos lugares é a ilha onde se luta
-  let numeroDaIlhaAtual = 0; // 0 = hub; 1 a 4, os biomas; 5, o navio; 6, a final
-  let passoDoTema = PASSO_DO_CHEFE; // 1 a 3 = ilhas de onda; o último = a do chefe (e casa, navio e final): ali a partida acaba
+  let numeroDaIlhaAtual = 0; // 0 = hub; 1 e 2, os biomas; 3, a final
+  let passoDoTema = PASSO_DO_CHEFE; // 1 a 3 = ilhas de onda; o último = a do chefe (e casa e final): ali a partida acaba
   let premioDaIlhaAtual = null;
   let biomaDaPartida = 'tropical'; // a ilha escolhida no hub (versão 1.1.29)
   let colunaDaPassagem = 0; // no hub, de onde sai a passagem: do meio dela (na abertura, da casa)
   let gradeDoHub = null; // a casa e a fila de ilhas, um chão só
-  let raro = null; // o encontro raro desta partida (ou o da sala de testes)...
-  let ondaDoRaro = 0; // ...no lugar desta onda
-  let primeirasPedidas = []; // só para testes (reiniciar)
   let pedidas = []; // só para testes: biomas que ficam liberados
   let podeTerVendedor = false; // solto, e ainda não apareceu nesta partida
   let vendedorVemJa = false; // só para testes: na primeira bifurcação
@@ -253,7 +244,6 @@ export function criarArena() {
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
 
-  const { conves } = modeloDoNavio;
   const ilhaAtual = () => ilhas[indiceDaAtual];
   const outrasIlhas = () => ilhas.filter((ilha) => ilha !== ilhaAtual());
 
@@ -276,14 +266,7 @@ export function criarArena() {
     const mapa = idDoMapa && obterMapa(idDoMapa);
     modelo.sortear?.(mapa ? SEMENTE_DOS_MAPAS : sementesPedidas.shift() ?? Math.floor(Math.random() * 2 ** 32), ehDoChefe, mapa);
     completarObjetos(modelo, tipo);
-    const temLama = tipo === 'lama';
-    Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, vizinhas: undefined });
-  }
-  // A do encontro raro: inteira, como a do chefe do bioma, mas sem os buracos da Moreia
-  function vestirIlhaDoRaro(ilha, qual) {
-    vestirIlha(ilha, qual === 'lama' ? 'lama' : BIOMA_DO_RARO[qual], true);
-    if (qual === 'fornalha') ilha.modelo.taparBuracos();
-    ilha.dono = qual;
+    Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo, vizinhas: undefined });
   }
   // O id do desenho desta ilha, ou null: sorteada (versão 1.1.13; mapasDoDono.js). Nas ondas, um dos desenhos do tema,
   // de preferência um que não esteja à vista
@@ -303,13 +286,15 @@ export function criarArena() {
   function despirIlha(ilha) {
     if (!ilha.modelo) return;
     ilha.grupo.visible = false;
-    ilha.modelo.cenario?.soltar();
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
-    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehHub: false, ehFinal: false });
+    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', dono: null, ehHub: false, ehFinal: false });
   }
   function levarMacaquinhaParaCasa() {
-    if (!viuOFinal()) return;
+    if (!viuOFinal()) {
+      enfeitesDoHub.grupo.remove(macaquinha.modelo); // a sala de testes pode ter deixado ela lá
+      return;
+    }
     enfeitesDoHub.grupo.add(macaquinha.modelo);
     macaquinha.modelo.position.set(LUGAR_DELA_EM_CASA.x, 0, LUGAR_DELA_EM_CASA.z);
     macaquinha.modelo.rotation.set(0, 0.4, 0);
@@ -333,76 +318,43 @@ export function criarArena() {
   function mostrarMarENuvens(aparecem) {
     for (const malha of [agua.malha, ...nuvens.malhas]) malha.visible = aparecem;
   }
-  // A noite que um chefe pede (o Tamboril): o céu, a neblina e o mar viram os da noite, e voltam
+  // A tinta do polvo (cegueira.js): o céu, a neblina e o mar escurecem, e voltam
   let noiteNaTela = 0;
   function escurecerCeu(quanto) {
     if (quanto === noiteNaTela) return;
     noiteNaTela = quanto;
-    const { noite } = ceus;
+    const { tinta } = ceus;
     pintarCeu(ceuDaFrente, misturaDoCeu);
-    cena.background.lerp(noite.alto, quanto);
-    cena.fog.color.lerp(noite.neblina, quanto);
-    nuvens.misturarCor(corDasNuvensAgora.lerp(noite.nuvens, quanto), 1);
-    if (quanto > 0) agua.misturarCores(noite.mar, quanto, ceus[ceuDaFrente].mar);
+    cena.background.lerp(tinta.alto, quanto);
+    cena.fog.color.lerp(tinta.neblina, quanto);
+    nuvens.misturarCor(corDasNuvensAgora.lerp(tinta.nuvens, quanto), 1);
+    if (quanto > 0) agua.misturarCores(tinta.mar, quanto, ceus[ceuDaFrente].mar);
   }
-  // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
-  // O horizonte desenhado não aparece no hub: sobe depois que se chega na primeira ilha
-  let fundoNaTela = 0;
-  const medirPesoDoFundo = (nome) => medirPesoDoCeu(nome) * fundoNaTela;
+  // Quanto do céu "nome" está na tela (0 a 1): o vulcão e o sol do fundo seguem isto
   const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
 
-  // Os tipos que podem sair nesta partida
   const contarLiberadas = () => Math.max(contarIlhasLiberadas(), ...pedidas.map((tipo) => acharNaFila(tipo) + 1));
-  const lerTiposDaPartida = () => [...new Set([...TIPOS_DE_ILHA, ...ILHAS_DA_FILA.slice(0, contarLiberadas()).map(({ id }) => id), ...pedidas])].filter((tipo) => tipo !== 'navio');
-  // De quem são as ilhas de chefe (a tela cria os chefes que faltam): um por tipo, e o do encontro raro
-  const lerDonosDaPartida = () => [...lerTiposDaPartida(), ...(raro ? [raro] : [])];
-  // As que não saem sempre só são montadas quando podem sair (o jogo abre mais rápido e gasta menos memória)
-  function montarIlhasQueFaltam() {
-    for (const tipo of [...lerTiposDaPartida(), ...(raro === 'lama' ? ['lama'] : [])]) modelosPorTipo[tipo] ||= [criarModelo(tipo)]; // os minichefes lutam na ilha do bioma
-  }
 
-  // O escuro do Abismo (e o que o Tamboril pede): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
+  // O escuro da tinta: luzes da placa e de quem está para atacar; a do jogador é escuridao.js
   function iluminarOEscuro(posicaoDoJogador, segundos) {
-    const doChefe = atualizarEscuridaoDoChefe(segundos);
-    escurecerCeu(doChefe);
-    const quanto = Math.max(medirPesoDoCeu('abismo') * PENUMBRA_DO_ABISMO, doChefe);
-    if (quanto > 0) {
+    const quanto = atualizarEscuridao(posicaoDoJogador, segundos, () => {
       if (placaDaEscolha.grupo.visible) pedirLuz(placaDaEscolha.grupo.position.x, placaDaEscolha.grupo.position.z, LUZ_DA_PLACA.raio, LUZ_DA_PLACA.forca);
-      const daqui = ilhaAtual();
-      daqui.modelo?.armadilhas?.iluminar((x, z, estaPerigosa) => pedirLuz(daqui.x + x, daqui.z + z, estaPerigosa ? LUZ_DA_ARMADILHA.acesa : LUZ_DA_ARMADILHA.parada, estaPerigosa ? 1 : LUZ_DA_PLANTA.forca * lerForcaDasPlantas()));
-      for (const ilha of ilhas) {
-        if (ilha.tipo !== 'abismo' || !ilha.grupo.visible) continue;
-        for (const objeto of ilha.objetos) {
-          if (!objeto.acende) continue;
-          const acesa = Math.min(1, objeto.tempoAcesa / TEMPO_APAGANDO);
-          pedirLuz(objeto.x, objeto.z, LUZ_DA_PLANTA.raio + (RAIO_DA_PLANTA_ACESA - LUZ_DA_PLANTA.raio) * acesa, acesa > 0 ? 1 : LUZ_DA_PLANTA.forca * lerForcaDasPlantas());
-        }
-      }
       for (const mob of mobsDoMapa.mobs) {
         if (mob.aviso > 0.05 && mob.modelo.visible) pedirLuz(mob.x, mob.z, LUZ_DE_QUEM_VAI_ATACAR.raio, LUZ_DE_QUEM_VAI_ATACAR.forca);
       }
-    }
-    atualizarEscuridao(quanto, posicaoDoJogador, segundos);
+    });
+    escurecerCeu(quanto);
   }
 
   // Os tipos das próximas ilhas. Entre as ilhas de ondas sobem duas iguais, e ele escolhe o prêmio (versão 1.1.5); do hub e
   // para o chefe, um caminho só (versão 1.1.29, pedido do dono)
   const mudaDeTema = () => passoDoTema >= PASSO_DO_CHEFE;
   const vaiParaOChefe = () => passoDoTema + 1 === PASSO_DO_CHEFE; // a próxima ilha é a do chefe do tema
-  const ehEncontroRaro = () => Boolean(BIOMA_DO_RARO[ilhaAtual().dono]) && (!mudaDeTema() || numeroDaIlhaAtual === ILHA_DO_KRAKEN);
-  // Quem é o encontro raro desta partida (null: ninguém) e no lugar de que onda. Pedido no endereço (?ilhas=), sai sempre
-  function sortearRaro() {
-    const raros = RAROS_DA_ILHA[biomaDaPartida];
-    const pedido = raros.find((qual) => primeirasPedidas.includes(qual));
-    const vaiSair = !primeirasPedidas.includes(biomaDaPartida) && Math.random() < CHANCE_DO_RARO;
-    raro = pedido ?? (vaiSair ? raros[Math.floor(Math.random() * raros.length)] : null) ?? null;
-    ondaDoRaro = ONDAS_ONDE_ELE_APARECE[Math.floor(Math.random() * ONDAS_ONDE_ELE_APARECE.length)];
-  }
   function lerProximosTipos() {
-    if (ilhaAtual().ehHub) return [raro && biomaDaPartida === 'navio' ? raro : biomaDaPartida];
+    if (ilhaAtual().ehHub) return [biomaDaPartida];
     if (mudaDeTema()) return ['final'];
     if (vaiParaOChefe()) return [biomaDaPartida];
-    const tipo = raro && passoDoTema + 1 === ondaDoRaro ? raro : biomaDaPartida;
+    const tipo = biomaDaPartida;
     // O vendedor fica no lugar da ilha da direita
     if (podeTerVendedor && (vendedorVemJa || passoDoTema + 1 === ILHA_DEPOIS_DO_VENDEDOR)) {
       podeTerVendedor = false;
@@ -467,7 +419,7 @@ export function criarArena() {
       proximas.forEach((passagem, i) => { passagem.premio = tipos[i] === 'vendedor' ? null : premios[i]; });
       placaDaEscolha.escrever(proximas.map(({ ilha, premio }) => ({ nome: temNome ? NOMES_DAS_ILHAS[ilha.tipo] : null, premio, ehDoChefe: false })));
       placaDaEscolha.grupo.position.set(ilhaAtual().x, 0, ilhaAtual().z - LUGAR_DA_PLACA_DA_ESCOLHA);
-    } else proximas[0].premio = tipos[0] === 'final' ? null : ilhaAtual().ehHub && biomaDaPartida !== 'navio' ? PREMIO_DA_PRIMEIRA_ILHA : PREMIO_DO_CHEFE;
+    } else proximas[0].premio = tipos[0] === 'final' ? null : ilhaAtual().ehHub ? PREMIO_DA_PRIMEIRA_ILHA : PREMIO_DO_CHEFE;
   }
   // De onde saem as passagens: o meio da ilha atual ou, no hub, o da ilha escolhida na fila
   function lerOrigem() {
@@ -478,13 +430,12 @@ export function criarArena() {
     const origem = lerOrigem();
     const mapaDaPonte = obterMapa(idDaPonte);
     const [coluna, linha] = mapaDaPonte.leva;
-    if (BIOMA_DO_RARO[tipo]) vestirIlhaDoRaro(ilha, tipo);
-    else vestirIlha(ilha, tipo, vaiParaOChefe());
+    vestirIlha(ilha, tipo, vaiParaOChefe());
     if (tipo === 'final') receberMacaquinha(ilha);
     Object.assign(passagem, { ilha, x: origem.x, z: origem.z, coluna, linha });
     posicionarIlha(ilha, origem.x + coluna * TAMANHO_DO_BLOCO, origem.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilha);
-    const { grade } = origem; // no navio, o que caiu na luta já voltou
+    const { grade } = origem;
     // A 2ª ponte não repete os blocos da 1ª
     const daPrimeira = passagem.indice === 1 ? passagens[0].ponte.grade : null;
     passagem.ponte.escolher(mapaDaPonte, (daColuna, daLinha) => Boolean(grade.tem(daColuna + origem.coluna, daLinha) || daPrimeira?.tem(daColuna, daLinha) || ilha.modelo.grade.tem(daColuna - coluna, daLinha - linha)));
@@ -500,7 +451,7 @@ export function criarArena() {
     for (const { ponte, ilha, coluna, linha } of proximas) partes.push({ grade: ponte.grade, coluna: origem.coluna, linha: 0 }, { grade: ilha.modelo.grade, coluna: coluna + origem.coluna, linha });
     mundo = juntarGrades(partes, ehHub ? COLUNAS_DO_HUB : undefined);
     const tipoDaPonte = ehHub ? biomaDaPartida : tipo;
-    const paleta = PALETAS[tipoDaPonte] || PALETAS_SECRETAS[tipoDaPonte];
+    const paleta = PALETAS[tipoDaPonte];
     for (const { ponte, ilha, coluna, linha } of proximas) {
       ponte.desenhar(paleta || PALETAS.tropical, paleta ? tipoDaPonte : 'tropical', origem.x, origem.z, (daColuna, daLinha) => mundo.tem(daColuna + origem.coluna, daLinha));
       desenharIlha(ilha, coluna + origem.coluna, linha, mundo);
@@ -521,10 +472,8 @@ export function criarArena() {
     ilha.altura = altura;
     ilha.grupo.position.set(ilha.x, altura, ilha.z);
     ilha.grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
-    // Em volta do navio o mar é fundo, e a espuma da praia fica escondida embaixo do convés
-    const ehNavio = ilha.tipo === 'navio';
-    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
-    agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso, ilha.modelo?.mapaDaCosta);
+    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? RAIO_DO_RASO : 0;
+    agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, medirCostaDaIlha(altura), raso, ilha.modelo?.mapaDaCosta);
   }
   function mudarAlturaDaPassagem(passagem, altura) {
     const { ponte: { grupo, meio, mapaDaCosta }, indice, x, z } = passagem;
@@ -553,7 +502,7 @@ export function criarArena() {
     ...ilha.objetos
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
-    ...[...(ilha.modelo.armadilhas?.lerSolidos() || []), ...(ilha.modelo.cenario?.lerSolidos() || [])].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })),
+    ...(ilha.modelo.armadilhas?.lerSolidos() || []).map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })),
     ...(ehDoVendedor(ilha) ? SOLIDOS_DA_BARRACA.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     ...(ilha.ehFinal ? cantinhoDela.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     // A cabana e o resto do hub (não quebram)
@@ -613,14 +562,29 @@ export function criarArena() {
       mostrarDecoracaoDoSave();
       if (ilhaAtual().ehHub) definirChao(false);
     },
-    // Em casa ela olha para o macaquinho (x e z em volta do meio da ilha)
-    virarMacaquinhaEmCasa(x, z, segundos) {
+    // Em casa ela olha para o macaquinho (x e z em volta do meio da ilha); fora do canto dela (a abertura a põe ao lado
+    // dele), anda até lá
+    virarMacaquinhaEmCasa(x, z, segundos, podeAndar) {
       if (macaquinha.modelo.parent !== enfeitesDoHub.grupo) return;
       const { position, rotation } = macaquinha.modelo;
-      const falta = Math.atan2(x - position.x, z - position.z) - rotation.y;
-      rotation.y += Math.atan2(Math.sin(falta), Math.cos(falta)) * (1 - Math.exp(-4 * segundos));
+      const faltaX = LUGAR_DELA_EM_CASA.x - position.x;
+      const faltaZ = LUGAR_DELA_EM_CASA.z - position.z;
+      const distancia = Math.hypot(faltaX, faltaZ);
+      const vaiAndar = podeAndar && distancia > 0.02;
+      macaquinha.andando = vaiAndar ? 0.75 : 0;
+      if (vaiAndar) {
+        const passo = Math.min(1, (VELOCIDADE_DELA_EM_CASA * segundos) / distancia);
+        position.x += faltaX * passo;
+        position.z += faltaZ * passo;
+      }
+      const falta = (vaiAndar ? Math.atan2(faltaX, faltaZ) : Math.atan2(x - position.x, z - position.z)) - rotation.y;
+      rotation.y += Math.atan2(Math.sin(falta), Math.cos(falta)) * (1 - Math.exp(-(vaiAndar ? 12 : 4) * segundos));
     },
-    conves, // os blocos do navio que caem e voltam (versão 1.2.8)
+    // Na abertura de depois do final: no hub, ao lado de quem está em (x, z)
+    porMacaquinhaEmCasa(x, z) {
+      enfeitesDoHub.grupo.add(macaquinha.modelo);
+      macaquinha.modelo.position.set(x, 0, z);
+    },
     fila, // as ilhas dos biomas, no hub (versão 1.1.29)
     contarLiberadas,
     lerBioma: () => biomaDaPartida,
@@ -631,39 +595,13 @@ export function criarArena() {
     // Em que ilha da partida ele está: 1 a 3 são de onda; ehDoChefe, a última (versão 1.1.5)
     lerPassoDoTema: () => passoDoTema,
     ehIlhaDoChefe: () => mudaDeTema(),
-    ehEncontroRaro, // o Crocodilo-marinho ou um minichefe no lugar de uma onda
-    // Venceu o Martelo-âncora: o convés volta a ser do Kraken. Devolve se era ele
-    passarOConvesAoKraken() {
-      if (ilhaAtual().tipo !== 'navio' || !ehEncontroRaro()) return false;
-      ilhaAtual().dono = null;
-      return true;
-    },
     lerPremioDaIlha: () => premioDaIlhaAtual, // o que ele ganha se vencer (null: nada)
-    lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, 'abismo' ou 'navio'
+    lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA
     lerDonoDaIlha: () => ilhaAtual().dono ?? ilhaAtual().tipo, // que chefe mora nela
-    // Venceu o chefe do Abismo: todas as plantas acendem de uma vez, até a ilha afundar
-    acenderIlha() {
-      for (const objeto of ilhaAtual().objetos) if (objeto.acende) objeto.tempoAcesa = 600;
-    },
     // As que sobem do mar, da esquerda para a direita: [{ x, z, tipo, ehFinal }] (uma ou duas)
     lerProximasIlhas: () => proximas.map((passagem) => passagem.ilha),
     // Só para testes: o que há em cada uma, na mesma ordem
     lerConviteDasProximas: () => proximas.map(({ ilha, premio }) => ({ tipo: ilha.tipo, premio, passo: mudaDeTema() ? 1 : passoDoTema + 1, ehDoChefe: vaiParaOChefe() })),
-    lerDonosDaPartida,
-    // O gelo que escorrega (versão 1.0.37): os blocos de gelo liso da ilha de gelo
-    ehGeloNoChao: (x, z) => ilhas.some((ilha) => ilha.tipo === 'gelo' && ilha.altura > -0.5 && ilha.modelo.temGelo(x - ilha.x, z - ilha.z)),
-    // A lama (versão 1.0.48): deixa lento quem pisa nela (nas raízes, não)
-    ehLamaNoChao(x, z) {
-      for (const ilha of ilhas) {
-        if (ilha.temLama && ilha.altura > -0.5 && estaNaLama( x - ilha.x, z - ilha.z)) return true;
-      }
-      return false;
-    },
-    // As poças da ilha onde se luta, no mundo (o Crocodilo-marinho salta delas)
-    lerPocasDaIlha() {
-      const ilha = ilhaAtual();
-      return ilha.temLama ? ilha.modelo.pocasLocais.map(([x, z, raio]) => ({ x: ilha.x + x, z: ilha.z + z, raio })) : [];
-    },
     // Armadilhas (versão 1.1.8, armadilhas.js) da ilha onde se luta. eventos: { ferir(x, z), ferirBicho(mob, x, z), atacar(tipo) }
     atualizarArmadilhas(segundos, posicaoDoJogador, bichos, estaLigada, eventos) {
       const { x, z, modelo } = ilhaAtual();
@@ -697,18 +635,14 @@ export function criarArena() {
       return saida;
     },
     // Toda vez que o jogador entra: volta para o hub.
-    // primeiras: só para testes, os biomas que ficam liberados (sem encontro raro) ou o encontro raro que sai na ilha dele
+    // primeiras: só para testes, os biomas que ficam liberados
     reiniciar({ primeiras = [], temVendedor = false, vendedorJa = false } = {}) {
-      raro = null; // sorteado quando ele escolhe a ilha
-      primeirasPedidas = primeiras;
-      pedidas = [...new Set(primeiras.map((tipo) => BIOMA_DO_RARO[tipo] ?? tipo))];
+      pedidas = primeiras;
       podeTerVendedor = temVendedor || vendedorJa;
       vendedorVemJa = vendedorJa;
       if (podeTerVendedor) montarIlhaDoVendedor();
       montarIlhaFinal();
       solSePondo.reiniciar();
-      montarIlhasQueFaltam();
-      ilhasDaAbertura.arrumar(TIPOS_DE_ILHA);
       mobsDoMapa.reiniciar();
       nuvens.reiniciar();
       indiceDaAtual = 0;
@@ -741,10 +675,6 @@ export function criarArena() {
     comecarPartidaNoBioma(tipo) {
       biomaDaPartida = tipo;
       colunaDaPassagem = fila.lerColuna(tipo);
-      mobsDoMapa.trocarTipos(listarBichosDaIlha(tipo));
-      soltarOutrosCenarios(tipo);
-      sortearRaro();
-      montarIlhasQueFaltam();
       prepararProximasIlhas();
       fase = 'subindo';
       tempoDaFase = 0;
@@ -753,14 +683,7 @@ export function criarArena() {
     // ehDeOnda: com armadilhas, como as das ondas (versão 1.1.8)
     // dono: com o tipo 'debug' (a sala quadriculada, versão 1.1.18), a ilha do chefe que vai lutar nela
     irParaIlhaDeTeste(tipo, ehDeOnda = false, dono = null) {
-      const pedido = tipo === 'debug' ? dono : tipo;
-      raro = BIOMA_DO_RARO[pedido] ? pedido : null;
-      const deQuem = BIOMA_DO_RARO[pedido] ?? pedido;
-      mobsDoMapa.trocarTipos(listarBichosDaIlha(deQuem));
-      soltarOutrosCenarios(deQuem);
       if (tipo === 'vendedor') montarIlhaDoVendedor();
-      else if (tipo !== 'final') pedidas = [deQuem]; // as secretas também são montadas
-      montarIlhasQueFaltam();
       if (tipo === 'debug') modelosPorTipo.debug ||= [criarModelo('debug')];
       proximas = [];
       fila.mudarAltura(ALTURA_DO_FUNDO);
@@ -775,11 +698,9 @@ export function criarArena() {
       numeroDaIlhaAtual = 1;
       passoDoTema = PASSO_DO_CHEFE;
       premioDaIlhaAtual = null;
-      if (raro && tipo !== 'debug') vestirIlhaDoRaro(ilhas[0], tipo);
-      else vestirIlha(ilhas[0], tipo, !ehDeOnda);
+      vestirIlha(ilhas[0], tipo, !ehDeOnda);
       if (tipo === 'debug') {
         ilhas[0].dono = dono;
-        ilhas[0].temLama = raro === 'lama';
         ilhas[0].modelo.vestirPara(dono);
       }
       mostrarMarENuvens(tipo !== 'debug');
@@ -883,16 +804,10 @@ export function criarArena() {
     // A cada quadro: nuvens, mar, o vulcão do fundo e as ilhas subindo ou afundando
     // centroDoMar: em volta de quem o mar é desenhado (na abertura, a câmera, que está longe do jogador)
     atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
-      mobsDoMapa.montarUmTipo(); // os da ilha escolhida, enquanto ela sobe
       nuvens.atualizar(segundosDoQuadro);
-      montarUmaPeca(); // do cenário, enquanto a ilha sobe
-      for (const { modelo } of ilhas) modelo?.cenario?.atualizar(segundosDoQuadro);
-      fundoNaTela = ilhaAtual().ehHub ? 0 : Math.min(1, fundoNaTela + segundosDoQuadro / SEGUNDOS_PARA_O_FUNDO_SUBIR);
-      fundo.atualizar(camera, medirPesoDoFundo, noiteNaTela);
+      vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
-      neve.atualizar(segundosDoQuadro, posicaoDoJogador, Math.max(medirPesoDoCeu('gelo'), medirPesoDoCeu('abismo') * NEVE_MARINHA));
       iluminarOEscuro(posicaoDoJogador, segundosDoQuadro);
-      conves.atualizar(segundosDoQuadro);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);
       if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);
@@ -932,7 +847,7 @@ export function criarArena() {
           if (nova.ehFinal) numeroDaIlhaAtual = ILHA_FINAL;
           else if (numeroDaIlhaAtual === 0) {
             numeroDaIlhaAtual = acharNaFila(biomaDaPartida) + 1;
-            if (biomaDaPartida !== 'navio') passoDoTema = 1; // o navio é uma ilha só
+            passoDoTema = 1;
           } else if (!ehDoVendedor(nova)) passoDoTema += 1;
           const ceuDaIlha = nova.ehFinal ? 'porDoSol' : nova.tipo;
           pintarCeu(ceuDaIlha, 1); // chegou: o céu termina de mudar

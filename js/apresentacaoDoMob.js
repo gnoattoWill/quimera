@@ -49,7 +49,7 @@ export const APRESENTACAO_SAIU_DO_MAR = 3; // o bicho rompeu a água agora: espi
 export function criarApresentacao() {
   return {
     tempo: -1,
-    modelo: null, // o modelo que pula (null: o Kraken, que fica no mar, e as ilhas)
+    modelo: null, // o modelo que pula (null: as ilhas)
     escala: 1,
     tamanho: 1, // 1 para os mobs; o chefe e as ilhas são maiores (a câmera fica mais longe)
     centro: new THREE.Vector3(), // o meio do alvo, para onde a câmera olha

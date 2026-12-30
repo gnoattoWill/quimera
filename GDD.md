@@ -512,204 +512,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
-### 9.2.17 Um ataque para cada bicho, parte 3: Navio (versão 1.2.17, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-| Bicho | Ataque | Na mão: giro | Na mão: mergulho |
-|---|---|---|---|
-| Escafandro vazio | Bolha enorme e lenta, que segue o jogador e estoura em cruz depois de ~3 s | 4 bolhas que estouram em outras | 12 bolhas saltam |
-| Barril trancado | Bala de canhão que rola ~4 s e quica nas bordas do chão, nas pedras e nos barris; dá para pular | 12 balas em volta | 12 |
-| Capa amarela | Nuvem que anda reto na direção do jogador, chovendo; o círculo vermelho mostra onde. **Pular não adianta** | chuva em volta, 3,4 m | 4 m |
-
-- Com isto, os 15 bichos têm um ataque só deles. Só o Peixe de pé (jato) e o Polvinho orelhudo (tinta) usam os de antes; só a tinta do Polvinho cega.
-- Código: `js/projeteis.js` (`persegue`, `quica`, `rolaParaAFrente`), `js/tirosDosMobs.js`, `js/golpesDosMobs.js` (chuva).
-
-### 9.2.16 Um ataque para cada bicho, parte 2: Gelo e Abismo (versão 1.2.16, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-| Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
-|---|---|---|---|---|
-| Gelo | Três-pontas | Cata-vento: três braços de lascas de gelo que giram | três braços giram | 14 lascas saltam |
-| Gelo | Sete-olhos | 7 olhos aparecem parados em volta dele e partem um a um | roda de 12 olhos | 10 olhos saltam |
-| Gelo | Pelicano | Bola de gelo até onde o jogador estava; estoura em 6 lascas | 4 bolas que estouram | 14 lascas saltam |
-| Abismo | Enguia barbuda | Choque: anel elétrico pelo chão; dá para pular | anel de 3,8 m | anel de 4,4 m |
-| Abismo | Pedra que anda | Muro de pedras com um buraco, depois das marcas vermelhas; dá para pular | 12 pedras em volta | 12, mais longe |
-| Abismo | Polvinho orelhudo | Espiral de tinta que cega (o de antes) | espiral | poça |
-
-- **Sete-olhos:** quando um olho acerta, os outros estouram (um acerto por ataque).
-- O buraco do muro nunca está bem na frente do bicho.
-- Código: `js/tirosDosMobs.js` (cata-vento, olhos e bola de gelo), `js/projeteis.js` (`parado`, `lote` e `lascas`), `js/golpesDosMobs.js` (choque e muro).
-
-### 9.2.15 Um ataque para cada bicho, parte 1: Tropical e Vulcânica (versão 1.2.15, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-| Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
-|---|---|---|---|---|
-| Tropical | Peixe de pé | Jato que varre a frente (o de antes) | o jato dá a volta | splash |
-| Tropical | Pepino-mil-dedos | Leque de 5 bolhas; o seguinte, de 4, passa nos vãos | duas rodas de bolhas | bolhas que saltam |
-| Tropical | Sem-cara | Duas lâminas de vento em círculo: cruzam onde o jogador estava e voltam | 6 em redemoinho | 8 |
-| Vulcânica | Poço aceso | 3 bolas de fogo para o alto; círculos vermelhos mostram onde caem | 6 em volta | 8 |
-| Vulcânica | Pinça-de-antena | Rachadura de fogo reta pelo chão, depois de uma linha vermelha; dá para pular | 10 em volta | 10, mais longas |
-| Vulcânica | Lua-que-vê | Raio do olho, depois de uma linha vermelha; 2 seguidos | 4 giram com o macaquinho | 8 |
-
-- Aviso com brilho branco, dano, 2 vagas para atacar e frequência: iguais aos de antes. Nas ilhas 2 e 3 saem mais por ataque; com o chefe, menos.
-- Um acerto por golpe. Pedras param tudo, menos as bolas de fogo, que vêm do alto. Bicho jogado no chefe e fim da onda apagam os golpes no ar.
-- Gelo e Abismo ganharam os deles na 1.2.16, e o Navio, na 1.2.17.
-- Código: `js/golpesDosMobs.js` (morteiro, rachadura e raio, do bicho e da mão), `js/tirosDosMobs.js` (leque e lâminas), `js/golpeEspalhado.js` (na mão), `js/catalogo.js`.
-
-### 9.2.14 O tentáculo das cenas de chegada (versão 1.2.14)
-
-- O tentáculo que rapta a macaquinha (cenas 1, 3 e 4), o do final e o que passa com ela pelo mar do hub agora são **o mesmo da luta com o Kraken**: a mesma malha, pintura e contorno, com as ventosas viradas para quem ele agarra.
-- Os tempos, os lugares e a câmera das cenas não mudaram.
-- Código: `js/tentaculoDaCena.js`, no lugar de `js/corpoDeEnguia.js`. No fim da cena ele sai da placa de vídeo.
-
-### 9.2.13 Golpes novos da Foca-leopardo e do Tamboril (versão 1.2.13, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-- A segunda metade dos golpes desenhados pelo dono (`demonstracao/golpes.js`). **Trocam todos os antigos.** As regras são as da 9.2.12: 3 golpes de início, 2 a mais da 2ª fase em diante, aviso de 1 s, 2 s parado, 12 de dano do corpo e 6 dos outros.
-- Encostado neles (até 2,7 m), quase sempre vem o golpe de perto.
-
-| Foca-leopardo | Efeito | Saída |
-|---|---|---|
-| **Espiral que fecha** | desliza em volta do jogador, cada vez mais perto; o rastro vira espinho de gelo | ficar no meio (o anel branco do aviso) e bater quando ela parar |
-| **Bumerangue de gelo** | duas lâminas vão abertas, se cruzam onde ele estava e voltam | dar uns passos para a frente, entre as duas |
-| **Rabada** (de perto) | gira e varre em volta com o rabo | sair do círculo ou pular |
-| **Mergulho** (fase 2) | some no gelo, uma rachadura o persegue por 1,75 s e ela salta por baixo; embaixo do gelo ninguém a acerta | correr até a rachadura parar e sair do círculo |
-| **Nevasca de olhos** (fase 2) | 9 fileiras de neve com um corredor que serpenteia | seguir o corredor vazio, ou pular |
-
-| Tamboril | Efeito | Saída |
-|---|---|---|
-| **Farol** | tudo escurece e a banana varre a ilha 2 vezes; meio segundo depois, dentes saem do chão por onde a luz passou. A luz não machuca | pular a fileira de dentes |
-| **Bananas falsas** | joga 5 bananas; 4 abrem um olho e explodem. **A que não balança é de verdade: cura 6 de vida** (uma vez por golpe). A que cai no jogador é sempre falsa | ir até a verdadeira |
-| **Bocada** (de perto) | engole o jogador por meio segundo e cospe longe | sair da frente quando a boca fechar |
-| **Redemoinho** (fase 2) | puxa para a boca (1,7 m/s) e 4 braços de tiros vêm de fora; encostar na boca é uma mordida | correr contra o puxão, entre os braços |
-| **Mandíbula** (fase 2) | dentes gigantes fecham a ilha pelos dois lados, 2 vezes; falta um dente | a faixa sem linha vermelha |
-
-- **Um bicho jogado** estoura também os tiros do Redemoinho e as bananas falsas.
-- O Tamboril não bate mais nas plantas: quem acende os cogumelos e corais é só o jogador.
-- Código: `js/golpesDaFoca.js` e `js/golpesDoTamboril.js`.
-- **Apagado:** os golpes finais antigos dos dois (Floco de neve, Nevasca antiga, Espirais cruzadas, Carrossel de luzes) e os tiros caco de gelo e bolinha de luz. `js/desenhosDosChefes.js` e `js/golpesDaFaseFinal.js` são agora só do Crocodilo-marinho.
-
-### 9.2.12 Golpes novos da Tamarutaca e da Moreia (versão 1.2.12, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-- São os golpes que o dono desenhou (`demonstracao/golpes.js` do pacote abissal). **Trocam os antigos**; da Tamarutaca ficam a Investida e o Um-dois. Os da Foca-leopardo e do Tamboril: 9.2.13.
-- **3 golpes de início e 2 a mais da 2ª fase em diante.** O primeiro ataque de cada fase nova é um dos 2 novos, e na 3ª fase eles saem duas vezes mais.
-- Aviso de 1 s antes de cada golpe novo e 2 s parado depois. Os de perto e o corpo da Moreia tiram 12; os outros, 6 por acerto. Golpe do jogador não interrompe.
-
-| Tamarutaca | Efeito | Saída |
-|---|---|---|
-| **Investida** | como antes; depois, atordoada | sair da linha |
-| **Um-dois** (até 3 m, sempre) | como antes; agora cada soco empurra um cone de vapor (só enfeite) | sair da frente |
-| **Soco de ar** | dois socos de ar miram no jogador; depois, um muro de ondas com um buraco | sair da linha e correr para o buraco |
-| **Bolhas paradas** | 12 bolhas param no ar, tremem e disparam para onde ele está | correr para o lado quando tremerem |
-| **Auréola** (fase 2) | 8 raios saem do leque e balançam por 3,8 s | andar junto com o vão |
-| **Ondas que se cruzam** (fase 2) | duas ondas no chão, uma de cada luva, e outra do meio | pular as três |
-
-| Moreia | Efeito | Saída |
-|---|---|---|
-| **Agulha e linha** | some e dá 4 saltos de buraco em buraco; o corpo inteiro machuca | sair de cima das linhas: a vermelha é o salto de agora, a rosa o próximo |
-| **Flor** | 3 flores de brasas que abrem girando | passar entre as pétalas |
-| **Chicotada** (perto do buraco) | o rabo varre em volta e joga longe | pular ou sair do círculo |
-| **Três bocas** (fase 2) | ela e as duas menores atiram em leque, uma de cada vez | passar entre as brasas |
-| **A cor que sobe** (fase 2) | a cor cobre a ilha inteira | subir numa das 3 pedras, que são os únicos blocos secos |
-
-- **Tiros:** continuam o cone de vapor e a brasa de sempre; as bolhas são as do Baiacu-ancião.
-- **Um bicho jogado** estoura também as bolhas paradas.
-- Código: `js/moldeDosGolpes.js` (o que é comum, tirado dos minichefes), `js/golpesDaTamarutaca.js`, `js/golpesDaMoreia.js`; desenho em `js/efeitosDosMinichefes.js`.
-
-### 9.2.11 Martelo-âncora antes do Kraken (versão 1.2.11, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-- Em **15%** das partidas do Navio, o **Martelo-âncora** luta no convés inteiro **antes do Kraken**, com metade da vida dele (440). A apresentação diz "RARO!".
-- **Vencido:** ganha o prêmio **cura** [PROPOSTA], os bichos soltos somem (o da mão fica) e, 2,6 s depois, o Kraken sobe no mesmo convés, com a vida cheia. A ilha só conta como vencida com o Kraken.
-- Entrou no catálogo.
-- **Testes:** `?ilhas=martelo` (sai sempre), `?ilhas=navio` (nunca). Na sala de testes, "Ilha do chefe" o leva ao convés.
-
-### 9.2.10 Minichefes (versão 1.2.10, etapa 5 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
-
-- **Cinco minichefes, um por ilha:** Baiacu-ancião (Tropical), Caranguejo-chaminé (Vulcânica), Morsa-cega (Gelo), Lula-sombrinha (Abismo) e Martelo-âncora (Navio).
-- **Encontro raro**, como o Crocodilo-marinho: em **15%** das partidas, no lugar da **2ª ou da 3ª onda**, nunca na 1ª. Na Tropical, metade das vezes é o Crocodilo e metade o Baiacu. Luta numa ilha inteira do bioma, sem armadilhas (na Vulcânica, sem os buracos da Moreia).
-- **Martelo-âncora:** antes do Kraken (mudou na 1.2.11: 9.2.11).
-- **Uma fase só** (a barra não tem divisões) e **metade da vida do chefe da ilha** [PROPOSTA].
-- **3 golpes cada:** 2 de longe, que se alternam, e 1 de perto, que **joga longe** e só sai com o jogador a menos de 2,7 m. O de perto tira 12; os outros, 6 por acerto. Aviso de 1 s antes de todos e 2 s parado depois. Golpe do jogador não interrompe.
-
-| Minichefe | De longe | De longe | De perto |
-|---|---|---|---|
-| Baiacu-ancião | **Quique:** 3 pulos; cada queda solta um anel de espinhos com um vão | **Bolhas em cruz:** 5 bolhas que estouram em 4 tiros | **Inflada:** círculo em volta |
-| Caranguejo-chaminé | **Xadrez:** metade dos blocos pega fogo, depois a outra | **Colunas de cor:** caem do céu atrás do jogador | **Portinhola:** cone de fogo |
-| Morsa-cega | **Muros:** 3 muros de gelo com um buraco que escorrega | **Cerca de gelo:** pontas fecham um círculo; no fim, o meio salta | **Presas no chão:** cone de gelo |
-| Lula-sombrinha | **Vai e volta:** 5 braços de tiros que abrem e voltam | **Olhos no escuro:** 4 olhos com mira; tudo escurece | **Capa fechada:** círculo em volta |
-| Martelo-âncora | **Corrente:** a âncora varre perto e longe | **Barris:** rolam para um lado e para o outro | **Cabeçada:** faixa na frente |
-
-- Diferente da demonstração do dono: os 4 olhos nascem mais perto do jogador, e os braços da Lula balançam mais largo, para caber na tela em pé.
-- **Código:** `js/minichefes.js` (fichas, ronda e escolha), `js/golpesDosMinichefes.js` (os 15 golpes), `js/efeitosDosMinichefes.js` e `js/lapisDeEfeitos.js` (as peças que os golpes desenham; também o Kraken). O sorteio é `RAROS_DA_ILHA`, em `js/mapaDaArena.js`.
-- **Testes:** `?ilhas=baiacu`, `fornalha`, `morsa`, `sombrinha` ou `lama` (sai sempre na ilha dele); os 5 na sala de testes; `?visualizar=baiacu` e os outros nomes.
-- **Para depois, quando o dono pedir:** golpes novos dos 4 chefes de ilha.
-
-### 9.2.9 Cenários das ilhas (versão 1.2.9, etapa 4 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
-- **Só cores e enfeites.** As ilhas continuam sorteadas em blocos, com os mesmos caminhos e armadilhas.
-- **Cores** (`js/biomas.js`): as do pacote do dono, num tom de fotografia velha. A casa, o vendedor e a trilha da macaquinha usam as da Tropical; a ilha da macaquinha continua cor-de-rosa.
-- **Beira reta** no chão todo, só com os cantos arredondados, e um traço escuro em volta da ilha e do tapete.
-- **Horizonte desenhado** (`js/fundoDaIlha.js`): torres na Tropical, vulcão na Vulcânica, montanhas no Gelo, templo no Abismo, lua e navios no Navio. Sobe quando se sai do hub. O vulcão 3D saiu.
-- **Peças** (`js/cenarioDaIlha.js`): na beira de trás e no mar, nunca a menos de 3 m do caminho das pontes nem ao sul do meio da ilha. As da ilha têm colisão, param tiros e não quebram. Se uma fecharia o caminho, ela sai.
-
-| Ilha | Na ilha | No mar | O olho escondido |
-|---|---|---|---|
-| Tropical | ídolo, poste, túmulos, menir, velas | torres e casas tortas | no ídolo |
-| Vulcânica | cristais, coluna, árvore, velas | torres, cristais, colunas | na coluna |
-| Gelo | um bicho congelado, menir, pontas | o gigante congelado e pontas | nas pontas |
-| Abismo | ruínas, costelas, velas | porta, torres, ruínas | dentro da porta |
-| Navio | lanternas, caixões, sino, velas, caveira | espinhas com trapos e gaiolas, costelas | num caixão |
-
-- **Gelo:** no máximo 2 blocos com bicho por ilha.
-- **Navio:** as peças de cima do convés caem com o bloco delas e voltam no fim.
-- **Abismo mais claro:** a penumbra é de 62% (`PENUMBRA_DO_ABISMO`), para as cores aparecerem. No Farol do Tamboril (era o Apagão) continua apagando tudo. Muda o "Abismo mais escuro" da 9.0.83.
-- **Peso:** as peças iguais viram uma malha só; são pintadas uma por quadro, enquanto a ilha sobe, e a pintura do bioma anterior sai da placa de vídeo.
-- Código: `js/cenariosAbissais.js` (os modelos do dono), `js/cenarioDaIlha.js`, `js/fundoDaIlha.js`, `js/navio.js`.
-
-### 9.2.8 Kraken gigante (versão 1.2.8, etapa 3 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
-- **Modelos do dono:** a cabeça (careca, sem boca) e o tentáculo de 18 m, separados. Golpes e fases no ROGUELITE.md 4.3.
-- **Cabeça:** 13 m ao norte do meio do navio. Altura por fase: −6,6, −3,4 e 0,4 m.
-- **Vida:** 880, a mesma no total, em 3 fases de 293. Tapa 3; bicho na mão, como nos outros chefes; bicho arremessado 24.
-- **Um golpe em que os tentáculos ficam presos (Faixas, Abraço), um dos outros.** O Peteleco entra quando o jogador está perto dele. A 2ª fase abre com o Olhar, e a 3ª com Quebrar o navio.
-- **Tentáculo preso:** 0,55 a 0,9 s no meio do golpe; os da última leva, os **2 s** em que o Kraken fica parado.
-- **Tempos:** a cabeça se joga para trás 0,9 s antes de todo golpe; a faixa pisca 0,8 s antes da pancada; o barril leva 1 s; o risco do olhar explode 1,1 s depois.
-- **Convés:** cada bloco de 2 m cai e volta sozinho. Quem está num bloco que cai leva o golpe e voa para o pedaço mais perto. O que está em cima (mastro, barris, caixote) quebra com a pancada.
-- **Câmera:** atrás do convés, quase parada; recua conforme a cabeça sobe (`enquadrarNavio`, em `js/camera.js`).
-- **Cenas:** no final verdadeiro aparece a cabeça nova; o tentáculo que leva a macaquinha tem as cores novas.
-- **Saíram:** as 5 fases, a cabeçada, o nanquim, a noite e os cotos.
-- Código: `js/kraken.js` (a luta), `js/golpesDoKraken.js`, `js/tentaculosDoKraken.js`, `js/efeitosDoKraken.js` (o que os golpes desenham), `js/chefesIlustrados/krakenAbissal.js` (poses), `js/navio.js` (convés).
-
-### 9.2.7 Cara nova dos quatro chefes (versão 1.2.7, etapa 2 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
-- **Só o visual mudou.** Golpes, danos, vida, as 3 fases e os 2 segundos parado depois de cada ataque são os mesmos.
-- **Transformação:** na passagem para a 2ª fase o corpo muda em meio segundo e fica assim até o fim.
-
-| Chefe | O que aparece na 2ª fase |
-|---|---|
-| Tamarutaca | o leque do rabo abre, cheio de olhos |
-| Moreia | duas filhas saem do mesmo buraco |
-| Foca-leopardo | olhos descem pelo pescoço e o gelo cresce nas costas |
-| Tamboril | levanta em quatro pernas e a banana da isca abre um olho |
-
-- **O que se vê bate com o que machuca:** clava nos socos, boca nos tiros e mordidas, rabo na rabada. As filhas da Moreia são só desenho.
-- **Buracos da Moreia:** agora são o chão que ela arrombou, com o fundo escuro, na ilha dela e na sala quadriculada.
-- **Sala de testes:** "Começar a luta" com a Moreia numa ilha de onda dava erro (ela não tinha buraco); agora leva à ilha do chefe.
-- Código: `js/chefesIlustrados/*Abissal.js`; medidas no MODELAGEM.md 6.2.
-
-### 9.2.6 Quinze bichos novos, três por ilha (versão 1.2.6, etapa 1 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
-| Ilha | Solta o jato | Sopra bolhas | Voa e solta tinta |
-|---|---|---|---|
-| Tropical | Peixe de pé | Pepino-mil-dedos | Sem-cara |
-| Vulcânica | Poço aceso | Pinça-de-antena | Lua-que-vê |
-| Gelo | Três-pontas | Sete-olhos | Pelicano |
-| Abismo | Enguia barbuda | Pedra que anda | Polvinho orelhudo |
-| Navio (pulam do mar na luta do Kraken) | Escafandro vazio | Barril trancado | Capa amarela |
-
-- Em cada ilha aparecem **só os três dela**, desde a primeira onda. Peixe, Cavalo-marinho e Polvo ficam no código, fora das ondas; as capturas antigas deles continuam no save e nos marcos.
-- **Golpes, por enquanto:** os três de antes (jato, bolhas e tinta que cega), contra o jogador e na mão dele. Vida e dano iguais aos de antes.
-- **Os que voam** ficam no ar pela pose, com uma sombra no chão, na altura em que o tapa pega. Tontos, na mão ou no combo no ar, descem. A tinta sai do corpo deles e desce até a altura dos outros tiros.
-- **Memória:** só os bichos da ilha escolhida são montados, um tipo por quadro enquanto ela sobe. Ao trocar de ilha, os da anterior saem da placa de vídeo; o que está na mão do jogador fica.
-- **Catálogo:** 15 páginas de bicho. **Sala de testes:** os bichos em grupos por ilha, e o botão do golpe é o do bicho escolhido.
-- Código: `js/bichosDasIlhas.js` (quem é de qual ilha, nome, golpe e altura), `js/bichosAbissais/` (modelos do dono), `trocarTipos` em `js/mobs.js`.
+### 9.3.0 Só duas ilhas, e cenas novas (versão 1.3.0, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Volta à versão 1.2.5:** saiu o que entrou da 1.2.6 à 1.2.18 (os bichos abissais e os golpes novos dos chefes). Ficou só no histórico do GitHub.
+- **Só a Tropical, com a Tamarutaca, e a Vulcânica, com a Moreia.** Saíram o Gelo, o Abismo, o Cemitério de navios, a Foca-leopardo, o Tamboril, o Kraken e o Crocodilo-marinho, com o que era só deles (gelo liso, lama, plantas de luz, convés, tentáculos, armadilhas de gelo e anêmona). O que as seções abaixo dizem deles é histórico.
+- **Vida dos chefes:** Tamarutaca, 624; Moreia, 680. Os golpes são os da 1.2.5.
+- **Abertura** (`js/aberturaDoJogo.js`): a macaquinha manda um beijo da ilha dela. Ele vira um coração, que voa com a câmera por cima da Vulcânica e da Tropical, desce no hub e encosta no macaquinho, que só então começa a dançar.
+- **Abertura depois do final:** os dois na frente da casa; ela dá um beijo nele e ele dança. Ao tocar, ela anda até o canto dela.
+- **Fim da ilha** (`js/comemoracaoDaIlha.js`): vencido o chefe, o macaquinho dança de frente para a câmera, com corações e a água espirrando atrás dele; depois, o hub. Na primeira vitória na Tropical, a ponte da Vulcânica sobe do mar (`js/cenaDaIlhaNova.js`).
+- **Final** (`js/cenasDeChegada.js`): vencida a Moreia, sobe a ilha da macaquinha. Na primeira vez, os dois se abraçam, rodam e se beijam ao pôr do sol: final verdadeiro, créditos e ela vai morar com ele. Nas outras, um piquenique. **Ninguém rapta a macaquinha** (pedido do dono).
+- Um toque pula qualquer uma dessas cenas. Na sala de testes há um botão para ver cada uma.
+- **Conquistas:** completar cada ilha no lugar de 1 a 4 encontros; a partida rápida é a da Vulcânica, em até 5 minutos.
+- **Saves de antes:** moedas, conchas, melhorias, decoração e o final já visto continuam. Quem tinha liberado mais ilhas fica com as duas completas.
 
 ### 9.2.4 Cratera e fumaça onde o terreno é destruído (versão 1.2.4, pedido do dono)
 - **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o **bloco do chão** onde ele estava vira um buraco pintado, nas cores do tema, com terra revirada e rachaduras. Desde a versão 1.2.5 (pedido do dono) ela cobre só esse bloco e nada passa para os vizinhos; dois objetos do mesmo bloco dividem uma. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
-- **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken quebra o navio, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
+- **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken derruba um lado do convés, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
 
 ### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Tapa:** cada toque com a mão vazia usa a outra mão. Tocando rápido, um braço ainda volta enquanto o outro bate. Dano, alcance e tempo não mudam.
@@ -824,7 +641,7 @@ faixas de cor, bordas nítidas e contorno.
 | **Cavalo-marinho** (modelo do dono) | enche o peito e sopra **bolhas** de um lado ao outro | 3 golpes e 3 bolhas | Tropical |
 | **Polvo** (modelo do dono) | ergue os tentáculos e **gira** soltando **gotas de tinta** em espiral | 3 golpes e 3 bolhas | Vulcânica |
 
-- **Cego de tinta** (`js/cegueira.js`): a gota do Polvo tira 6 e, por **3 segundos**, tudo escurece como no Farol do Tamboril, menos um círculo pequeno em volta do macaquinho. Tiros, olhos e marcas de aviso continuam aparecendo. Outra gota recomeça os 3 s, sem somar. A bolha do vendedor protege. Acaba ao perder ou voltar ao hub.
+- **Cego de tinta** (`js/cegueira.js`): a gota do Polvo tira 6 e, por **3 segundos**, tudo escurece como no Apagão do Tamboril, menos um círculo pequeno em volta do macaquinho. Tiros, olhos e marcas de aviso continuam aparecendo. Outra gota recomeça os 3 s, sem somar. A bolha do vendedor protege. Acaba ao perder ou voltar ao hub.
 - **Ondas** (`js/arcade.js`): um de cada bicho liberado, em ordem sorteada, e repete até encher. O Kraken cospe os três.
 - **Gorros:** Peixe, Cavalo-marinho (coroa e focinho) e Polvo (tentáculos em volta do rosto).
 - **Modelos:** `js/cavaloMarinho.js` e `js/polvo.js`, com o kit `js/bichoPintado.js` (MODELAGEM 5.1). Cada modelo diz onde a mão segura (`pegada`) e como ele vira na mão (`giroNaMao`).
@@ -982,7 +799,6 @@ faixas de cor, bordas nítidas e contorno.
 
 ### 9.1.15 Arena do Kraken em tileset (versão 1.1.15, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **O convés** são blocos de 2 m na mesma grade das ilhas: 3 tábuas por bloco, em dois tons, e uma viga na beira que se abre onde encosta a ponte. O desenho está em `js/mapasDoMundo.js` (`navio`, letra `m`), com 90 blocos.
-- **Mudou na 1.2.8 (9.2.8):** caem os blocos de fora da arena, e tudo volta no fim.
 - **O miolo** (5 blocos de largura por 7 de comprimento) nunca cai. Os lados e o fundo piscam em vermelho e caem **bloco por bloco, de fora para dentro**, em 0,75 s. O bloco que cai sai do chão na mesma hora; quem estava em cima é empurrado para o miolo e leva dano, como antes. Amurada e leme caem junto com o bloco deles.
 - **Depois da luta o convés continua quebrado** (antes voltava inteiro na hora). Na partida seguinte ele está inteiro.
 - **No editor:** "Chefe: Kraken". Dá para mudar os lados e o fundo, e pôr barris e caixotes no miolo. O miolo e a chegada não se apagam.
@@ -1161,7 +977,7 @@ faixas de cor, bordas nítidas e contorno.
 - **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.
 - **Nada aumenta a velocidade do ataque:** saiu o poder do peixe na cabeça (25%), que agora é só enfeite, com o ícone dele. A Mão ligeira do vendedor virou **Mão comprida**: só alcança mais longe.
 - **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos (as pedras voltaram a ser sorteadas na versão 1.1.8). Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
-- **Abismo mais escuro** (mudou na 9.2.9): céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
+- **Abismo mais escuro:** céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
 - Código: `js/chefes.js`, `LUGAR_DAS_ILHAS` em `js/mapaDaArena.js`, `js/escuridao.js`, `BIOMA_DO_ABISMO` em `js/biomas.js`. Saíram `js/poderesDasRoupas.js` e `js/iconeDoPoder.js`.
 
 ### 9.0.82 Chefe que reage sempre, sem proteção ao apanhar, sem Papagaio e sem banana (versão 1.0.82, pedidos do dono; vale mais que as seções abaixo onde discordar)
@@ -1286,7 +1102,7 @@ faixas de cor, bordas nítidas e contorno.
 - **A regra:** cada onda sai de um soco, da luva que bateu, para onde ela olha. Nada mais sai em leque ou roda de uma vez.
 - **Golpes** (lista no ROGUELITE 4.1): um-dois com uma onda por soco; 2 socos (3 da fase 2 em diante) antes do canhão; 1 soco se a investida frear sem bater; 8 socos girando depois do anel do terremoto; o paredão é montado onda por onda (9 ondas e um buraco de 2 lugares, 3 muros) e empurrado de uma vez; o temporal varre a ilha 3 vezes, 8 socos em cada.
 - **Avisos próprios:** paredão agachada de braços abertos; temporal com as duas luvas para trás.
-- Código: `js/socosDaTamarutaca.js` (apagado na 1.2.13); `soltarParado` e `empurrarParados` em `js/projeteis.js`.
+- Código: `js/socosDaTamarutaca.js`; `soltarParado` e `empurrarParados` em `js/projeteis.js`.
 
 ### 9.0.65 Mira automática de volta, só de perto (versão 1.0.65, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Faça a mira automática voltar ao que era antes mas diminua o raio do efeito pra quando estiver mais perto".
@@ -2486,7 +2302,7 @@ Estados base:
 - **Da ilha 3 em diante** (da 4 até a 1.0.32) as ilhas são vulcânicas. Desde a 1.0.33 têm **chão que esquenta** e os **buracos da Moreia** (9.0.31). A forma, o tamanho e a disposição das pedras são os das tropicais.
 - **Chão:** praia de cascalho escuro e, no meio, **rocha escura em manchas** com **9 rachaduras de lava** tortas saindo de perto do meio para fora, brilhando amarelo e laranja (uma borda vermelho-alaranjada por baixo).
 - **Pedras escuras** no lugar das claras e, no lugar de cada coqueiro, um **grupo de 3 colunas de basalto** (pedra preta de 6 lados, 1,4 a 2,6 m): bloqueiam, dá para escalar e ficar no topo da mais alta, e quebram em pedaços escuros com 3 golpes.
-- **Vulcão do fundo** (saiu na versão 1.2.9: 9.2.9): um cone escuro com lava na cratera e dois filetes descendo, soltando **bolas de fumaça** que sobem, crescem, vão com o vento e somem. É cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco à esquerda, com a base atrás do horizonte.
+- **Vulcão do fundo** (`js/vulcao.js`): um cone escuro com lava na cratera e dois filetes descendo, soltando **bolas de fumaça** que sobem, crescem, vão com o vento e somem. É cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco à esquerda, com a base atrás do horizonte.
 - **Céu vulcânico** (`BIOMA_VULCANICO`, `js/biomas.js`): vermelho-escuro em cima, **laranja de fumaça no horizonte** (a neblina é essa cor), luz alaranjada, **nuvens de cinza** e mar mais escuro com brilhos alaranjados. A troca é gradual na passagem para a ilha 4 (9.0.20).
 - A passagem até a ilha 3 ainda é de areia; entre duas vulcânicas ela é de cascalho escuro.
 

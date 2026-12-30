@@ -49,7 +49,7 @@ const FALAS = {
   // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
   macaquinha: {
     primeira: ['Então esta é a nossa casa! Adorei. Só falta varrer as cascas de banana.', 'Se você for passear pelas ilhas, eu chego na última antes de você e monto um piquenique.'],
-    curiosidades: ['Boa sorte lá fora! Traga conchas. Das que não andam.', 'O eremita disse que dançamos bem. Ele viu a gente dançar?', 'O Kraken deve estar bem longe. Eu dei um belo puxão, viu?', 'Hoje o mar está bonito. Quer sentar um pouco?', 'Vai de novo? Então vou preparar as bananas.'],
+    curiosidades: ['Boa sorte lá fora! Traga conchas. Das que não andam.', 'O eremita disse que dançamos bem. Ele viu a gente dançar?', 'Mandei um beijo da minha ilha e ele chegou até você. Que pontaria, hein?', 'Hoje o mar está bonito. Quer sentar um pouco?', 'Vai de novo? Então vou preparar as bananas.'],
   },
   // Na ilha dele (versão 1.0.59, telaDoVendedor.js)
   eremita: {

@@ -64,7 +64,7 @@ export function criarComboNoAr(jogador, acoes) {
   }
 
   return {
-    // alvos: quem o golpe acertou. Os bichos sobem; o chefe, os tentáculos e quem está atacando, não
+    // alvos: quem o golpe acertou. Os bichos sobem; o chefe e quem está atacando, não
     comecar(alvos) {
       const combate = acoes.lerCombate();
       const mobs = alvos.filter((alvo) => alvo.serLancado?.());

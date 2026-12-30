@@ -18,7 +18,7 @@ const escreverCor = ({ r, g, b }) => `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b
 // ---------- O metal ----------
 const relogioDoOuro = { get value() { return (performance.now() / 1000 * BRILHOS_POR_SEGUNDO) % 1; } }; // um só para todos
 // Soma o metal a um shader toon. quantoEhOuro (0 a 1) pode ser mudado em cada ponto: os olhos não são de metal.
-// Chame antes de curvarShader (a escuridão do Abismo vem depois dele)
+// Chame antes de curvarShader (a escuridão da tinta do polvo vem depois dele)
 export function porMetalNoShader(shader) {
   shader.uniforms.relogioDoOuro = relogioDoOuro;
   shader.fragmentShader = shader.fragmentShader

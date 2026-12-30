@@ -152,7 +152,7 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
   } else if (alvo) {
     // Pedra, coqueiro e gaiola não ligam para o valor. O golpe vale mais no chefe (chefes.js): aqui se desconta
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-    const descontoNoChefe = alvo.ehChefe || alvo.ehTentaculo ? DANO_DE_UM_GOLPE / medirValorNoChefe(DANO_DE_UM_GOLPE) : 1;
+    const descontoNoChefe = alvo.ehChefe ? DANO_DE_UM_GOLPE / medirValorNoChefe(DANO_DE_UM_GOLPE) : 1;
     const valor = DANO_DO_TAPA * combate.forcaDoGolpe * descontoNoChefe;
     alvo.receberGolpe(1, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, valor);
   }

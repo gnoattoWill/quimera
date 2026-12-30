@@ -4,12 +4,10 @@
 // Aqui ficam os modelos; os desenhos são MAPAS_DA_FILA (mapasDoMundo.js) e a ordem, progressoDasIlhas.js. Quem as põe no chão
 // do hub, e faz a primeira ilha da partida subir ao norte da escolhida, é mapaDaArena.js.
 import { Color } from 'three';
-import { BIOMA_DO_CEMITERIO } from './biomas.js';
 import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { COLUNA_DA_PRIMEIRA_ILHA, COLUNAS_ENTRE_ILHAS } from './ilhaDeCasa.js';
 import { medirCostaDaIlha } from './ilhas.js';
 import { MAPAS_DA_FILA } from './mapasDoMundo.js';
-import { criarNavioAfundado } from './navio.js';
 import { obterMaterial } from './personagem.js';
 import { criarPonte } from './ponteDeBlocos.js';
 import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
@@ -21,7 +19,6 @@ const ESCURO_DO_CHAO = 0x71859c; // multiplica as cores do chão das bloqueadas
 const METROS_QUE_APARECEM = 26; // da câmera, para os lados: as outras não são desenhadas
 const PECA_GANHANDO_COR = 0.35; // fração do tempo: cada pedra e coqueiro dá um pulinho ao ganhar a cor dele
 const PULINHO = 0.28; // quanto a peça cresce no meio dele
-const PALETA_DO_NAVIO = { areia: 0xa8987c, grama: 0x7c6c50, gramaClara: 0x887858, rocha: 0x6d6a5c, lado: 0x6c4834 };
 // ========================================
 
 // config: { cena, agua, paletas, opcoes, raioDoRaso, alturaDoFundo, alturaEmQueORasoAparece }
@@ -33,16 +30,9 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
   const [corEscura, corClara] = [new Color(ESCURO_DO_CHAO), new Color(0xffffff)];
   const ilhas = ILHAS_DA_FILA.map(({ id }, i) => {
     const coluna = COLUNA_DA_PRIMEIRA_ILHA + i * COLUNAS_ENTRE_ILHAS;
-    const paleta = id === 'navio' ? PALETA_DO_NAVIO : paletas[id];
-    const tipo = id === 'navio' ? 'abismo' : id; // o chão dela é de lodo
-    const modelo = criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas: false, temSorteio: false });
+    const paleta = paletas[id];
+    const modelo = criarModeloDeBlocos(paleta, opcoes, id, { temArmadilhas: false, temSorteio: false });
     modelo.sortear(i + 1, false, MAPAS_DA_FILA[id]);
-    if (id === 'navio') {
-      const navio = criarNavioAfundado(1, BIOMA_DO_CEMITERIO.paleta, opcoes);
-      navio.scale.setScalar(0.62);
-      navio.position.set(3.3, 0.35, -4.6);
-      modelo.grupo.add(navio);
-    }
     const ponte = criarPonte(opcoes);
     ponte.escolher(MAPAS_DA_FILA.ponte, () => false);
     const x = coluna * TAMANHO_DO_BLOCO;
@@ -50,7 +40,7 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
       grupo.position.x = x;
       cena.add(grupo);
     }
-    return { id, coluna, x, paleta, tipo, modelo, ponte, estaLiberada: true, temPonte: true };
+    return { id, coluna, x, paleta, modelo, ponte, estaLiberada: true, temPonte: true };
   });
   const [primeira] = ilhas;
   agua.definirFila(primeira.x, COLUNAS_ENTRE_ILHAS * TAMANHO_DO_BLOCO, primeira.ponte.meio, primeira.modelo.mapaDaCosta, primeira.ponte.mapaDaCosta);
@@ -94,13 +84,13 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     ilha.estaLiberada = null; // as cores ficaram misturadas: pintar passa por todas
   }
   // Sem a ponte que ainda não subiu, a beira das duas ilhas dela fica fechada
-  function desenharIlha({ coluna, x, paleta, tipo, modelo, ponte }) {
+  function desenharIlha({ id, coluna, x, paleta, modelo, ponte }) {
     const nova = esperandoPonte;
     const vizinha = nova && ilhas[ilhas.indexOf(nova) - 1];
     const ehDaPonteQueFalta = (daColuna, daLinha) => nova && nova.ponte.grade.tem(daColuna - nova.coluna, daLinha)
       && !nova.modelo.grade.tem(daColuna - nova.coluna, daLinha) && !vizinha.modelo.grade.tem(daColuna - vizinha.coluna, daLinha);
     modelo.desenharPiso(x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha) && !ehDaPonteQueFalta(daColuna + coluna, daLinha));
-    ponte.desenhar(paleta, tipo, x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha));
+    ponte.desenhar(paleta, id, x, 0, (daColuna, daLinha) => desenhada.tem(daColuna + coluna, daLinha));
   }
   function redesenharAsDuas(ilha) {
     desenharIlha(ilhas[ilhas.indexOf(ilha) - 1]);

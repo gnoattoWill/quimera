@@ -1,4 +1,4 @@
-// O sorteio com semente (as nuvens, as ilhas e o navio usam). Os desenhos em SVG saíram: o do chão na versão 1.0.76 e o das
+// O sorteio com semente (as nuvens e as ilhas usam). Os desenhos em SVG saíram: o do chão na versão 1.0.76 e o das
 // nuvens na 1.1.40.
 
 // O mesmo desenho sempre (sem Math.random)

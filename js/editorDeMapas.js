@@ -4,7 +4,7 @@
 // jogo passa a usar o desenho se der para jogar nele. "Copiar" dá o texto que o dono manda para o desenho entrar no
 // jogo de todos (mapasDoMundo.js).
 // Aqui fica a tela. As letras são as de mapasDoMundo.js; quem monta a ilha é ilhaDeBlocos.js.
-import { obterBioma, BIOMA_DE_GELO, BIOMA_DO_CEMITERIO, BIOMA_DO_ABISMO, BIOMA_VULCANICO } from './biomas.js';
+import { obterBioma, BIOMA_VULCANICO } from './biomas.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { CIRCULOS_DA_ILHA } from './gradeDosEnfeites.js';
 import { LUGARES_OCUPADOS } from './ilhaDaMacaquinha.js';
@@ -12,12 +12,10 @@ import { BURACOS, RAIO_DO_BURACO } from './ilhaDeBlocos.js';
 import { escreverMapaDaIlha } from './ilhaDoMapa.js';
 import { MAPAS } from './mapasDoMundo.js';
 import { apagarDesenho, conferirMapa, foiDesenhado, guardarDesenho, lerDesenho, lerFichaDoMapa, listarMapasDeOnda } from './mapasDoDono.js';
-import { ehDoMiolo, OCUPADOS_NO_NAVIO } from './navio.js';
-import { POCAS } from './pocasDeLama.js';
-import { sortearIlha, MAXIMO_DE_ARMADILHAS, MAXIMO_DE_PLANTAS } from './sorteioDaIlha.js';
+import { sortearIlha, MAXIMO_DE_ARMADILHAS } from './sorteioDaIlha.js';
 
 // ===== Valores para ajustar testando =====
-const LIMITES = { pedras: 12, coqueiros: 8, plantas: MAXIMO_DE_PLANTAS, armadilhas: MAXIMO_DE_ARMADILHAS }; // de cada peça, por ilha
+const LIMITES = { pedras: 12, coqueiros: 8, armadilhas: MAXIMO_DE_ARMADILHAS }; // de cada peça, por ilha
 const RAIO_DO_CHEFE = 8.5; // metros, do meio da ilha: até onde ele pisa
 const VOLTAS_GUARDADAS = 60; // quantas pinceladas o Desfazer lembra
 const APROXIMACAO = [0.8, 4]; // do zoom: 1 = o mapa inteiro cabe na tela
@@ -26,15 +24,15 @@ const TEMPO_DA_CERTEZA = 3000; // ms para tocar de novo e confirmar o Original
 const TEMPO_DO_RECADO = 2500; // ms
 // ========================================
 
-const TEMAS = [['tropical', 'Tropical'], ['vulcanica', 'Vulcânica'], ['gelo', 'Gelo'], ['abismo', 'Abismo']];
+const TEMAS = [['tropical', 'Tropical'], ['vulcanica', 'Vulcânica']];
 const LUGARES = [['casa', 'Casa'], ['vendedor', 'Vendedor'], ['macaquinha', 'Macaquinha']];
-const CHEFES = [['chefe-tropical', 'Tamarutaca'], ['chefe-lama', 'Crocodilo'], ['chefe-vulcanica', 'Moreia'], ['chefe-gelo', 'Foca-leopardo'], ['chefe-abismo', 'Tamboril'], ['navio', 'Kraken']];
+const CHEFES = [['chefe-tropical', 'Tamarutaca'], ['chefe-vulcanica', 'Moreia']];
 const PONTES = [['ponteReta', 'Ponte reta'], ['ponteDaEsquerda', 'Ponte da esquerda'], ['ponteDaDireita', 'Ponte da direita']];
-const PALETAS = { tropical: obterBioma().paleta, lama: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta, abismo: BIOMA_DO_ABISMO.paleta, navio: { ...BIOMA_DO_CEMITERIO.paleta, grama: BIOMA_DO_CEMITERIO.paleta.madeira, rocha: 0x8a5a34, basalto: 0xd6a868 } };
+const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta };
 const COR_DO_MAR = '#39b8e6';
-const NOMES_DO_PISO = { tropical: 'Grama', lama: 'Grama', vulcanica: 'Rocha', gelo: 'Neve', abismo: 'Lodo' };
-const NOMES_DO_ALTO = { tropical: 'Coqueiro', lama: 'Coqueiro', vulcanica: 'Coluna', gelo: 'Coluna', abismo: 'Costelas' };
-const NOMES_DA_ARMADILHA = { tropical: 'Espinhos', vulcanica: 'Fogo', gelo: 'Gelo fino', abismo: 'Anêmona' };
+const NOMES_DO_PISO = { tropical: 'Grama', vulcanica: 'Rocha' };
+const NOMES_DO_ALTO = { tropical: 'Coqueiro', vulcanica: 'Coluna' };
+const NOMES_DA_ARMADILHA = { tropical: 'Espinhos', vulcanica: 'Fogo' };
 
 // Até onde se pinta: [primeira coluna, primeira linha, última coluna, última linha]
 const AREA_DA_ILHA = [-5, -5, 5, 5];
@@ -45,8 +43,6 @@ const OCUPADOS = {
   casa: CIRCULOS_DA_ILHA,
   vendedor: [[0, 0, 2.2]],
   macaquinha: LUGARES_OCUPADOS,
-  navio: OCUPADOS_NO_NAVIO,
-  'chefe-lama': POCAS,
   'chefe-vulcanica': BURACOS.map(([x, z]) => [x, z, RAIO_DO_BURACO]),
 };
 
@@ -72,7 +68,7 @@ export function criarEditorDeMapas({ aoTestar }) {
   let ficha = lerFichaDoMapa(id);
   let area = AREAS.casa;
   let letras = new Map(); // 'coluna,linha' -> letra (só o que não é mar)
-  let coisas = { pedras: [], coqueiros: [], plantas: [], armadilhas: [] };
+  let coisas = { pedras: [], coqueiros: [], armadilhas: [] };
   let peca = null; // a escolhida
   let passado = []; // para desfazer
   let problema = null;
@@ -90,16 +86,12 @@ export function criarEditorDeMapas({ aoTestar }) {
     const paleta = PALETAS[tipo];
     const mar = { letra: '.', nome: 'Mar', cor: COR_DO_MAR };
     if (parte === 'ponte') return [{ letra: 'p', nome: 'Ponte', cor: lerCor(paleta.areia) }, mar];
-    if (parte === 'navio') return [{ letra: 'm', nome: 'Madeira', cor: lerCor(paleta.madeira) }, mar, { lista: 'pedras', nome: 'Barril' }, { lista: 'coqueiros', nome: 'Caixote' }, { tira: true, nome: 'Tirar peça' }];
-    const temLuta = parte === 'onda' || parte === 'chefe';
     return [
       { letra: 'g', nome: NOMES_DO_PISO[tipo], cor: lerCor(paleta.grama) },
       { letra: 'a', nome: 'Areia e trilha', cor: lerCor(paleta.areia) },
-      ...(temLuta && tipo === 'gelo' ? [{ letra: 'l', nome: 'Gelo liso', cor: lerCor(paleta.lago) }] : []),
       mar,
       { lista: 'pedras', nome: 'Pedra' },
       { lista: 'coqueiros', nome: NOMES_DO_ALTO[tipo] },
-      ...(temLuta && tipo === 'abismo' ? [{ lista: 'plantas', nome: 'Planta' }] : []),
       ...(parte === 'onda' ? [{ lista: 'armadilhas', nome: NOMES_DA_ARMADILHA[tipo] }] : []),
       { tira: true, nome: 'Tirar peça' },
     ];
@@ -131,8 +123,7 @@ export function criarEditorDeMapas({ aoTestar }) {
 
   const estaNaArea = (coluna, linha) => coluna >= area[0] && coluna <= area[2] && linha >= area[1] && linha <= area[3];
   // O chefe anda num círculo em volta do meio, sem olhar os blocos (chefes.js): embaixo dele tem de haver chão
-  // No navio, é o miolo: ali se luta, e dali saem as pontes
-  const precisaDeChao = (coluna, linha) => estaPreso(coluna, linha) || (id === 'navio' && linha >= -4 && ehDoMiolo(coluna, linha)) || (ficha.parte === 'chefe' && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= RAIO_DO_CHEFE);
+  const precisaDeChao = (coluna, linha) => estaPreso(coluna, linha) || (ficha.parte === 'chefe' && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= RAIO_DO_CHEFE);
   // Blocos que têm de ter chão e ficar livres: o meio, onde ele chega, por onde sai e o que já está lá
   function estaPreso(coluna, linha) {
     if (ficha.parte === 'ponte') return false;
@@ -160,7 +151,6 @@ export function criarEditorDeMapas({ aoTestar }) {
     else {
       if (!letras.has(chave)) return darRecado('Ponha chão antes');
       if (estaPreso(coluna, linha)) return darRecado('Este lugar fica livre');
-      if (id === 'navio' && !ehDoMiolo(coluna, linha)) return darRecado('Só no meio: esta parte cai na luta');
       const lista = peca.lista;
       if (coisas[lista].some((coisa) => estaNoBloco(coisa, coluna, linha))) return;
       if (coisas[lista].length >= LIMITES[lista]) return darRecado('Máximo: ' + LIMITES[lista] + ' de "' + peca.nome + '"');
@@ -171,13 +161,11 @@ export function criarEditorDeMapas({ aoTestar }) {
   // Tamanhos e giros um pouco diferentes, para não ficarem todas iguais
   function criarCoisa(lista, x, z) {
     const giro = Math.round(Math.random() * 600) / 100;
-    if (id === 'navio' && lista === 'pedras') return [x, z, 0.5, 1, giro]; // os barris são todos iguais
     if (lista === 'pedras') {
       const raio = 0.8 + Math.round(Math.random() * 20) / 100;
       return [x, z, raio, Math.round(raio * (1.55 + Math.random() * 0.5) * 100) / 100, giro];
     }
     if (lista === 'coqueiros') return [x, z, giro];
-    if (lista === 'plantas') return [x, z, 1, 1.6, giro];
     return [x, z];
   }
   // Do último bloco até este, sem pular nenhum quando o dedo corre
@@ -398,11 +386,10 @@ export function criarEditorDeMapas({ aoTestar }) {
     desenho.lineWidth = Math.max(1, raio * 0.1);
     if (lista === 'pedras') fazerRoda(7, lerCor(paleta.rocha));
     else if (lista === 'coqueiros') {
-      if (ficha.tipo === 'tropical' || ficha.tipo === 'lama') fazerRoda(14, lerCor(paleta.folhaDoCoqueiro), 0.45);
-      else fazerRoda(6, ficha.tipo === 'abismo' ? '#efe6d0' : lerCor(paleta.basalto));
-    } else if (lista === 'plantas') fazerRoda(12, '#8dff9a', 0.7);
-    else {
-      desenho.fillStyle = { tropical: '#b98a55', vulcanica: '#ff6a1a', gelo: '#c9f0ff', abismo: '#ff7ad0' }[ficha.tipo];
+      if (ficha.tipo === 'tropical') fazerRoda(14, lerCor(paleta.folhaDoCoqueiro), 0.45);
+      else fazerRoda(6, lerCor(paleta.basalto));
+    } else {
+      desenho.fillStyle = { tropical: '#b98a55', vulcanica: '#ff6a1a' }[ficha.tipo];
       desenho.fillRect(x - raio * 0.85, y - raio * 0.85, raio * 1.7, raio * 1.7);
       desenho.strokeRect(x - raio * 0.85, y - raio * 0.85, raio * 1.7, raio * 1.7);
       desenharXis(desenho, x, y, raio * 0.45);

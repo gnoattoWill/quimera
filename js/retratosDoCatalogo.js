@@ -3,7 +3,6 @@
 // canto da tela do jogo e copia para o canvas da página. Isso acontece antes de o jogo desenhar o
 // quadro, que cobre tudo, então nunca aparece.
 import * as THREE from 'three';
-import { soltarDaPlacaDeVideo } from './bichoPintado.js';
 import { MONSTROS } from './telaDoVisualizador.js';
 
 // ===== Valores para ajustar testando =====
@@ -98,8 +97,6 @@ export function criarRetratos(renderizador) {
 
   return {
     desenharRetrato: (id, canvas, ehSilhueta) => desenhar(id, canvas, GIRO_DO_RETRATO, 0, ehSilhueta),
-    // Fechou o catálogo: os modelos saem da placa de vídeo, e voltam sozinhos se ele abrir de novo
-    soltarDaPlaca: () => modelos.forEach(({ grupo }) => soltarDaPlacaDeVideo(grupo)),
     desenharGirando: (id, canvas, tempo) => desenhar(id, canvas, GIRO_DO_RETRATO + tempo * VELOCIDADE_DO_GIRO, tempo, false),
   };
 }

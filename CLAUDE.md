@@ -47,7 +47,7 @@
 
 ## Versão do jogo
 - O canto da tela mostra a versão (constante `VERSAO_DO_JOGO` em `js/principal.js`).
-- **Desde a versão 1.2.1** (decisão do dono) o formato é **1.2.N**: cada pull request juntado à `main` soma 1 no último número (1.2.1 → 1.2.2 → 1.2.3...). Da 1.1.0 à 1.1.44 era 1.1.N, e da 1.0.1 à 1.0.85, 1.0.N.
+- **Desde a versão 1.3.0** (decisão do dono) o formato é **1.3.N**: cada pull request juntado à `main` soma 1 no último número (1.3.0 → 1.3.1 → 1.3.2...). Da 1.2.1 à 1.2.17 era 1.2.N, da 1.1.0 à 1.1.44 era 1.1.N, e da 1.0.1 à 1.0.85, 1.0.N.
 - **Em todo pull request, atualize a versão** para o número que ela terá quando esse PR for juntado (veja a versão atual na `main` e some 1).
 - Antes da 1.0.1 o formato era 0.ETAPA.MERGES (etapa do ROADMAP e merges nessa etapa); ficou só no histórico.
 

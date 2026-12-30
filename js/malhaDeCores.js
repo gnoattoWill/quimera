@@ -1,4 +1,4 @@
-// Junta retângulos com cor numa malha só: o convés do navio (navio.js) e a sala de debug (salaDeDebug.js)
+// Junta retângulos com cor numa malha só: a sala de debug (salaDeDebug.js)
 import * as THREE from 'three';
 
 export class Malha {

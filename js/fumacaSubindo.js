@@ -57,7 +57,7 @@ export function criarFumacaSubindo() {
         for (const { sprite } of coluna.tufos) cena.add(sprite);
       }
     },
-    // tamanho: 1 = uma pedra comum. cor: escurece os tufos (a cinza do vulcão, o escuro do Abismo)
+    // tamanho: 1 = uma pedra comum. cor: escurece os tufos (a cinza do vulcão)
     emitir(x, y, z, { tamanho = 1, cor = 0xffffff } = {}) {
       const coluna = colunas.find((outra) => outra.tempo === Infinity);
       if (!coluna) return;

@@ -10,23 +10,12 @@ import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
-import { BICHOS_DAS_ILHAS, LISTA_DE_BICHOS } from './bichosDasIlhas.js';
-import { TIPOS_DE_MOB } from './mobs.js';
-import { criarMoreiaNoVisualizador, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './chefesIlustrados/moreiaAbissal.js';
-import { criarChaoPartido } from './bichosAbissais/todos.js';
-import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO } from './biomas.js';
-import { posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
+import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
+import { adicionarBuraco } from './ilhas.js';
+import { BIOMA_TROPICAL, BIOMA_VULCANICO } from './biomas.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
-import { posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
-import { posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
-import { posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
 import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
-import { FICHAS_DOS_MINICHEFES, criarPosarNoVisualizador, POSES_DOS_MINICHEFES_NO_VISUALIZADOR } from './minichefes.js';
-import { criarFocaAbissal } from './chefesIlustrados/focaAbissal.js';
-import { criarTamborilAbissal } from './chefesIlustrados/tamborilAbissal.js';
-import { criarCrocodiloNoJogo } from './chefesIlustrados/crocodiloNoJogo.js';
-import { criarKrakenAbissal } from './chefesIlustrados/krakenAbissal.js';
-import { criarTamarutacaAbissal } from './chefesIlustrados/tamarutacaAbissal.js';
+import { criarTamarutacaNoJogo } from './chefesIlustrados/tamarutacaNoJogo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -53,63 +42,26 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   peixe: mostrarBicho('Peixe', criarModeloDoPeixeDesenho, posarPeixe, 'Soltando o jato'),
   cavaloMarinho: mostrarBicho('Cavalo-marinho', criarModeloDoCavaloMarinho, posarCavaloMarinho, 'Soprando bolhas'), // versão 1.1.36
   polvo: mostrarBicho('Polvo', criarModeloDoPolvo, posarPolvo, 'Soltando tinta'),
-  // Os das ilhas (bichosDasIlhas.js)
-  ...Object.fromEntries(LISTA_DE_BICHOS.map(({ id, nome }) => [id, mostrarBicho(nome, TIPOS_DE_MOB[id].criarModelo, TIPOS_DE_MOB[id].posar, 'Atacando')])),
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
-    nome: 'Moreia', criar: criarMoreiaNoVisualizador, posar: posarMoreiaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
-    poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
+    nome: 'Moreia', criar: criarMoreiaNoVisualizador, posar: posarMoreiaIlustradaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    poses: POSES_DA_MOREIA_ILUSTRADA,
   },
-  // Chefe do gelo (versão 1.0.37, etapa R5)
   eremita: mostrarMorador('eremita', 'Caranguejo-eremita'),
-  kraken: {
-    nome: 'Kraken', criar: criarKrakenAbissal, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 10,
-    poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,
-  },
-  focaLeopardo: {
-    nome: 'Foca-leopardo', criar: criarFocaAbissal, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
-    poses: POSES_DA_FOCA_NO_VISUALIZADOR,
-  },
-  // O outro chefe da Tropical (versão 1.0.48)
-  crocodilo: {
-    nome: 'Crocodilo-marinho', criar: criarCrocodiloNoJogo, posar: posarCrocodiloNoVisualizador, velocidadeDoPasso: 7, distancia: 3.4,
-    poses: POSES_DO_CROCODILO_NO_VISUALIZADOR,
-  },
-  // Chefe do Abismo (versão 1.0.47, etapa R12)
-  tamboril: {
-    nome: 'Tamboril', criar: criarTamborilAbissal, posar: posarTamborilNoVisualizador, velocidadeDoPasso: 8, distancia: 2.6,
-    poses: POSES_DO_TAMBORIL_NO_VISUALIZADOR,
-  },
   tamarutaca: {
-    nome: 'Tamarutaca', criar: criarTamarutacaAbissal, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    nome: 'Tamarutaca', criar: criarTamarutacaNoJogo, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DA_TAMARUTACA_NO_VISUALIZADOR,
   },
-  // Os minichefes (versão 1.2.10)
-  ...Object.fromEntries(Object.entries(FICHAS_DOS_MINICHEFES).map(([id, { nome, criarModelo }]) => [id, {
-    nome: nome.charAt(0) + nome.slice(1).toLowerCase(), criar: criarModelo, posar: criarPosarNoVisualizador(id), velocidadeDoPasso: 8, distancia: 2.4,
-    poses: POSES_DOS_MINICHEFES_NO_VISUALIZADOR,
-  }])),
 };
 
 // Modelos pintados (os chefes de js/chefesIlustrados e os bichos). luzDaIlha: as cores da ilha dele,
 // no botão "Luz"; criarPalco: o que fica no chão
-const LUZ_DAS_ILHAS = { tropical: BIOMA_TROPICAL, vulcanica: BIOMA_VULCANICO, gelo: BIOMA_DE_GELO, abismo: BIOMA_DO_ABISMO, navio: BIOMA_DO_CEMITERIO };
 const ILUSTRADOS = {
-  ...Object.fromEntries(Object.entries(BICHOS_DAS_ILHAS).flatMap(([ilha, bichos]) => bichos.map(({ id, voa }) => [id, { luzDaIlha: LUZ_DAS_ILHAS[ilha], alturaDoRosto: voa ? 1.1 : 0.4 }]))),
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   cavaloMarinho: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.5 },
   polvo: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 0.4 },
-  moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => palco.add(criarChaoPartido({})) },
+  moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
-  focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },
-  tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4 },
-  crocodilo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1 },
-  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 7 },
-  baiacu: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.2 },
-  fornalha: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.5 },
-  morsa: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.4 },
-  sombrinha: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.6 },
-  martelo: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 1.4 },
 };
 const COR_DO_CHAO = 0x3a2c50;
 const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco
@@ -138,7 +90,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   chao.rotation.x = -Math.PI / 2;
   cena.add(chao);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
   const modelo = new THREE.Group();
   cena.add(modelo);
 

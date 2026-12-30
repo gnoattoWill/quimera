@@ -173,7 +173,7 @@ export function tentarMergulhar(combate, jogador) {
 }
 
 // Objeto quebrável não conta; o bicho que o golpe jogou no mar já não pode ser acertado
-const podeSerLancado = (alvo) => (alvo.serLancado || alvo.ehChefe || alvo.ehTentaculo) && alvo.podeSerAcertado;
+const podeSerLancado = (alvo) => (alvo.serLancado || alvo.ehChefe) && alvo.podeSerAcertado;
 function lancar(combate, jogador) {
   if (!combate.mobPego || combate.tempoDesdeOAcerto > TEMPO_PARA_LANCAR) return false;
   const { x, z } = jogador.modelo.position;

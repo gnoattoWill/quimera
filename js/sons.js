@@ -515,23 +515,10 @@ export function tocarBolhaSoprada() {
   blup.stop(agora + 0.1);
 }
 
-// Cuspe de um chefe (Kraken, Tamboril e Crocodilo)
-export function tocarCuspe() {
-  if (!podeTocar()) return;
-  tocarChiado(620, 'lowpass', 0.6, 0.22);
-}
-
 // O jato do peixe (versão 1.1.7): um "chuá" curto, que se repete enquanto a água sai
 export function tocarJatoDeAgua() {
   if (!podeTocar()) return;
   tocarChiado(sortearEntre(1300, 1800), 'bandpass', 0.3, 0.2);
-}
-
-// O choque da anêmona (versão 1.1.8): dois estalos agudos
-export function tocarChoque() {
-  if (!podeTocar()) return;
-  tocarChiado(3400, 'highpass', 0.22, 0.12);
-  tocarChiado(1900, 'bandpass', 0.3, 0.3);
 }
 
 // Beijo (versão 1.0.26): um estalinho ("smack") e um "mua" doce subindo
@@ -687,19 +674,6 @@ export function tocarQuiqueNaConcha() {
     metal.start(agora);
     metal.stop(agora + duracao + 0.02);
   }
-}
-
-// "Yoink!": um apito que sobe rápido (o macaquinho agarra e joga o chefe longe)
-export function tocarYoink() {
-  if (!podeTocar()) return;
-  const agora = contextoDeAudio.currentTime;
-  const apito = contextoDeAudio.createOscillator();
-  apito.type = 'sine';
-  apito.frequency.setValueAtTime(300, agora);
-  apito.frequency.exponentialRampToValueAtTime(1500, agora + 0.28);
-  apito.connect(criarEnvelope(agora, 0.6, 0.32, 0.01));
-  apito.start(agora);
-  apito.stop(agora + 0.34);
 }
 
 // Fruta escolhida: arpejo alegre que sobe

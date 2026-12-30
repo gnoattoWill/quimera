@@ -1,61 +1,39 @@
-// A história (versão 1.0.43, etapa R9; ROGUELITE.md 8): os encontros com a macaquinha e os bilhetes dela. Desde a versão
-// 1.1.34 (pedido do dono; GDD 9.1.34) ele a encontra depois do chefe de cada ilha do hub, e o Kraken a leva para a próxima;
-// no navio, a última, é o final verdadeiro. Só textos e save; as
+// A história (versão 1.0.43, etapa R9; ROGUELITE.md 8): o encontro com a macaquinha e os bilhetes dela. Desde a versão
+// 1.3.0 (pedido do dono) ninguém mais a leva embora: ele a encontra depois do chefe da última ilha do hub, na ilha dela, e
+// é o final verdadeiro; daí em diante, ali há um piquenique. Só textos e save; as
 // cenas são cenasDeChegada.js, a garrafa e ela em casa são correio.js e o papel é telaDeBilhetes.js.
-// No save: personagem.historia = { chegadas, cenas: [1 a 5, as já vistas], finalVisto, novos: [ids], lidos: [ids] }
+// No save: personagem.historia = { chegadas, finalVisto, novos: [ids], lidos: [ids] }
 import { obterSaveAtual, salvarAgora } from './save.js';
 
-export const CENA_DO_FINAL = 5; // uma cena por ilha do hub (progressoDasIlhas.js); a do navio é o final
-const CENA_DO_PIQUENIQUE = 6; // o navio, depois do final
+export const CENA_DO_FINAL = 'final';
+export const CENA_DO_PIQUENIQUE = 'piquenique'; // depois do final
 
 function lerHistoria() {
   const save = obterSaveAtual();
   if (!save) return null;
   save.historia ??= { chegadas: 0, finalVisto: false, novos: [], lidos: [] };
-  // Save de antes da versão 1.1.34: as cenas passavam em ordem, uma por chegada
-  save.historia.cenas ??= Array.from({ length: Math.min(save.historia.chegadas, CENA_DO_FINAL) }, (_, i) => i + 1);
   return save.historia;
 }
 export const contarChegadas = () => lerHistoria()?.chegadas ?? 0;
 export const viuOFinal = () => Boolean(lerHistoria()?.finalVisto);
 
-// numero: o lugar da ilha na fila do hub, a partir do 1
-export const jaViuACena = (numero) => viuOFinal() || Boolean(lerHistoria()?.cenas.includes(numero));
-// A cena da ilha: null se não há encontro nela (já passou). No navio há sempre
-export function lerCenaDaIlha(numero) {
-  if (!jaViuACena(numero)) return numero;
-  return numero === CENA_DO_FINAL ? CENA_DO_PIQUENIQUE : null;
-}
+export const lerCenaDoEncontro = () => (viuOFinal() ? CENA_DO_PIQUENIQUE : CENA_DO_FINAL);
 
 export function registrarChegada(cena) {
   const historia = lerHistoria();
   if (!historia) return;
   historia.chegadas += 1;
-  if (cena <= CENA_DO_FINAL && !historia.cenas.includes(cena)) historia.cenas.push(cena);
   if (cena === CENA_DO_FINAL) historia.finalVisto = true;
   salvarAgora();
 }
 
 // ---------- Bilhetes ----------
-// quando: 'chegada' (numero), 'derrota' (chefe; null: na onda), 'sempre' (em ordem) ou 'casa' (depois do final)
+// quando: 'chegada' (cena), 'derrota' (chefe; null: na onda), 'sempre' (em ordem) ou 'casa' (depois do final)
 const BILHETES = [
-  { id: 'chegada1', quando: 'chegada', numero: 1, texto: 'Você veio! E aquele tentáculo mal-educado nem deixou a gente conversar. Ele me deixou numa ilha que solta fumaça. Vem logo, o chão queima!' },
-  { id: 'chegada2', quando: 'chegada', numero: 2, texto: 'Aprendi a surfar! Não era bem o plano: o tentáculo me esperava no fim da onda. Agora estou no gelo. Traga um casaco!' },
-  { id: 'chegada3', quando: 'chegada', numero: 3, texto: 'Ele levou a banana ANTES de me levar. Fiquei um pouco ofendida. Aqui está tudo escuro, mas os cogumelos brilham.' },
-  { id: 'chegada4', quando: 'chegada', numero: 4, texto: 'Viu o meu tapa? VIU? Estou num navio quebrado, e o Kraken mora nele. Se mais alguém ajudasse, o Kraken não teria chance.' },
-  { id: 'chegada5', quando: 'chegada', numero: 5, texto: 'Bom dia! Agora os bilhetes vêm da porta ao lado. Deixei uma banana para você. Tá, meia banana.' },
+  { id: 'chegada5', quando: 'chegada', cena: CENA_DO_FINAL, texto: 'Bom dia! Agora os bilhetes vêm da porta ao lado. Deixei uma banana para você. Tá, meia banana.' },
 
   { id: 'derrotaTamarutaca', quando: 'derrota', chefe: 'TAMARUTACA', texto: 'Ouvi o soco daqui! Depois que ela corre, fica vendo estrelinhas e nem se defende. Capricha!' },
   { id: 'derrotaMoreia', quando: 'derrota', chefe: 'MOREIA', texto: 'A Moreia parece brava, mas é só fome. Olhe a fumacinha dos buracos. E não seja o almoço.' },
-  { id: 'derrotaFoca', quando: 'derrota', chefe: 'FOCA-LEOPARDO', texto: 'Leve um casaco da próxima vez! Você não tem casaco. Então leve um caranguejo.' },
-  { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: banana que tem olho não é banana.' },
-  { id: 'derrotaCrocodilo', quando: 'derrota', chefe: 'CROCODILO-MARINHO', texto: 'Dois olhinhos na lama? Não é sapo! Eu já dei bom dia para um desses. Ande pelas raízes.' },
-  { id: 'derrotaBaiacu', quando: 'derrota', chefe: 'BAIACU-ANCIÃO', texto: 'Quem abraça baiacu vira peneira! Quando ele prender o ar, dê dois passos para trás.' },
-  { id: 'derrotaFornalha', quando: 'derrota', chefe: 'CARANGUEJO-CHAMINÉ', texto: 'O chão ficou cor-de-rosa e você achou bonito, não foi? Rosa quer dizer: saia daí!' },
-  { id: 'derrotaMorsa', quando: 'derrota', chefe: 'MORSA-CEGA', texto: 'Ela tem dois olhos fechados e um na testa. Quando o da testa abrir, corra!' },
-  { id: 'derrotaSombrinha', quando: 'derrota', chefe: 'LULA-SOMBRINHA', texto: 'Guarda-chuva que fecha sozinho dentro de casa dá azar. Longe dele, quando fechar!' },
-  { id: 'derrotaMartelo', quando: 'derrota', chefe: 'MARTELO-ÂNCORA', texto: 'Um martelo com uma âncora! Quem inventou isso não gosta de ninguém. Olhe o tracejado no chão.' },
-  { id: 'derrotaKraken', quando: 'derrota', chefe: 'KRAKEN', texto: 'Vi você de longe, lá no navio! Tão perto! Ele estava com cara de cansado. Volte logo.' },
   { id: 'derrotaOnda', quando: 'derrota', chefe: null, texto: 'Caiu no mar de novo? Aposto que foi de propósito, para nadar um pouco. Finja que foi.' },
 
   { id: 'sempre1', quando: 'sempre', texto: 'Oi! Se você está lendo isto, a garrafa funciona. Se não está, eu falo sozinha há dias.' },
@@ -79,24 +57,25 @@ const BILHETES = [
   { id: 'casa2', quando: 'casa', texto: 'A ostra me contou a história da ilha. Cochilei no ano quarenta. Ela também.' },
   { id: 'casa3', quando: 'casa', texto: 'Vou montar o piquenique na última ilha. Quem chegar por último lava a toalha!' },
   { id: 'casa4', quando: 'casa', texto: 'O eco da cabana aprendeu a imitar o seu ronco. Está idêntico. Socorro.' },
-  { id: 'casa5', quando: 'casa', texto: 'Já reparou como o mar ficou quieto? Ou é o Kraken com vergonha, ou é hora da soneca.' },
+  { id: 'casa5', quando: 'casa', texto: 'Já reparou como o mar ficou quieto? Ou é a Moreia com vergonha, ou é hora da soneca.' },
   { id: 'casa6', quando: 'casa', texto: 'Obrigada por ter vindo. Por todas as vezes.' },
 ];
 const acharBilhete = (id) => BILHETES.find((bilhete) => bilhete.id === id);
 export const lerTextoDoBilhete = (id) => acharBilhete(id)?.texto ?? '';
 
-export const contarBilhetesNovos = () => lerHistoria()?.novos.length ?? 0;
-export const listarBilhetesNovos = () => lerHistoria()?.novos.slice() ?? [];
-export const listarBilhetesLidos = () => lerHistoria()?.lidos.slice() ?? [];
+// (o save pode ter bilhetes que não existem mais: os das ilhas que saíram na versão 1.3.0)
+export const listarBilhetesNovos = () => lerHistoria()?.novos.filter(acharBilhete) ?? [];
+export const listarBilhetesLidos = () => lerHistoria()?.lidos.filter(acharBilhete) ?? [];
+export const contarBilhetesNovos = () => listarBilhetesNovos().length;
 
-// Fim de uma partida. acontecimento: { quando: 'chegada', numero } ou { quando: 'derrota', chefe }.
+// Fim de uma partida. acontecimento: { quando: 'chegada', cena } ou { quando: 'derrota', chefe }.
 // Primeiro o que fala do que acabou de acontecer; senão, o próximo da fila; acabaram todos: repete um
 export function receberBilhete(acontecimento) {
   const historia = lerHistoria();
   if (!historia) return;
   const jaTem = (bilhete) => historia.novos.includes(bilhete.id) || historia.lidos.includes(bilhete.id);
   const combina = (bilhete) => bilhete.quando === acontecimento.quando
-    && bilhete.numero === acontecimento.numero && bilhete.chefe === acontecimento.chefe;
+    && bilhete.cena === acontecimento.cena && bilhete.chefe === acontecimento.chefe;
   const daFila = historia.finalVisto ? 'casa' : 'sempre';
   const podeRepetir = BILHETES.filter((bilhete) => bilhete.quando === daFila && !historia.novos.includes(bilhete.id));
   const escolhido = BILHETES.find((bilhete) => combina(bilhete) && !jaTem(bilhete))

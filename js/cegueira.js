@@ -1,6 +1,6 @@
-// Cego de tinta (versão 1.1.36, pedido do dono: "o jogador fica cego com o mesmo efeito do Tamboril"): a gota do polvo
-// acertou, e por alguns segundos tudo escurece, menos um círculo pequeno em volta do macaquinho. É a escuridão do Farol do Tamboril
-// (escuridao.js): tiros, olhos e as marcas de aviso no chão continuam aparecendo.
+// Cego de tinta (versão 1.1.36, pedido do dono): a gota do polvo
+// acertou, e por alguns segundos tudo escurece, menos um círculo pequeno em volta do macaquinho. O escuro é escuridao.js:
+// tiros, olhos e as marcas de aviso no chão continuam aparecendo.
 import { pedirApagao, pedirEscuridao, FORCA_DO_APAGAO } from './escuridao.js';
 
 // ===== Valores para ajustar testando =====

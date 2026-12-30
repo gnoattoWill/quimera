@@ -1,4 +1,4 @@
-// Escuridão do Abismo (versão 1.0.47, etapa R12; ROGUELITE.md 4.7): tudo fica escuro, menos o que
+// Escuridão (versão 1.0.47; desde a 1.3.0, só a da tinta do polvo, cegueira.js): tudo fica escuro, menos o que
 // está dentro de um círculo de luz. Não são luzes de verdade (cada uma pesaria na placa de vídeo):
 // é uma conta no fim do shader de todo material curvado (curvatura.js), com até 16 círculos no chão.
 // - quem tem brilho próprio (olhos, dentes, tiros) nunca escurece: o perigo sempre aparece;
@@ -10,8 +10,8 @@ import * as THREE from 'three';
 const MAXIMO_DE_LUZES = 16;
 const RAIO_DA_LUZ_DO_JOGADOR = 3.4; // metros (4,7 até a versão 1.0.82; pedido do dono: mais escuro)
 const TOM_DO_ESCURO = [0.012, 0.018, 0.05]; // o que sobra das cores no escuro (quase nada; era 0,07 / 0,1 / 0,22)
-const RITMO_DA_ESCURIDAO_DO_CHEFE = 2.2; // quanto o céu escurece ou clareia por segundo
-export const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe (Tamboril e tinta do polvo)
+const RITMO_DA_ESCURIDAO = 2.2; // quanto o céu escurece ou clareia por segundo
+export const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe
 const RITMO_DO_APAGAO = 4; // quanto a luz do jogador encolhe ou cresce por segundo
 // ========================================
 
@@ -23,7 +23,7 @@ let quantidadePedida = 0;
 let apagaoPedido = 0;
 let apagao = 0;
 let escuridaoPedida = 0;
-let escuridaoDoChefe = 0;
+let escuridao = 0;
 
 // Um círculo claro no chão, só neste quadro. forca: 0 a 1
 export function pedirLuz(x, z, raio, forca = 1) {
@@ -31,34 +31,30 @@ export function pedirLuz(x, z, raio, forca = 1) {
   uniformeDasLuzes.value[quantidadePedida].set(x, z, raio, forca);
   quantidadePedida += 1;
 }
-// Encolhe a luz em volta do jogador, só neste quadro (o Farol do Tamboril e a tinta do polvo, cegueira.js). quanto: 0 a 1
+// Encolhe a luz em volta do jogador, só neste quadro (cegueira.js). quanto: 0 a 1
 export function pedirApagao(quanto) {
   apagaoPedido = Math.max(apagaoPedido, quanto);
 }
-// Escurece a ilha inteira, só neste quadro (o Tamboril). quanto: 0 a 1
+// Escurece a ilha inteira, só neste quadro (cegueira.js). quanto: 0 a 1
 export function pedirEscuridao(quanto) {
   escuridaoPedida = Math.max(escuridaoPedida, quanto);
 }
-// Quanto o chefe já escureceu (aos poucos). Uma vez por quadro
-export function atualizarEscuridaoDoChefe(segundos) {
-  escuridaoDoChefe += (escuridaoPedida - escuridaoDoChefe) * (1 - Math.exp(-RITMO_DA_ESCURIDAO_DO_CHEFE * segundos));
-  if (escuridaoPedida === 0 && escuridaoDoChefe < 0.01) escuridaoDoChefe = 0;
+// Uma vez por quadro. pedirLuzes(): chamada só no escuro, para quem quiser iluminar. Devolve quanto está escuro (0 a 1), que muda aos poucos
+export function atualizarEscuridao(posicaoDoJogador, segundos, pedirLuzes) {
+  escuridao += (escuridaoPedida - escuridao) * (1 - Math.exp(-RITMO_DA_ESCURIDAO * segundos));
+  if (escuridaoPedida === 0 && escuridao < 0.01) escuridao = 0;
   escuridaoPedida = 0;
-  return escuridaoDoChefe;
-}
-// quanto: 0 (claro, as outras ilhas) a 1 (o Abismo)
-export function atualizarEscuridao(quanto, posicaoDoJogador, segundos) {
-  uniformeDaEscuridao.value = quanto;
+  uniformeDaEscuridao.value = escuridao;
   apagao += (apagaoPedido - apagao) * (1 - Math.exp(-RITMO_DO_APAGAO * segundos));
-  if (quanto > 0) {
+  if (escuridao > 0) {
+    pedirLuzes();
     uniformeDasLuzes.value[quantidadePedida].set(posicaoDoJogador.x, posicaoDoJogador.z, RAIO_DA_LUZ_DO_JOGADOR * (1 - apagao), 1);
     uniformeDaQuantidade.value = quantidadePedida + 1;
   }
   quantidadePedida = 0;
   apagaoPedido = 0;
+  return escuridao;
 }
-// Quanto das luzes fracas sobra (as das plantas quase somem no Farol do Tamboril)
-export const lerForcaDasPlantas = () => 1 - apagao;
 
 // Soma a escuridão ao shader já curvado. Só nos materiais com luz e sombra (toon e Lambert)
 export function escurecerShader(shader) {

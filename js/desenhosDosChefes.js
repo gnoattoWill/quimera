@@ -1,6 +1,10 @@
-// O grande desenho de tiros da fase final do Crocodilo-marinho (versão 1.0.50, pedido do dono: "faça mais elementos de bullet
-// hell no jogo") e o molde dele (criarEstadoDoDesenho). Os dos outros chefes saíram com os golpes novos (1.2.12 e 1.2.13).
-// GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra. Escapa-se ficando longe das poças.
+// Os grandes desenhos de tiros da fase final de cada chefe (versão 1.0.50, pedido do dono: "faça
+// mais elementos de bullet hell no jogo"). Um por chefe, com o tiro dele (projeteis.js), menos a Tamarutaca, que tem
+// só 4 ataques. Desde a versão 1.3.0 só há o da Moreia:
+//
+// Chefe      | Desenho                                                             | Como se escapa
+// Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
+//
 // O primeiro ataque depois da fúria é sempre o desenho; depois ele volta de vez em quando. Todos
 // têm aviso, vãos e tiros lentos (ROGUELITE.md, 4.0), e um bicho jogado estoura os que estão na tela.
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes.js';
@@ -8,10 +12,9 @@ import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara } from './chefes
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
-const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
+const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
 // ========================================
 
-const medirDistancia = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Hora do desenho? (perguntar uma vez a cada escolha de ataque da fase final)
 export function ehHoraDoDesenho(chefe) {
@@ -54,35 +57,19 @@ export function criarEstadoDoDesenho({ nome, aviso, vezes, intervalo, descanso =
     },
   };
 }
-// ----- Crocodilo-marinho: as poças estouram -----
-export const criarGeiseresDeLama = (poses) => criarEstadoDoDesenho({
-  nome: 'geiseresDeLama', aviso: 1.1, vezes: 5, intervalo: 0.8, descanso: 0.8,
-  preparar(chefe) {
-    chefe.dados.primeira = Math.floor(Math.random() * chefe.contexto.pocas.length);
-    chefe.dados.avisadas = 0;
-  },
-  // As poças fumegam, uma por uma
-  avisar(chefe, fracao) {
-    const { pocas, efeitos } = chefe.contexto;
-    if (chefe.dados.avisadas >= pocas.length || fracao < chefe.dados.avisadas / pocas.length) return;
-    const poca = pocas[(chefe.dados.primeira + chefe.dados.avisadas) % pocas.length];
-    chefe.dados.avisadas += 1;
-    efeitos.poeira(poca.x, 0.2, poca.z, 0.9);
-    efeitos.respingo();
-  },
+// O barulho e o tranco de cada batida
+function baterNoChao(chefe, tremor = 0.12) {
+  const { efeitos } = chefe.contexto;
+  efeitos.projeteis();
+  efeitos.tremer(tremor);
+}
+
+// ----- Moreia: pétalas que se abrem para os dois lados -----
+export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
+  nome: 'florDeBrasas', aviso: 0.7, vezes: 4, intervalo: 0.9, descanso: 0.9,
   soltar(chefe, vez) {
-    const { pocas, efeitos, projeteis, posicaoDoJogador } = chefe.contexto;
-    // Com o jogador em cima, esta poça não estoura: vai a seguinte
-    let poca = chefe;
-    for (let i = 0; i < pocas.length; i++) {
-      const candidata = pocas[(chefe.dados.primeira + vez + i) % pocas.length];
-      if (medirDistancia(candidata, posicaoDoJogador) < GEISER.longeDoJogador) continue;
-      poca = candidata;
-      break;
-    }
-    projeteis.soltarRoda('lama', poca.x, poca.z, GEISER.tiros, GEISER.velocidade, vez * 0.45, 0.4);
-    efeitos.poeira(poca.x, 0.4, poca.z, 1.3);
-    efeitos.respingo(true);
-    efeitos.tremer(0.1);
+    const giro = chefe.angulo + (vez % 2 ? 0 : Math.PI / FLOR.petalas);
+    for (const lado of [-1, 1]) chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, FLOR.petalas, FLOR.velocidade, giro, 0.6, lado * FLOR.curva);
+    baterNoChao(chefe, 0.08);
   },
 }, poses);

@@ -8,7 +8,6 @@
 // - 3 FASES, cada uma um terço da vida: o golpe que acaba uma fase não passa para a seguinte. Entre
 //   elas, uma cena curta de fúria; daí em diante mais rápido e com golpes novos;
 // - CARETAS quando apanha (reacoesDosChefes.js);
-// - o Kraken fica no mar (versão 1.2.8): o tapa só chega nos tentáculos presos no convés, e o dano é o mesmo;
 // - BICHOS: sem nenhum solto nem na mão, 2 pulam do mar depois de 6 s (a tela sabe chamar);
 // - FIM: o golpe que zera a vida joga o chefe no mar (arco girando até a água). Versão 1.0.30
 //   (pedido do dono): saiu o yoink (antes ele ficava tonto esperando mais um golpe);
@@ -28,15 +27,10 @@ const DANO_DO_GOLPE_COM_BICHO = 12; // o golpe 1 do combo; versão 1.1.4, pedido
 // golpes: quanto o mesmo golpe tira de um bicho
 export const medirValorNoChefe = (golpes) => Math.round((DANO_DO_GOLPE_COM_BICHO * golpes) / DANO_DE_UM_GOLPE);
 export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
-// Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
-// ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
-// 34, 34 e 40)
-const VIDA_POR_ILHA = [624, 680, 740, 800]; // sobe menos desde a versão 1.1.29: os prêmios só duram uma ilha do hub
-const FASES = 3; // versão 1.0.57; os minichefes têm uma só (ficha.fases)
-const lerFases = ({ fases = FASES }) => fases;
+const VIDA_POR_ILHA = [624, 680]; // pelo lugar da ilha no hub; // sobe menos desde a versão 1.1.29: os prêmios só duram uma ilha do hub
+const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
-const VELOCIDADE_POR_ILHA = [1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 2.5; // segundos sem nenhum bicho solto nem na mão (4 até a 1.0.56)
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
 export const DURACAO_DA_FURIA = 1.4; // segundos da cena entre as fases (o chefe ruge e não ataca)
@@ -47,7 +41,6 @@ const ALTURA_DO_YOINK = 7; // metros acima da linha reta, no meio do arco
 const VOLTAS_NO_YOINK = 2.5;
 const DISTANCIA_DO_YOINK_PARA_FORA = 6; // metros para fora da beira
 const DISTANCIA_PARA_MIRAR_O_YOINK = 30;
-const DURACAO_DA_TRANSFORMACAO = 0.5; // segundos: a parte nova do corpo aparece na 2ª fase
 const SUAVIDADE_DA_POSE = 14; // quanto a pose anda por segundo até a pose pedida
 const DURACAO_DO_TRANCO = 0.25; // segundos: o corpo amassa e estica quando apanha
 // O jogador voa longe em todo golpe (versão 1.0.79, pedido do dono): 1 = 5,5 m (combate.js). Era só a força do golpe
@@ -56,7 +49,6 @@ const VOO_A_MAIS = 0.8; // o golpe mais forte: 1,8 (9,9 m)
 const DURACAO_DO_RISO = 1.2; // segundos rindo depois de acertar o jogador
 // ========================================
 
-const lerDaIlha = (lista, numeroDaIlha) => lista[Math.min(lista.length, Math.max(1, numeroDaIlha)) - 1];
 // Reaproveitados (nada é criado a cada quadro)
 const medidaAteOJogador = { distancia: 0, direcaoX: 0, direcaoZ: 1, angulo: 0 };
 const resultadoDoPasso = { bateuEmSolido: false, bateuNaBeira: false, solido: null };
@@ -67,25 +59,17 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   vestir?(partes, pose, tempo) (chefes ilustrados: curva o modelo depois da pose e da careta),
 //   criarExtras?(cena, opcoes, partes) => objeto (ondas de areia etc.), atualizarExtras?(chefe, segundos),
 //   esconderExtras?(chefe), estourarExtras?(chefe, estouro) (os tiros só dele, quando leva um bicho jogado),
-//   podeLevarBichoEscondido?(chefe), alturaDoAcertoEscondido (o Crocodilo na lama), raio, alturaAMaisDoAlvo,
-//   aceleracaoNaFase2 (ou aceleracaoPorFase, a mesma em todas),
+//   raio, alturaAMaisDoAlvo, aceleracaoNaFase2,
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
 //   Opcionais (versão 1.0.33, a Moreia): viveEmBuracos (luta nos buracos da ilha, contexto.buracos),
 //   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
 //   acima do chão onde sai o número)
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js)
 //   golpes: [{ nome, estado }] ou [{ nome, comecar(chefe) }], os botões da sala de testes (versão 1.1.18);
-//   posarParado?(poseAlvo): a pose dos 2 s parado (moldeDosGolpes.js);
 //   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
-//   fases (3, se não disser) e ehMinichefe (metade da vida do chefe da ilha): os de minichefes.js
-//   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
-//   das da ilha),
-//   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
-//   distanciaDoMeio (metros ao norte do meio da ilha), alturaDoAcerto(chefe) (metros: onde o bicho jogado bate),
-//   enquadrarNoNavio (a câmera mostra o convés e a cabeça)
 // }
-// contexto (a tela preenche): posicaoDoJogador, ferirJogador(x, z, forca),
+// contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
 //   efeitos: { poeira(x, y, z, tamanho), ondaNoChao(x, y, z), tremer(forca), espirro(x, z, tamanho),
 //   soco(), terremoto(), risada() }
@@ -184,7 +168,7 @@ const ESTADO_JOGADO_NO_MAR = {
   },
 };
 // Sumiu no mar: a tela recebe aoCairNoMar
-export function terminarDerrotaDoChefe(chefe) {
+function terminarDerrotaDoChefe(chefe) {
   chefe.estaLutando = false;
   chefe.giroDoVoo = 0;
   chefe.modelo.visible = false;
@@ -203,7 +187,7 @@ export const criarEstadoRecuperando = (lerProximo, posar = null) => ({
   tempoReal: true,
   atualizar(chefe) {
     posar?.(chefe);
-    if (chefe.tempoNoEstado >= TEMPO_PARADO_DEPOIS_DO_GOLPE) mudarDeEstadoDoChefe(chefe, lerProximo(chefe));
+    if (chefe.tempoNoEstado >= TEMPO_PARADO_DEPOIS_DO_GOLPE) mudarDeEstadoDoChefe(chefe, lerProximo());
   },
 });
 
@@ -220,18 +204,19 @@ export function mudarDeEstadoDoChefe(chefe, estado) {
 }
 
 // Versão 1.2.1 (pedido do dono): nenhum ataque do jogador corta um golpe do chefe. Livre: não está no meio de um
-const ESTADOS_LIVRES = new Set(['rondando', 'recuperando', 'atordoada', 'entrando', 'escondida', 'parada']);
-const estaLivre = (chefe, estado = chefe.estado) => ESTADOS_LIVRES.has(estado.nome);
+// (a Moreia, entre um bote e outro da caçada, está)
+const ESTADOS_LIVRES = new Set(['rondando', 'recuperando', 'atordoada', 'esticada', 'entrando', 'escondida', 'parada']);
+const estaLivre = (chefe, estado = chefe.estado) => ESTADOS_LIVRES.has(estado.nome) && !chefe.botesDaCacada?.length;
 
 // ---------- Começo, fim e a cada quadro ----------
 
-// O chefe aparece em (x, z), virado para "angulo", com a vida e a velocidade da ilha.
+// O chefe aparece em (x, z), virado para "angulo", com a vida da ilha.
 // Fica na pose da apresentação até a tela chamar liberarChefe.
-export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha, fracaoDaVida = 1) {
+export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   const ficha = chefe.ficha;
-  chefe.vidaMaxima = Math.round((ficha.vidaMaxima ?? lerDaIlha(VIDA_POR_ILHA, numeroDaIlha)) * fracaoDaVida);
+  chefe.vidaMaxima = VIDA_POR_ILHA[numeroDaIlha - 1];
   chefe.vida = chefe.vidaMaxima;
-  chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
+  chefe.multiplicadorDeVelocidade = 1;
   chefe.fase = 1;
   chefe.acabouAFaseNoGolpe = false;
   chefe.jaDesenhou = false; // desenhosDosChefes.js
@@ -293,7 +278,6 @@ export function atualizarChefe(chefe, segundos) {
   // A pose pedida começa zerada; o estado liga o que usa
   Object.assign(chefe.poseAlvo, chefe.ficha.poseZerada);
   chefe.estado.atualizar(chefe, segundosDoEstado);
-  transformarCorpo(chefe, segundos);
   if (chefe.risoRestante > 0 && chefe.estaLutando) chefe.poseAlvo.riso = Math.max(chefe.poseAlvo.riso, 1);
   if ('boca' in chefe.poseAlvo && estaDeBocaAberta(chefe.cara)) chefe.poseAlvo.boca = 1;
   soltarBichosSeFaltar(chefe, segundos);
@@ -309,20 +293,12 @@ export function atualizarChefe(chefe, segundos) {
   if (!chefe.controladoPorFora) colocarModeloNoLugar(chefe);
 }
 
-// Da 2ª fase em diante o corpo muda (olhos, gelo, tentáculos...), num ritmo sempre igual. Só o desenho
-function transformarCorpo(chefe, segundos) {
-  if (!('transformacao' in chefe.pose)) return;
-  chefe.pose.transformacao = chefe.fase >= 2 ? Math.min(1, chefe.pose.transformacao + segundos / DURACAO_DA_TRANSFORMACAO) : 0;
-  chefe.poseAlvo.transformacao = chefe.pose.transformacao;
-}
-
 // Só a pose (o jogo congelado numa cena: a apresentação mexe no modelo)
 export function animarChefeNaCena(chefe, segundos) {
   chefe.tempoVivo += segundos;
   chefe.tempoNoEstado += segundos;
   Object.assign(chefe.poseAlvo, chefe.ficha.poseZerada);
   chefe.estado.atualizar(chefe, segundos);
-  transformarCorpo(chefe, segundos);
   const passo = 1 - Math.exp(-SUAVIDADE_DA_POSE * segundos);
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
   desfazerCareta(chefe.cara);
@@ -342,8 +318,7 @@ function colocarModeloNoLugar(chefe) {
 // ---------- Dano ----------
 
 // Um golpe de "valor" pontos acertou o chefe
-// onde: o que levou o golpe, se não foi o corpo (um tentáculo do Kraken): ali sai o número
-export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde = chefe) {
+export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
   let dano = valor;
   // Cada fase é um pedaço da barra: o golpe para no fim dele
@@ -359,7 +334,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde =
   chefe.momentoDoUltimoGolpe = chefe.tempoVivo;
   chefe.golpesSeguidos += 1;
   fazerCareta(chefe, chefe.golpesSeguidos, acabouAFase);
-  chefe.eventos.aoLevarGolpe?.(Math.max(1, Math.round(dano)), onde);
+  chefe.eventos.aoLevarGolpe?.(Math.max(1, Math.round(dano)), chefe);
   if (acabouAFase) chefe.eventos.aoAcabarFase?.();
   if (chefe.vida <= 0) {
     // O golpe final já o joga no mar (versão 1.0.30: sem yoink)
@@ -373,16 +348,13 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde =
   else chefe.acabouAFaseNoGolpe = true; // primeiro termina o golpe (mudarDeEstadoDoChefe)
 }
 // Quanto de vida sobra quando a fase (a de agora) acabar
-function medirVidaNoFimDaFase(chefe, fase = chefe.fase) {
-  const fases = lerFases(chefe.ficha);
-  return (chefe.vidaMaxima * Math.max(0, fases - fase)) / fases;
-}
+const medirVidaNoFimDaFase = (chefe, fase = chefe.fase) => (chefe.vidaMaxima * (FASES - fase)) / FASES;
 // Fase nova: mais rápido, e a ficha libera os golpes novos vendo chefe.fase
-export function passarDeFase(chefe) {
+function passarDeFase(chefe) {
   const { ficha } = chefe;
   chefe.acabouAFaseNoGolpe = false;
   chefe.fase += 1;
-  chefe.multiplicadorDeVelocidade *= ficha.aceleracaoPorFase ?? (chefe.fase === 2 ? ficha.aceleracaoNaFase2 : ACELERACAO_NA_FASE_3);
+  chefe.multiplicadorDeVelocidade *= chefe.fase === 2 ? ficha.aceleracaoNaFase2 : ACELERACAO_NA_FASE_3;
   incharCara(chefe.cara, chefe.fase);
   mudarDeEstadoDoChefe(chefe, ficha.estadoDaFuria || ESTADO_FURIA);
   chefe.eventos.aoEntrarNaFase?.(chefe.fase);
@@ -432,17 +404,11 @@ export function acertarChefeComBicho(chefe, forca = 1) {
   if (chefe.estado === estadoDeAntes) chefe.podeSerAcertado = false; // continua escondido
   else chefe.estaEscondido = false; // acabou uma fase: saiu do esconderijo
 }
-// Dá para jogar um bicho nele? Escondido, só o Crocodilo com os olhos de fora
-export const podeLevarBichoJogado = (chefe) => chefe.estaLutando && !chefe.foiDerrotado && !chefe.estado.ehDerrota
-  && (chefe.podeSerAcertado || Boolean(chefe.ficha.podeLevarBichoEscondido?.(chefe)));
+// Dá para jogar um bicho nele?
+export const podeLevarBichoJogado = (chefe) => chefe.estaLutando && !chefe.foiDerrotado && !chefe.estado.ehDerrota && chefe.podeSerAcertado;
 
 // Derrotado: voa para o mar, para longe do jogador (ou na direção do golpe)
 function jogarChefeNoMar(chefe, frenteX, frenteZ) {
-  if (chefe.ficha.estadoDaDerrota) {
-    chefe.podeSerAcertado = false;
-    mudarDeEstadoDoChefe(chefe, chefe.ficha.estadoDaDerrota);
-    return;
-  }
   const contexto = chefe.contexto;
   let direcaoX = frenteX;
   let direcaoZ = frenteZ;
@@ -573,10 +539,10 @@ export function criarBarraDoChefe() {
   const divisoes = document.getElementById('divisoesDoChefe');
   let fracaoMostrada = -1;
   return {
-    // Um pedaço da barra por fase
-    mostrar(ficha) {
-      divisoes.replaceChildren(...Array.from({ length: lerFases(ficha) }, () => document.createElement('i')));
-      nome.textContent = ficha.nome;
+    // Um pedaço para cada fase (versão 1.0.57)
+    mostrar(nomeDoChefe) {
+      divisoes.replaceChildren(...Array.from({ length: FASES }, () => document.createElement('i')));
+      nome.textContent = nomeDoChefe;
       barra.hidden = false;
       fracaoMostrada = -1;
       this.atualizar(1);

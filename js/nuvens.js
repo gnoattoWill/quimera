@@ -7,7 +7,7 @@
 //   direção da tela, para onde quer que a câmera esteja virada.
 // - Sem neblina e sem gravar profundidade: morros e árvores na frente tapam a nuvem; a nuvem não
 //   tapa nada (desde a versão 1.0.40 ela é desenhada na profundidade máxima: as de perto passavam na
-//   frente da cabeça do Kraken).
+//   frente dos chefes altos).
 // - Nas ilhas tropicais (versão 1.0.7) são brancas; sempre de dia (o ciclo do dia saiu).
 // Uso: criarNuvens(nomeDoCeu) → { malhas, reiniciar(), atualizar(segundos) }.
 import * as THREE from 'three';

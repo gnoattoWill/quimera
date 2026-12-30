@@ -77,7 +77,7 @@ export function acharCaminhoPelosBlocos(deX, deZ, ateX, ateZ, saida) {
   if (ilha !== ilhaDaConta || solidosDaConta !== obterSolidos() || blocosDaConta !== ilha.grade.blocos) {
     ilhaDaConta = ilha;
     solidosDaConta = obterSolidos(); // a lista é outra quando uma pedra quebra
-    blocosDaConta = ilha.grade.blocos; // idem, quando um bloco do navio cai
+    blocosDaConta = ilha.grade.blocos; // idem, quando o chão muda
     acharBlocosLivres(ilha);
     alvoDaConta = -1;
   }

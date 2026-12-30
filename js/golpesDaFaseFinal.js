@@ -1,12 +1,16 @@
-// O golpe da 3ª fase do Crocodilo-marinho (versão 1.0.57, pedido do dono: "faça os chefes terem 3 fases"). Os dos outros
-// chefes saíram com os golpes novos (versões 1.2.12 e 1.2.13).
-// REDEMOINHO DE LAMA: braços de bolas de lama que giram e, no meio, voltam. Escapa-se acompanhando o braço.
+// O golpe novo da 3ª fase de cada chefe das ilhas (versão 1.0.57, pedido do dono: "faça os chefes
+// terem 3 fases"). São a mistura dos golpes de cada um, com o tiro dele (projeteis.js), menos a Tamarutaca:
+//
+// Chefe      | Golpe                                                                 | Como se escapa
+// Moreia     | VULCÕES DO COVIL: os buracos cospem brasas, um depois do outro        | longe do buraco que fumega
+//
 // O primeiro ataque da 3ª fase é sempre este; depois ele volta de vez em quando.
+import { medirAteOJogador } from './chefes.js';
 import { criarEstadoDoDesenho } from './desenhosDosChefes.js';
 
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_GOLPE_FINAL = 0.4; // a cada ataque da 3ª fase (nunca duas vezes seguidas)
-const REDEMOINHO = { bracos: 3, velocidade: 2.5, giro: 0.34, vezes: 13 };
+const VULCOES = { brasas: 5, velocidade: 2.3, curva: 0.4, longeDoJogador: 2.4 };
 // ========================================
 
 // Hora do golpe final? (perguntar uma vez a cada escolha de ataque)
@@ -17,26 +21,34 @@ export function ehHoraDoGolpeFinal(chefe) {
   chefe.acabouDeDarOGolpeFinal = vaiDar;
   return vaiDar;
 }
-const sortearLado = () => (Math.random() < 0.5 ? -1 : 1);
 
-export const criarRedemoinhoDeLama = (poses) => criarEstadoDoDesenho({
-  nome: 'redemoinhoDeLama', aviso: 0.9, vezes: REDEMOINHO.vezes, intervalo: 0.36, descanso: 0.7,
+export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
+  nome: 'vulcoesDoCovil', aviso: 1.1, vezes: 7, intervalo: 0.82, descanso: 0.8,
   preparar(chefe) {
-    Object.assign(chefe.dados, { lado: sortearLado(), giro: chefe.angulo + Math.PI / 4 });
+    chefe.dados.primeiro = Math.floor(Math.random() * chefe.contexto.buracos.length);
+    chefe.dados.avisados = 0;
   },
-  aCadaQuadro(chefe, segundos) {
-    const jaVoltou = chefe.dados.batidas > REDEMOINHO.vezes / 2;
-    chefe.angulo += chefe.dados.lado * (jaVoltou ? -1 : 1) * 5.5 * segundos;
+  avisar(chefe, fracao) {
+    const { buracos, efeitos } = chefe.contexto;
+    if (chefe.dados.avisados >= buracos.length || fracao < chefe.dados.avisados / buracos.length) return;
+    const buraco = buracos[(chefe.dados.primeiro + chefe.dados.avisados) % buracos.length];
+    chefe.dados.avisados += 1;
+    efeitos.poeira(buraco.x, 0.3, buraco.z, 1);
   },
   soltar(chefe, vez) {
-    const { projeteis, efeitos } = chefe.contexto;
-    const { dados } = chefe;
-    if (vez > 0) dados.giro += dados.lado * (vez > REDEMOINHO.vezes / 2 ? -1 : 1) * REDEMOINHO.giro;
-    projeteis.soltarRoda('lama', chefe.x, chefe.z, REDEMOINHO.bracos, REDEMOINHO.velocidade, dados.giro, 0.9);
-    if (vez % 4 === 0) {
-      efeitos.projeteis();
-      efeitos.respingo();
-      efeitos.tremer(0.08);
+    const { buracos, efeitos, projeteis, posicaoDoJogador } = chefe.contexto;
+    // Com o jogador em cima, este buraco não cospe: vai o seguinte
+    let buraco = chefe;
+    for (let i = 0; i < buracos.length; i++) {
+      const candidato = buracos[(chefe.dados.primeiro + vez + i) % buracos.length];
+      if (Math.hypot(candidato.x - posicaoDoJogador.x, candidato.z - posicaoDoJogador.z) < VULCOES.longeDoJogador) continue;
+      buraco = candidato;
+      break;
     }
+    projeteis.soltarRoda('brasa', buraco.x, buraco.z, VULCOES.brasas, VULCOES.velocidade, vez * 0.5, 0.5, vez % 2 ? VULCOES.curva : -VULCOES.curva);
+    if (vez % 2) projeteis.soltarLeque('brasa', chefe.x, chefe.z, medirAteOJogador(chefe).angulo, 3, 1.15, 3);
+    efeitos.poeira(buraco.x, 0.5, buraco.z, 1.4);
+    efeitos.projeteis();
+    efeitos.tremer(0.14);
   },
 }, poses);

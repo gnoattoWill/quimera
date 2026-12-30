@@ -82,7 +82,7 @@ export function curvarShader(shader) {
       gl_Position = projectionMatrix * mvPosition;
       `
     );
-  escurecerShader(shader); // o Abismo (versão 1.0.47)
+  escurecerShader(shader); // a tinta do polvo
 }
 
 // Atalho: cria um material Lambert já curvado e com sombreado chapado

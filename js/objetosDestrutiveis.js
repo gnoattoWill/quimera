@@ -7,7 +7,6 @@
 // - Cada golpe faz o objeto tremer; no 3º ele some e solta pedaços que voam e caem.
 // - No lugar dele fica uma cratera (versão 1.2.4, crateras.js).
 // - Quem tira o sólido do chão (terreno.js) é o arquipélago (mapaDaArena.js), pelo aoQuebrarNoMapa.
-// Plantas do Abismo (versão 1.0.47, etapa R12): não quebram; cada golpe as acende por alguns segundos.
 // Os pedaços são poucos e reaproveitados (nada de objetos novos durante o jogo).
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
@@ -21,7 +20,6 @@ const PEDACOS_POR_OBJETO = 8;
 const TEMPO_DOS_PEDACOS = 1.2; // segundos voando até sumir
 const GRAVIDADE_DOS_PEDACOS = 14; // m/s²
 const VELOCIDADE_DOS_PEDACOS = 4; // m/s para os lados
-const TEMPO_ACESA = 7; // segundos: a planta do Abismo que levou um golpe
 const TAMANHO_DO_PEDACO_DE_PEDRA = 0.28; // metros
 const TAMANHO_DO_PEDACO_DE_COQUEIRO = 0.2; // metros
 // ========================================
@@ -48,15 +46,6 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     objetos,
     aoBater: null, // (objeto) => efeitos de cada golpe (a tela de missão coloca)
     aoQuebrar: null, // (objeto) => os efeitos da quebra (a tela de missão coloca)
-    aoAcender: null, // (objeto) => o som e o brilho (a tela de missão coloca)
-    // O Kraken (versão 1.2.8) arrebenta tudo o que está onde ehDentro(x, z). O chão ali pode cair em seguida: sem cratera
-    quebrarOnde(ehDentro) {
-      for (const objeto of objetos) {
-        if (!ehDentro(objeto.x, objeto.z) || (!objeto.estaQuebrado && !objeto.podeSerAcertado)) continue;
-        if (!objeto.estaQuebrado) quebrarObjeto(objeto, 0, 0);
-        crateras.tapar(objeto);
-      }
-    },
     aoQuebrarNoMapa: null, // (objeto) => o arquipélago tira o sólido do chão
 
     // Um objeto para um sólido de ilhas.js ({ x, z, raio, altura, ehCoqueiro, modelo }, local)
@@ -74,8 +63,6 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
         estaQuebrado: false,
         golpesLevados: 0,
         tremor: 0,
-        acende: Boolean(solidoLocal.acende),
-        tempoAcesa: 0,
         anguloOriginal: solidoLocal.modelo.rotation.y,
         // Cor dos pedaços (versão 1.0.21: a pedra escura da ilha vulcânica solta pedaços escuros)
         materiaisDosPedacos: solidoLocal.coresDosPedacos ? solidoLocal.coresDosPedacos.map((cor) => obterMaterial(cor, opcoes)) : null,
@@ -96,7 +83,6 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
       objeto.estaQuebrado = Boolean(estaFora);
       objeto.golpesLevados = 0;
       objeto.tremor = 0;
-      objeto.tempoAcesa = 0;
       crateras.tapar(objeto);
       objeto.modelo.visible = !estaFora;
       objeto.modelo.rotation.set(0, objeto.anguloOriginal, 0);
@@ -106,7 +92,6 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     atualizar(segundos) {
       crateras.atualizar(segundos);
       for (const objeto of objetos) {
-        if (objeto.tempoAcesa > 0) objeto.tempoAcesa = Math.max(0, objeto.tempoAcesa - segundos);
         if (objeto.tremor <= 0) continue;
         objeto.tremor = Math.max(0, objeto.tremor - segundos);
         const forca = objeto.tremor / TEMPO_DO_TREMOR;
@@ -141,18 +126,8 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     },
   };
 
-  function acenderObjeto(objeto) {
-    objeto.tempoAcesa = TEMPO_ACESA;
-    objeto.tremor = TEMPO_DO_TREMOR;
-    controle.aoAcender?.(objeto);
-  }
-
   function golpearObjeto(objeto, frenteX, frenteZ) {
     if (objeto.estaQuebrado || !objeto.podeSerAcertado) return;
-    if (objeto.acende) {
-      acenderObjeto(objeto);
-      return;
-    }
     objeto.golpesLevados++;
     objeto.tremor = TEMPO_DO_TREMOR;
     controle.aoBater?.(objeto);

@@ -1,15 +1,13 @@
 // Armadilhas das ilhas de onda (versão 1.1.8, pedido do dono: "faça obstáculos e armadilhas gerados
 // proceduralmente"). O lugar é sorteado (sorteioDaIlha.js), e cada tema tem a sua:
 // - tropical: ESPINHOS que sobem de uma placa, meio segundo depois de pisada (versão 1.1.14, pedido do dono);
-// - vulcânica: BLOCO DE FOGO, uma pedra (sólida) que cospe fogo para um lado (fogo.js);
-// - gelo: GELO FINO, que racha quando pisam e vira um buraco por uns segundos;
-// - abismo: ANÊMONA que dá choque em volta.
+// - vulcânica: BLOCO DE FOGO, uma pedra (sólida) que cospe fogo para um lado (fogo.js).
 // Todas avisam antes, e no chão aparece a área que vai machucar. Quem pula escapa. Machucam o macaquinho e, desde a
 // versão 1.1.38 (pedido do dono), os bichos: cada um, uma vez a cada ataque. Só ligam durante a onda (telaDeMissao.js) e, ao fim dela, se recolhem.
 // Cada modelo de ilha tem as dele, no máximo que pode sair; o sorteio só as muda de lugar.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { anelChanfrado, anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
+import { anelChanfrado, anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarFogo } from './fogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
@@ -20,23 +18,17 @@ import { MAXIMO_DE_ARMADILHAS } from './sorteioDaIlha.js';
 const TEMPOS = {
   espinhos: { aviso: 0.5, ativa: 1.1, alturaSegura: 0.55 }, // parada até alguém (ou um bicho) pisar
   fogo: { parada: 2.6, aviso: 1, ativa: 1.4, alturaSegura: 0.95 },
-  geloFino: { aviso: 0.8, ativa: 3.2, alturaSegura: 0.12 }, // parada até alguém pisar
-  anemona: { parada: 2.6, aviso: 1, ativa: 0.6, alturaSegura: 0.6 },
 };
-const ARMADILHA_DO_TEMA = { tropical: 'espinhos', vulcanica: 'fogo', gelo: 'geloFino', abismo: 'anemona' };
-const MEIO_LADO_DA_PLACA = 0.85; // metros: os espinhos e o gelo fino
+const ARMADILHA_DO_TEMA = { tropical: 'espinhos', vulcanica: 'fogo' };
+const MEIO_LADO_DA_PLACA = 0.85; // metros: os espinhos
 const ALTURA_DO_PASSO = 0.2; // metros: passando por cima, mais alto que isto, não pisou
 const FUNDURA_DA_PLACA = 0.015; // metros: quanto a dos espinhos desce quando pisam (mais que isto, a grama a cobre)
 const FOLGA_DO_ACERTO = 0.1; // o corpo do macaquinho pega um pouco além
 const MEIA_LARGURA_DO_FOGO = 0.55;
 const DO_MEIO_ATE_A_BOCA = 0.75;
-const RAIO_DO_CHOQUE = 1.55;
-const ENTRE_QUEDAS_NO_BURACO = 1.1; // segundos: quem fica em cima do buraco leva de novo
 const CORES = {
   placa: 0xb98a55, espinho: 0xe9e4d8, furo: 0x4a3524,
   bloco: 0x5d5056, boca: 0x160a0c, brasa: 0xffa02a, brilhoDaBrasa: 0xd04a00,
-  gelo: 0xc9f0ff, rachadura: 0x3f86b8, agua: 0x17476e,
-  anemona: 0xb14ad8, tentaculo: 0xff7ad0, brilhoDoTentaculo: 0x7a1c58, ponta: 0xfff27a, brilhoDaPonta: 0xb08a10, raio: 0xe8ff9a, brilhoDoRaio: 0x9ab020,
   perigo: 0xff3a1a,
 };
 // ========================================
@@ -109,84 +101,6 @@ const MONTADORES = {
       mancha: (alcance) => [MEIA_LARGURA_DO_FOGO * 2, alcance, DO_MEIO_ATE_A_BOCA + alcance / 2],
     };
   },
-
-  geloFino(opcoes) {
-    const grupo = new THREE.Group();
-    const tampa = new THREE.Group();
-    adicionarPecaComContorno(tampa, 'armadilha-gelo', criarBloco(MEIO_LADO_DA_PLACA, 0.012, 0.16, 0.056), obterMaterial(CORES.gelo, opcoes), opcoes, 0);
-    // Rachaduras: riscos saindo do meio. Uns já aparecem; no aviso surgem os outros
-    const criarRisco = (pontos) => () => criarTuboPorCaminho(pontos.map(([x, z], i) => [x, 0.066, z, 0.035 - i * 0.008]), { lados: 4 });
-    const azul = obterMaterial(CORES.rachadura, opcoes);
-    adicionarPecaComContorno(tampa, 'armadilha-risco1', criarRisco([[-0.1, 0], [-0.4, 0.2], [-0.72, 0.1]]), azul, opcoes, 0);
-    adicionarPecaComContorno(tampa, 'armadilha-risco2', criarRisco([[0, 0], [0.2, -0.35], [0.5, -0.5]]), azul, opcoes, 0);
-    const riscosDoAviso = new THREE.Group();
-    [[[0, 0], [0.1, 0.4], [-0.15, 0.75]], [[0, 0], [0.4, 0.15], [0.75, 0.45]], [[0, 0], [-0.25, -0.4], [-0.6, -0.65]], [[0.2, -0.35], [0.1, -0.6], [0.2, -0.78]], [[0.4, 0.15], [0.65, 0], [0.78, -0.15]]].forEach((pontos, i) => {
-      adicionarPecaComContorno(riscosDoAviso, 'armadilha-riscoDoAviso' + i, criarRisco(pontos), azul, opcoes, 0);
-    });
-    const buraco = new THREE.Group();
-    adicionarPecaComContorno(buraco, 'armadilha-agua', criarBloco(MEIO_LADO_DA_PLACA, 0.008, 0.2, 0.054), obterMaterial(CORES.agua, opcoes), opcoes, 0);
-    const branco = obterMaterial(CORES.gelo, opcoes);
-    [[-0.45, 0.3], [0.4, 0.45], [0.35, -0.4]].forEach(([x, z], i) => adicionarPecaComContorno(buraco, 'armadilha-caco' + i, criarDisco(0.13 + i * 0.03, 0.075), branco, opcoes, 0, x, 0, z));
-    grupo.add(juntarPecasParadas(tampa), juntarPecasParadas(riscosDoAviso), juntarPecasParadas(buraco));
-    return {
-      grupo,
-      mostrar(fase, quanto, tempo) {
-        tampa.visible = fase !== 'ativa';
-        riscosDoAviso.visible = fase === 'aviso';
-        buraco.visible = fase === 'ativa';
-        const treme = fase === 'aviso' ? Math.sin(tempo * 55) * 0.02 : 0;
-        tampa.position.x = riscosDoAviso.position.x = treme;
-        riscosDoAviso.scale.setScalar(0.4 + 0.6 * quanto);
-        riscosDoAviso.position.y = 0.04 * (1 - riscosDoAviso.scale.y); // encolhido, não afunda no gelo
-        // O gelo fecha de volta no fim
-        buraco.scale.set(1, 1, 1).multiplyScalar(fase === 'ativa' ? Math.min(1, (1 - quanto) * 8 + 0.05) : 1);
-        buraco.position.y = 0.06 * (1 - buraco.scale.y);
-      },
-      acertou: (x, z) => Math.max(Math.abs(x), Math.abs(z)) < MEIO_LADO_DA_PLACA - 0.05,
-      mancha: null, // as rachaduras já são o aviso
-    };
-  },
-
-  anemona(opcoes) {
-    const grupo = new THREE.Group();
-    const corpo = new THREE.Group();
-    adicionarPecaComContorno(corpo, 'armadilha-anemona', () => criarPecaPorAneis([
-      { y: 0, pontos: anelRedondo(8, 0.42, 0.42), luz: 0.8 }, { y: 0.2, pontos: anelRedondo(8, 0.34, 0.34) }, { y: 0.36, pontos: anelRedondo(8, 0.4, 0.4), luz: 1.1 }, { y: 0.4, pontos: anelRedondo(8, 0.2, 0.2), luz: 0.7 },
-    ], { fecharEmbaixo: false }), obterMaterial(CORES.anemona, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    const rosa = obterMaterial(CORES.tentaculo, opcoes, { brilho: CORES.brilhoDoTentaculo });
-    const pontas = new THREE.Group();
-    for (let i = 0; i < 7; i++) {
-      const [paraX, paraZ] = [Math.sin((i / 7) * Math.PI * 2), Math.cos((i / 7) * Math.PI * 2)];
-      adicionarPecaComContorno(corpo, 'armadilha-tentaculo' + i, () => criarTuboPorCaminho([[paraX * 0.26, 0.32, paraZ * 0.26, 0.09], [paraX * 0.42, 0.55, paraZ * 0.42, 0.07], [paraX * 0.62, 0.68, paraZ * 0.62, 0.05]], { lados: 5 }), rosa, opcoes, CONTORNO_DOS_DETALHES);
-      adicionarPecaComContorno(pontas, 'armadilha-ponta', () => new THREE.SphereGeometry(0.11, 6, 4), obterMaterial(CORES.ponta, opcoes, { brilho: CORES.brilhoDaPonta }), opcoes, 0, paraX * 0.64, 0.7, paraZ * 0.64);
-    }
-    // O choque: um raio em zigue-zague em volta, com 1 m de raio
-    const choque = new THREE.Group();
-    const criarRaio = (torto) => () => criarTuboPorCaminho(Array.from({ length: 25 }, (_, i) => {
-      const angulo = (i / 24) * Math.PI * 2;
-      const longe = 0.9 + (i % 2 ? 0.1 : -0.1) * torto;
-      return [Math.sin(angulo) * longe, 0.12 + (i % 2) * 0.16, Math.cos(angulo) * longe, 0.03];
-    }), { lados: 4, lado: [0, 1, 0] });
-    for (const torto of [1, -0.6]) adicionarPecaComContorno(choque, 'armadilha-raio' + torto, criarRaio(torto), obterMaterial(CORES.raio, opcoes, { brilho: CORES.brilhoDoRaio }), opcoes, 0);
-    choque.traverse((peca) => { peca.frustumCulled = false; });
-    grupo.add(juntarPecasParadas(corpo), pontas, juntarPecasParadas(choque));
-    juntarPecasParadas(pontas);
-    return {
-      grupo,
-      mostrar(fase, quanto, tempo) {
-        choque.visible = fase === 'ativa';
-        choque.scale.set(1, 1, 1).multiplyScalar(RAIO_DO_CHOQUE * Math.min(1, 0.35 + quanto * 2.5));
-        choque.scale.y = 1.4;
-        choque.rotation.y = tempo * 23;
-        const incha = fase === 'aviso' ? 1 + quanto * 0.18 + Math.sin(tempo * 34) * 0.06 : 1 + Math.sin(tempo * 2) * 0.03;
-        corpo.scale.set(incha, incha, incha);
-        pontas.scale.copy(corpo.scale);
-        pontas.visible = fase !== 'aviso' || Math.sin(tempo * 26) > -0.3; // pisca
-      },
-      acertou: (x, z) => Math.hypot(x, z) < RAIO_DO_CHOQUE + FOLGA_DO_ACERTO,
-      mancha: () => [RAIO_DO_CHOQUE * 2, RAIO_DO_CHOQUE * 2, 0],
-    };
-  },
 };
 
 // As armadilhas de um modelo de ilha (null: o tema não tem). eventos, em atualizar: { ferir(x, z), ferirBicho(mob, x, z), atacar(tipo) }
@@ -195,7 +109,7 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
   if (!tipo) return null;
   const tempos = TEMPOS[tipo];
   const grupo = new THREE.Group();
-  const geometriaDaMancha = (tipo === 'anemona' ? new THREE.CircleGeometry(0.5, 20) : new THREE.PlaneGeometry(1, 1, 1, 6)).rotateX(-Math.PI / 2);
+  const geometriaDaMancha = new THREE.PlaneGeometry(1, 1, 1, 6).rotateX(-Math.PI / 2);
   const armadilhas = Array.from({ length: MAXIMO_DE_ARMADILHAS }, () => {
     const desenho = MONTADORES[tipo](opcoes);
     const materialDaMancha = criarMaterialDeMancha(CORES.perigo, 0);
@@ -204,14 +118,14 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
     mancha.visible = false;
     desenho.grupo.add(mancha);
     grupo.add(desenho.grupo);
-    return { desenho, mancha, materialDaMancha, x: 0, z: 0, giro: 0, alcance: 0, fase: 'parada', tempo: 0, espera: 0, estaEmUso: false, bichosFeridos: new Set() };
+    return { desenho, mancha, materialDaMancha, x: 0, z: 0, giro: 0, alcance: 0, fase: 'parada', tempo: 0, jaFeriu: false, estaEmUso: false, bichosFeridos: new Set() };
   });
   let relogio = 0;
 
   function mudarFase(armadilha, fase) {
     armadilha.fase = fase;
     armadilha.tempo = 0;
-    armadilha.espera = 0;
+    armadilha.jaFeriu = false;
     armadilha.bichosFeridos.clear();
   }
   function desenhar(armadilha) {
@@ -266,13 +180,6 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
     },
     // Os blocos de fogo são pedras que não quebram
     lerSolidos: () => (tipo === 'fogo' ? armadilhas.filter(({ estaEmUso }) => estaEmUso).map(({ x, z }) => ({ x, z, raio: 0.8, altura: 1.15, raioDoTopo: 0.6 })) : []),
-    // O gelo fino que abriu: ali não se escorrega
-    temBuraco: (x, z) => tipo === 'geloFino' && armadilhas.some((armadilha) => armadilha.estaEmUso && armadilha.fase === 'ativa' && armadilha.desenho.acertou(x - armadilha.x, z - armadilha.z)),
-    // As que têm luz própria no escuro do Abismo: escreve cada uma em pedir(x, z, estaPerigosa)
-    iluminar(pedir) {
-      if (tipo !== 'anemona') return;
-      for (const { estaEmUso, x, z, fase } of armadilhas) if (estaEmUso) pedir(x, z, fase !== 'parada');
-    },
     // jogador: onde está o macaquinho; bichos: os mobs do mapa; (meioX, meioZ): o meio da ilha
     atualizar(segundos, jogador, bichos, estaLigada, eventos, meioX, meioZ) {
       relogio = (relogio + segundos) % 1000;
@@ -290,12 +197,11 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
           mudarFase(armadilha, estaLigada ? 'ativa' : 'parada');
           if (estaLigada) eventos.atacar(tipo);
         } else if (armadilha.fase === 'ativa' && armadilha.tempo >= tempos.ativa) mudarFase(armadilha, 'parada');
-        armadilha.espera -= segundos;
         if (armadilha.fase === 'ativa' && estaLigada) {
           const doMundoX = meioX + armadilha.x;
           const doMundoZ = meioZ + armadilha.z;
-          if (armadilha.espera <= 0 && estaNaArea(armadilha, x, y, z)) {
-            armadilha.espera = tipo === 'geloFino' ? ENTRE_QUEDAS_NO_BURACO : Infinity; // uma vez por ataque
+          if (!armadilha.jaFeriu && estaNaArea(armadilha, x, y, z)) {
+            armadilha.jaFeriu = true; // uma vez por ataque
             eventos.ferir(doMundoX, doMundoZ);
           }
           for (const mob of bichos) {

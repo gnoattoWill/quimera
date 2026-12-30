@@ -1,6 +1,6 @@
 // Os mapas que o dono desenhou no editor (versão 1.1.13; editorDeMapas.js). Ficam só neste aparelho, fora do save. O jogo
 // usa o desenho dele no lugar do original (mapasDoMundo.js), desde que dê para jogar nele (conferirMapa).
-// Um "id" é: 'casa', 'vendedor', 'macaquinha', uma das 3 pontes, 'navio', 'chefe-<tema>' ou 'onda-<tema>-<número>'. Nas ondas pode
+// Um "id" é: 'casa', 'vendedor', 'macaquinha', uma das 3 pontes, 'chefe-<tema>' ou 'onda-<tema>-<número>'. Nas ondas pode
 // haver vários por tema: a partida sorteia entre eles. Sem nenhum, a ilha é sorteada como sempre (sorteioDaIlha.js).
 // Um desenho pronto para todos entra em mapasDoMundo.js, com o mesmo id.
 import { lerMapa, VIZINHOS } from './gradeDeBlocos.js';
@@ -41,7 +41,6 @@ function escreverNoAparelho() {
 
 // { parte: 'chefe' | 'onda' | 'ponte' | o próprio id, tipo: o da ilha (mapaDaArena.js) }
 export function lerFichaDoMapa(id) {
-  if (id === 'navio') return { parte: 'navio', tipo: 'navio' };
   if (id.startsWith('ponte')) return { parte: 'ponte', tipo: 'tropical' };
   const [parte, tipo = 'tropical'] = id.split('-');
   return { parte, tipo };
@@ -53,8 +52,8 @@ export const foiDesenhado = (id) => id in desenhos;
 // O que está no editor: o dele, mesmo com problema, ou o original (null: o original é sorteado)
 export const lerDesenho = (id) => (desenhos[id] ? { ...MAPAS[id], ...desenhos[id] } : MAPAS[id] ?? null);
 // Devolve falso se não deu para guardar no aparelho
-export function guardarDesenho(id, { canto, blocos, pedras, coqueiros, plantas, armadilhas }) {
-  desenhos[id] = { canto, blocos, pedras, coqueiros, plantas, armadilhas };
+export function guardarDesenho(id, { canto, blocos, pedras, coqueiros, armadilhas }) {
+  desenhos[id] = { canto, blocos, pedras, coqueiros, armadilhas };
   prontos.delete(id);
   return escreverNoAparelho();
 }

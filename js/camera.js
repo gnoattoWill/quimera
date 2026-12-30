@@ -204,7 +204,7 @@ export function enquadrarNaLoja(camera, x, y, z, distancia, giro, segundosDesdeU
 }
 
 // Comemoração da captura (versão 1.0.10, comemoracaoDaCaptura.js): aproximacao vai de 0 (lugar de
-// jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido)
+// jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido). Também a do fim da ilha (comemoracaoDaIlha.js)
 const DISTANCIA_NA_COMEMORACAO = 4.2;
 const ALTURA_NA_COMEMORACAO = 2.6;
 const ALTURA_DO_ALVO_NA_COMEMORACAO = 1.4;
@@ -319,22 +319,6 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   zoomNoChefe += (zoomPedido - zoomNoChefe) * (1 - Math.exp(-RAPIDEZ_DO_ZOOM_NO_CHEFE * segundosDesdeUltimoQuadro));
   if (zoomNoChefe > 0.001) aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raioDoAlvo);
   centroDaCurvaturaDesejado.set(meioX, meioZ);
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-
-// A luta com o Kraken (versão 1.2.8): a câmera fica quase parada atrás do convés, para a cabeça dele e o macaquinho caberem na
-// tela em pé. Quanto mais a cabeça sai do mar (subida, em metros), mais ela recua e olha para cima.
-const NO_NAVIO = { altura: 7.8, atras: 18, alturaDoAlvo: 4, alvoNaFrente: 4, porSubida: { altura: 0.12, atras: 0.42, alvo: 0.3 } };
-const SUBIDA_MENOR = -6.6;
-const SEGUE_O_JOGADOR = 0.35; // 1: junto com ele para os lados
-export function enquadrarNavio(camera, posicaoDoJogador, centroDoNavio, subida, segundosDesdeUltimoQuadro) {
-  const estreita = 1 / THREE.MathUtils.clamp(camera.aspect, 0.8, 1.15); // tela em pé: mais longe
-  const distancia = Math.max(0.8, suavizarZoom(segundosDesdeUltimoQuadro)) * (1 - APROXIMACAO_NO_PULO.comAlvo * 0.5 * zoomDoPulo);
-  const saiu = subida - SUBIDA_MENOR;
-  const x = centroDoNavio.x + (posicaoDoJogador.x - centroDoNavio.x) * SEGUE_O_JOGADOR;
-  posicaoDesejada.set(x, (NO_NAVIO.altura + saiu * NO_NAVIO.porSubida.altura) * distancia, centroDoNavio.z + (NO_NAVIO.atras + saiu * NO_NAVIO.porSubida.atras) * estreita * distancia);
-  alvoDesejado.set(x, NO_NAVIO.alturaDoAlvo + saiu * NO_NAVIO.porSubida.alvo, centroDoNavio.z - NO_NAVIO.alvoNaFrente);
-  centroDaCurvaturaDesejado.set(centroDoNavio.x, centroDoNavio.z - NO_NAVIO.alvoNaFrente); // o convés e a cabeça ficam quase retos
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
