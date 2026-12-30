@@ -7,7 +7,7 @@
 // O palco (versão 1.0.77) é a ilha da macaquinha, e a câmera olha sempre para o norte: ele à esquerda (x < 0),
 // ela à direita, z > 0 é para a câmera, e o mar com o sol descendo fica atrás (z < 0).
 import * as THREE from 'three';
-import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
+import { criarTentaculoDaCena } from './tentaculoDaCena.js';
 import { criarKrakenAbissal, posarKraken, POSE_ZERADA_DO_KRAKEN } from './chefesIlustrados/krakenAbissal.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarBananaSolta } from './banana.js';
@@ -43,7 +43,6 @@ const GOMOS_DA_PONTA = 11;
 const GOMOS = GOMOS_DA_CURVA + GOMOS_DA_PONTA;
 const RAIO_DO_ABRACO = 0.36; // metros: a volta da ponta em quem ele pega
 const ALTURA_DA_CINTURA = 0.58;
-const CORES_DO_TENTACULO = { costas: 0x8c1c3a, barriga: 0xd0a078, mancha: 0xf0862a, barbatana: 0x4a1030 }; // as do tentáculo da luta (krakenGigante.js);
 const AMIGOS = [
   // chega: segundo em que entra; de onde e até onde; assiste: onde ficam vendo o beijo
   { id: 'eremita', chega: 6.6, de: [-5, 0, -2], ate: [-1.15, 0, -2.2], assiste: [-1.85, 0, -2.4], tamanho: 1.1 },
@@ -66,12 +65,10 @@ function seguirCaminho(chaves, tempo, saida) {
 
 // ---------- Modelos ----------
 
-function criarTentaculo(opcoes) {
-  const raios = Array.from({ length: GOMOS }, (_, i) => (i < GOMOS_DA_CURVA
-    ? 0.6 - 0.44 * Math.pow(i / GOMOS_DA_CURVA, 0.8)
-    : 0.16 - (0.09 * (i - GOMOS_DA_CURVA)) / GOMOS_DA_PONTA)); // a ponta fina deixa ver quem ele pegou
-  return criarCorpoDeEnguia({ raios, alturasDaBarbatana: raios.map(() => 0), lados: 8, contorno: 0.045, semTorcer: true, cores: CORES_DO_TENTACULO }, opcoes);
-}
+// O raio do tentáculo em cada gomo: a ponta fina deixa ver quem ele pegou
+const RAIOS_DO_TENTACULO = Array.from({ length: GOMOS }, (_, i) => (i < GOMOS_DA_CURVA
+  ? 0.6 - 0.44 * Math.pow(i / GOMOS_DA_CURVA, 0.8)
+  : 0.16 - (0.09 * (i - GOMOS_DA_CURVA)) / GOMOS_DA_PONTA));
 
 // Uma parede de água com a crista virada para +x, e a espuma na ponta
 function criarOnda(opcoes) {
@@ -131,10 +128,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
     }
     return pecas[nome];
   };
-  const obterTentaculo = () => obterPeca('tentaculo', () => {
-    const corpo = criarTentaculo(opcoes);
-    return { modelo: corpo.grupo, corpo };
-  });
+  const obterTentaculo = () => obterPeca('tentaculo', () => criarTentaculoDaCena({ raios: RAIOS_DO_TENTACULO, doAbraco: GOMOS_DA_CURVA }, opcoes));
   const obterSimples = (nome, criar) => obterPeca(nome, () => ({ modelo: criar(opcoes) })).modelo;
   const obterAmigos = () => AMIGOS.map((amigo) => obterPeca(amigo.id, () => {
     const feito = criarModeloDoMorador(amigo.id, opcoes);
@@ -270,9 +264,9 @@ export function criarCenasDeChegada(opcoes, efeitos) {
 
   // O corpo sobe do mar numa curva até o alvo; a ponta dá uma volta e meia nele (enrolado = 1) ou faz um gancho
   function moldarTentaculo(enrolado) {
-    const { corpo } = obterTentaculo();
-    corpo.grupo.visible = true;
-    const { pontos } = corpo;
+    const tentaculo = obterTentaculo();
+    tentaculo.modelo.visible = true;
+    const { pontos } = tentaculo;
     const pescocoY = Math.max(alvo.y + 1.6, base.y + 5);
     const chegadaZ = alvo.z - RAIO_DO_ABRACO;
     for (let i = 0; i < GOMOS; i++) {
@@ -299,7 +293,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       pontos[i * 3 + 1] = y;
       pontos[i * 3 + 2] = z;
     }
-    corpo.atualizar();
+    tentaculo.atualizar();
   }
 
   // Sai do mar, mergulha em (x, z), enrola, ergue e leva para o fundo. "pega": o segundo do abraço.
@@ -792,6 +786,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
     },
     terminar() {
       palco.visible = false;
+      pecas.tentaculo?.tirarDaPlaca();
       for (const ator of [ele, ela]) {
         if (!ator) continue;
         ator.modelo.visible = true;

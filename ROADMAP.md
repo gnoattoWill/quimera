@@ -207,7 +207,7 @@
 - [x] Pedidos do dono depois da R12.
   - [x] **Versão 1.0.49:** duas ilhas para escolher, Kraken sem o final da boca, totem removido (GDD 9.0.49).
   - [x] **Versão 1.0.50:** mais bullet hell: desenho novo na fase 2 de cada chefe, segundo desenho dos bichos da ilha 3 em diante, e fileiras de bolhas que vêm do mar durante a onda (GDD 9.0.50).
-- [ ] Hub novo (pedidos do dono).
+- [x] Hub novo (pedidos do dono).
   - [x] **Versão 1.0.51:** pérola como moeda única, 1 por onda vencida; Vovô Macaco removido (GDD 9.0.51).
   - [x] **Versão 1.0.52:** conserto do carregamento do jogo (GDD 9.0.52).
   - [x] **Versão 1.0.53:** (GDD 9.0.53) hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
@@ -224,12 +224,12 @@
   - [x] **Versão 1.0.64:** (GDD 9.0.64) sem mira: ataca para onde olha; chefe sem invencibilidade; tiros mais espaçados e mais lentos.
   - [x] **Versão 1.0.65:** (GDD 9.0.65) mira automática de volta, só de perto (2 m).
   - [x] **Versão 1.0.66:** (GDD 9.0.66) Tamarutaca: um soco, uma onda de areia.
-  - [ ] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
+  - [x] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
     - [x] **Versão 1.0.67:** Moreia aprovada, na luta e sem o modelo antigo; os outros 6 na luta e no visualizador.
     - [x] **Versão 1.0.68:** os outros 6 refeitos mais parecidos com os antigos (cores, sobrancelhas, cracas, arpões, muitos olhos no Kraken).
     - [x] **Versão 1.0.69:** os 6 aprovados e os modelos antigos apagados; sem arpões nem feridas abertas; o olho saltado da careta não atravessa mais a sobrancelha.
     - [x] **Versão 1.0.70:** as cores dos arquivos do dono nos chefes; contorno preto no peixe, igual ao do macaquinho, e o peixe antigo apagado.
-    - [ ] Refazer no mesmo estilo o tentáculo das cenas de chegada.
+    - [x] **Versão 1.2.14:** o tentáculo das cenas de chegada é o mesmo da luta (GDD 9.2.14).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
@@ -266,3 +266,4 @@
   - [x] **Versão 1.2.11:** o Martelo-âncora aparece às vezes no convés, antes do Kraken (GDD 9.2.11).
   - [x] **Versão 1.2.12:** golpes novos da Tamarutaca e da Moreia (GDD 9.2.12).
   - [x] **Versão 1.2.13:** golpes novos da Foca-leopardo e do Tamboril (GDD 9.2.13).
+  - [x] **Versão 1.2.14:** o tentáculo das cenas de chegada é o mesmo da luta com o Kraken (GDD 9.2.14).
