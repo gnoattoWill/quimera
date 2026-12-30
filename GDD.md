@@ -512,6 +512,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.3.2 Moreia na sala de testes (versão 1.3.2, pedido do dono)
+- Numa ilha de onda não há os buracos da Moreia: "Começar a luta" e os golpes dela agora levam à ilha do chefe. Ali, "Ilha do chefe" e o nome do chefe também funcionam.
+
 ### 9.3.1 Hub só com as duas ilhas (versão 1.3.1, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - Pedido: "Remova do hub: casa, melhorias, bilhetes e macaquinha, deixe apenas as 2 ilhas pra selecionar".
 - **Hub:** só a **Tropical** e a **Vulcânica**, lado a lado, ligadas por uma ponte quando a segunda é liberada. Deslizar ou tocar nos botões escolhe; tocar na tela joga ("Toque para jogar"). O jogo abre na Tropical e volta para ela depois de cada partida. Código: `js/partesDoHub.js`, `js/passeioNoHub.js` e `js/filaDeIlhas.js`.

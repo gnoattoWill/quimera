@@ -447,7 +447,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     tirarBichos: () => mapa.mobsDoMapa.guardarTodos(true),
     chamarChefe() {
-      if (etapaDaIlha === 'chefe') irParaIlhaDeTeste(salaDeTestes.ilha); // de novo, do começo
+      // De novo, do começo; ou a Moreia numa ilha de onda, que não tem os buracos dela (versão 1.3.2): vai para a do chefe
+      const faltamBuracos = mapa.chefe.ficha.viveEmBuracos && !mapa.lerBuracosDaIlha().length;
+      if (etapaDaIlha === 'chefe' || faltamBuracos) irParaIlhaDeTeste(salaDeTestes.ilha);
       etapaDaIlha = 'chefe';
       chamarChefe();
     },
@@ -551,6 +553,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     prepararArcade(); // esconde o chefe, os tiros e o resto da luta de antes
     mapa.mobsDoMapa.guardarTodos(true);
     esquecerGolpesPedidos();
+    salaDeTestes.ehDeOnda = ehDeOnda;
     mapa.irParaIlhaDeTeste(tipo, ehDeOnda, salaDeTestes.chefe);
     montarAlvos();
     mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()] ?? mapa.chefe; // a da macaquinha não tem
