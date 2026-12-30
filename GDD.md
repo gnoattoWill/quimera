@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.14 O tentáculo das cenas de chegada (versão 1.2.14)
+
+- O tentáculo que rapta a macaquinha (cenas 1, 3 e 4), o do final e o que passa com ela pelo mar do hub agora são **o mesmo da luta com o Kraken**: a mesma malha, pintura e contorno, com as ventosas viradas para quem ele agarra.
+- Os tempos, os lugares e a câmera das cenas não mudaram.
+- Código: `js/tentaculoDaCena.js`, no lugar de `js/corpoDeEnguia.js`. No fim da cena ele sai da placa de vídeo.
+
 ### 9.2.13 Golpes novos da Foca-leopardo e do Tamboril (versão 1.2.13, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 - A segunda metade dos golpes desenhados pelo dono (`demonstracao/golpes.js`). **Trocam todos os antigos.** As regras são as da 9.2.12: 3 golpes de início, 2 a mais da 2ª fase em diante, aviso de 1 s, 2 s parado, 12 de dano do corpo e 6 dos outros.
