@@ -512,6 +512,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.16 Um ataque para cada bicho, parte 2: Gelo e Abismo (versão 1.2.16, pedido do dono; vale mais que as seções abaixo onde discordar)
+
+| Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
+|---|---|---|---|---|
+| Gelo | Três-pontas | Cata-vento: três braços de lascas de gelo que giram | três braços giram | 14 lascas saltam |
+| Gelo | Sete-olhos | 7 olhos aparecem parados em volta dele e partem um a um | roda de 12 olhos | 10 olhos saltam |
+| Gelo | Pelicano | Bola de gelo até onde o jogador estava; estoura em 6 lascas | 4 bolas que estouram | 14 lascas saltam |
+| Abismo | Enguia barbuda | Choque: anel elétrico pelo chão; dá para pular | anel de 3,8 m | anel de 4,4 m |
+| Abismo | Pedra que anda | Muro de pedras com um buraco, depois das marcas vermelhas; dá para pular | 12 pedras em volta | 12, mais longe |
+| Abismo | Polvinho orelhudo | Espiral de tinta que cega (o de antes) | espiral | poça |
+
+- **Sete-olhos:** quando um olho acerta, os outros estouram (um acerto por ataque).
+- O buraco do muro nunca está bem na frente do bicho.
+- Código: `js/tirosDosMobs.js` (cata-vento, olhos e bola de gelo), `js/projeteis.js` (`parado`, `lote` e `lascas`), `js/golpesDosMobs.js` (choque e muro).
+
 ### 9.2.15 Um ataque para cada bicho, parte 1: Tropical e Vulcânica (versão 1.2.15, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 | Ilha | Bicho | Ataque | Na mão: giro | Na mão: mergulho |
@@ -525,7 +540,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 - Aviso com brilho branco, dano, 2 vagas para atacar e frequência: iguais aos de antes. Nas ilhas 2 e 3 saem mais por ataque; com o chefe, menos.
 - Um acerto por golpe. Pedras param tudo, menos as bolas de fogo, que vêm do alto. Bicho jogado no chefe e fim da onda apagam os golpes no ar.
-- Só o Polvinho orelhudo, o Pelicano e a Capa amarela ainda cegam com tinta. Gelo, Abismo e Navio ganham os deles nas versões 1.2.16 e 1.2.17.
+- Só o Polvinho orelhudo, o Pelicano e a Capa amarela ainda cegam com tinta. Gelo e Abismo ganharam os deles na 1.2.16; falta o Navio.
 - Código: `js/golpesDosMobs.js` (morteiro, rachadura e raio, do bicho e da mão), `js/tirosDosMobs.js` (leque e lâminas), `js/golpeEspalhado.js` (na mão), `js/catalogo.js`.
 
 ### 9.2.14 O tentáculo das cenas de chegada (versão 1.2.14)

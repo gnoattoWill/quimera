@@ -40,6 +40,26 @@ const TEXTOS_DO_GOLPE = {
     contra: '. Uma linha vermelha mostra por onde o raio do olho vai passar: saia de cima dela. Ele atira mais de uma vez. Tonto, cai no chão.',
     naMao: 'quatro raios giram com você. No mergulho, são oito.',
   },
+  catavento: {
+    contra: ', e gira soltando três braços de lascas de gelo, como um cata-vento. Fique entre dois braços e ande junto com o giro.',
+    naMao: 'os três braços de lascas giram com você. No mergulho, elas saltam do chão.',
+  },
+  olhos: {
+    contra: '. Os olhos aparecem em volta dele e partem um a um para onde você estiver. Não pare de andar até o último sair.',
+    naMao: 'uma roda de olhos se abre. No mergulho, eles saltam do chão.',
+  },
+  bolaDeGelo: {
+    contra: ', e cospe uma bola de gelo até onde você estava. Ela estoura em 6 lascas: afaste-se e fique entre elas. Tonto, ele cai no chão.',
+    naMao: 'quatro bolas de gelo estouram em lascas. No mergulho, só as lascas, em volta toda.',
+  },
+  choque: {
+    contra: '. Um anel elétrico se abre pelo chão, para todos os lados: pule por cima dele.',
+    naMao: 'o anel se abre em volta de você. No mergulho, vai mais longe.',
+  },
+  muro: {
+    contra: ', e um muro de pedras avança com um buraco. As marcas vermelhas mostram onde há pedra: corra para o buraco, ou pule.',
+    naMao: 'as pedras se abrem para todos os lados. No mergulho, vão mais longe.',
+  },
   tinta: {
     contra: ', e solta gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos. Tonto, ele cai no chão.',
     naMao: 'a tinta sai em espiral. No mergulho, vira uma poça. O bicho atingido fica 3 segundos sem atacar.',

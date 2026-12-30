@@ -2,6 +2,8 @@
 // - Poço aceso (morteiro): bolas de fogo para o alto, que caem em círculos marcados no chão
 // - Pinça-de-antena (rachadura): uma rachadura de fogo que corre reta pelo chão, e que dá para pular
 // - Lua-que-vê (raio): um raio do olho, com a linha mostrada antes
+// - Enguia barbuda (choque, versão 1.2.16): um anel elétrico que se abre pelo chão, e que dá para pular
+// - Pedra que anda (muro, versão 1.2.16): uma fileira de pedras que avança, com um buraco
 // Cada um é uma conta do tempo, sem objetos novos, como os golpes dos chefes (moldeDosGolpes.js). O mesmo golpe serve ao bicho e
 // ao jogador com ele na mão (o giro e o mergulho, golpeEspalhado.js): só muda quem ele acerta.
 // mobs.js diz a hora (contexto.comecarSopro e contexto.soprar), como em tirosDosMobs.js e jatoDeAgua.js, que têm os outros golpes.
@@ -13,7 +15,7 @@ import { medirAteOSolido } from './jatoDeAgua.js';
 import { medirQuantidade } from './tirosDosMobs.js';
 
 // ===== Valores para ajustar testando =====
-const PECAS = { discos: 14, aneis: 14, linhas: 110, chamas: 130, colunas: 34 }; // quantas aparecem juntas, no máximo
+const PECAS = { discos: 14, aneis: 14, linhas: 200, chamas: 130, colunas: 34, cristais: 150 }; // quantas aparecem juntas, no máximo
 const BOLAS_DE_FOGO = 14;
 const FOGO = [0xf07818, 0xffcf4a], BREU = 0x24141c, ROSA = 0xff4f94, BRANCO_ROSADO = 0xffe8f2;
 const RAIO_DA_BOLA = 0.85; // metros: o círculo no chão
@@ -25,6 +27,14 @@ const ESPALHADAS = { minimo: 1.5, aMais: 0.9 }; // metros do jogador: onde caem 
 const RACHADURA = { marca: 0.35, velocidade: 8, alcance: 7.5, passo: 0.42, chama: 0.5, largura: 0.42 };
 const RACHADURA_DA_MAO = { ...RACHADURA, marca: 0, velocidade: 13 };
 const RAIO = { marca: 0.55, aceso: 0.34, alcance: 9, largura: 0.34 }; // segundos e metros
+const CHOQUE = { marca: 0.3, velocidade: 5, alcance: 6.5, largura: 0.34 };
+const CHOQUE_DA_MAO = { marca: 0, velocidade: 14, largura: 0.6 };
+const PONTAS_DO_CHOQUE = 30;
+const ELETRICO = [0xfff27a, 0x5ff0e0];
+const MURO = { marca: 0.5, velocidade: 4.6, alcance: 8, largura: 0.4, entre: 0.72, pedras: 11, buraco: 1.05, desvio: 1.25 }; // buraco: meia largura; desvio: do meio até ele
+const MURO_DA_MAO = { marca: 0, velocidade: 13, largura: 0.5 };
+const PEDRAS = [0xa4c4ac, 0x66897c];
+const RASTRO_DAS_PEDRAS = [[0, 1.05], [0.3, 0.7], [0.6, 0.35]]; // metros atrás da frente; altura
 const FIM_DO_RAIO = 0.35; // metros do chão
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, passa embaixo (projeteis.js)
 const CORPO_DO_JOGADOR = 0.12; // metros somados à largura: menos que o desenho, para perdoar
@@ -32,6 +42,8 @@ const NA_MAO = {
   morteiro: { noGiro: 6, noMergulho: 8, longeNoGiro: 2.7, longeNoMergulho: 3.1 },
   rachadura: { noGiro: 10, noMergulho: 10, longeNoGiro: 3.6, longeNoMergulho: 4.2 },
   raio: { noGiro: 4, noMergulho: 8, longeNoGiro: 4.2, longeNoMergulho: 4.4 },
+  choque: { noGiro: 1, noMergulho: 1, longeNoGiro: 3.8, longeNoMergulho: 4.4 },
+  muro: { noGiro: 12, noMergulho: 12, longeNoGiro: 3.6, longeNoMergulho: 4.2 },
 };
 // ========================================
 
@@ -40,6 +52,8 @@ const GOLPES = {
   morteiro: { quantidade: 3, aMais: 1, intervalo: 0.24, descanso: 0.2 },
   rachadura: { quantidade: 1, aMais: 0.5, intervalo: 0.75, descanso: 0.5 },
   raio: { quantidade: 2, aMais: 0.5, intervalo: 1.05, descanso: 0 },
+  choque: { quantidade: 1, aMais: 0.5, intervalo: 0.85, descanso: 0.5 },
+  muro: { quantidade: 1, aMais: 0.5, intervalo: 1.3, descanso: 0.6 },
 };
 export const ehGolpeDesenhado = (golpe) => golpe in GOLPES;
 
@@ -70,15 +84,16 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
     const onde = comprimento ? min(1, max(0, ((x - deX) * paraX + (z - deZ) * paraZ) / comprimento)) : 0;
     return Math.hypot(x - deX - paraX * onde, z - deZ - paraZ * onde) < largura;
   }
-  function acertar(este, deX, deZ, ateX, ateZ, largura) {
+  // dentro: mais perto do que isto, não pega (o anel do choque)
+  function acertar(este, deX, deZ, ateX, ateZ, largura, dentro = 0) {
     if (este.golpe) {
       for (const alvo of eventos.listarAlvos()) {
-        if (!eventos.podeAcertar(alvo, este.altura) || !estaNaLinha(alvo, deX, deZ, ateX, ateZ, largura + (alvo.raio || 0))) continue;
+        if (!eventos.podeAcertar(alvo, este.altura) || !estaNaLinha(alvo, deX, deZ, ateX, ateZ, largura + (alvo.raio || 0)) || Math.hypot(alvo.x - deX, alvo.z - deZ) < dentro - (alvo.raio || 0)) continue;
         eventos.acertarAlvo(este.golpe, alvo, alvo.x - este.x || 0.01, alvo.z - este.z);
       }
       return;
     }
-    if (este.jaAcertou || !podeFerir || altura > ALTURA_QUE_PASSA_POR_CIMA || !estaNaLinha(jogador, deX, deZ, ateX, ateZ, largura + CORPO_DO_JOGADOR)) return;
+    if (este.jaAcertou || !podeFerir || altura > ALTURA_QUE_PASSA_POR_CIMA || !estaNaLinha(jogador, deX, deZ, ateX, ateZ, largura + CORPO_DO_JOGADOR) || Math.hypot(jogador.x - deX, jogador.z - deZ) < dentro - CORPO_DO_JOGADOR) return;
     const longe = Math.hypot(ateX - deX, ateZ - deZ);
     // Empurra para onde o golpe vai; no círculo, para fora
     este.jaAcertou = longe ? eventos.ferirJogador(jogador.x - (ateX - deX) / longe, jogador.z - (ateZ - deZ) / longe) : eventos.ferirJogador(deX, deZ);
@@ -155,6 +170,50 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
       acertar(este, este.x, este.z, ateX, ateZ, RAIO.largura);
       return golpe?.passo.ehGiro || tempo < RAIO.aceso;
     },
+    choque(este) {
+      const { x, z, alcance, medidas: { marca, velocidade, largura } } = este;
+      const tempo = este.tempo - marca;
+      if (tempo < 0) {
+        desenho.anel(x, z, 0.5 + 0.5 * (este.tempo / marca), VERMELHO);
+        return true;
+      }
+      const raio = 0.5 + tempo * velocidade;
+      if (raio > alcance) return false;
+      const faisca = Math.floor(tempo * 18); // o zigue-zague muda 18 vezes por segundo
+      for (let i = 0; i < PONTAS_DO_CHOQUE; i++) {
+        const [aqui, ali] = [i, i + 1].map((ponta) => {
+          const angulo = (ponta / PONTAS_DO_CHOQUE) * VOLTA;
+          const longe = raio + 0.22 * sin((ponta % PONTAS_DO_CHOQUE) * 12.9 + faisca * 4.1);
+          return [x + sin(angulo) * longe, z + cos(angulo) * longe];
+        });
+        if (!temChao(...aqui) || !temChao(...ali)) continue;
+        desenho.linha(...aqui, ...ali, 0.24, ELETRICO[1]);
+        desenho.linha(...aqui, ...ali, 0.1, ELETRICO[0]);
+        if ((i + faisca) % 2) desenho.cristal(...aqui, 0.4 + 0.25 * Math.abs(sin(i * 7 + faisca)), 0.55, i, ELETRICO[0]);
+      }
+      acertar(este, x, z, x, z, raio + largura, raio - largura);
+      return true;
+    },
+    // Uma pedra da fileira
+    muro(este) {
+      const { x, z, angulo, alcance, medidas: { marca, velocidade, largura }, vez } = este;
+      const [paraX, paraZ] = [sin(angulo), cos(angulo)];
+      const tempo = este.tempo - marca;
+      if (tempo < 0) {
+        desenho.disco(x, z, 0.36 * min(1, (este.tempo / marca) * 1.5), VERMELHO);
+        return true;
+      }
+      const frente = tempo * velocidade;
+      if (frente > alcance + 0.6) return false;
+      RASTRO_DAS_PEDRAS.forEach(([atras, alto], i) => {
+        const onde = frente - atras;
+        if (onde < 0 || onde > alcance) return;
+        const treme = 0.86 + 0.14 * sin(Math.floor(onde / 0.4) * 5 + vez * 3);
+        desenho.cristal(x + paraX * onde, z + paraZ * onde, alto * treme * min(1, 0.3 + tempo * 6), 1.9 - i * 0.3, vez * 1.3 + Math.floor(onde / 0.4), PEDRAS[(vez + i) % 2]);
+      });
+      if (frente <= alcance) acertar(este, x + paraX * max(0, frente - 0.3), z + paraZ * max(0, frente - 0.3), x + paraX * frente, z + paraZ * frente, largura);
+      return true;
+    },
   };
 
   // Até onde dá para ir pelo chão, sem pedra nem mar no caminho
@@ -186,6 +245,21 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
     raio(mob) {
       const { y } = mob.modelo.position;
       lancar('raio', { mob, x: mob.x, y: y + mob.regras.alturaDoNumero * 0.72, base: y, z: mob.z, angulo: mob.angulo, alcance: medirAteOSolido(mob.x, mob.z, sin(mob.angulo), cos(mob.angulo), RAIO.alcance) });
+    },
+    choque(mob) {
+      lancar('choque', { x: mob.x, z: mob.z, alcance: CHOQUE.alcance, medidas: CHOQUE });
+    },
+    // A fileira cruza o caminho; o buraco nunca está onde o jogador estava
+    muro(mob) {
+      const { angulo } = mob;
+      const buraco = MURO.desvio * (Math.random() < 0.5 ? -1 : 1);
+      const daFrente = mob.raio + 0.3;
+      for (let i = 0; i < MURO.pedras; i++) {
+        const deLado = (i - (MURO.pedras - 1) / 2) * MURO.entre;
+        if (Math.abs(deLado - buraco) < MURO.buraco) continue;
+        const x = mob.x + sin(angulo) * daFrente + cos(angulo) * deLado, z = mob.z + cos(angulo) * daFrente - sin(angulo) * deLado;
+        if (temChao(x, z)) lancar('muro', { x, z, angulo, vez: i, alcance: medirChao(x, z, angulo, MURO.alcance), medidas: MURO });
+      }
     },
   };
 
@@ -229,6 +303,8 @@ export function criarGolpesDosMobs(cena, opcoes, eventos) {
         const daqui = { golpe, x, z, altura: y, angulo };
         if (nome === 'morteiro') lancar(nome, { ...daqui, x: x + sin(angulo) * longe, z: z + cos(angulo) * longe, deX: x, deY: y + 0.7, deZ: z, ...BOLA_DA_MAO });
         else if (nome === 'rachadura') lancar(nome, { ...daqui, alcance: medirChao(x, z, angulo, longe), medidas: RACHADURA_DA_MAO });
+        else if (nome === 'choque') lancar(nome, { ...daqui, alcance: longe, medidas: CHOQUE_DA_MAO });
+        else if (nome === 'muro') lancar(nome, { ...daqui, vez: i, alcance: medirChao(x, z, angulo, longe), medidas: MURO_DA_MAO });
         else lancar(nome, { ...daqui, y: y + 0.75, base: y, doMeio, rotacao: modelo.rotation, alcance: longe });
       }
       eventos.tocar(nome);
