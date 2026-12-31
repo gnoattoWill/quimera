@@ -12,9 +12,9 @@ import { medirDesvioDaFrente } from './mobPego.js';
 
 // ===== Valores para ajustar testando =====
 // Metros até a borda do alvo
-const ALCANCE_ANDANDO = 2.5; // daqui para dentro ele mira sozinho
-const ALCANCE_GOLPEANDO = 3.4; // com um toque, no meio de um golpe ou do combo
-const ALCANCE_PARA_SOLTAR = 4.5; // já mirando, só solta passando disso
+const ALCANCE_ANDANDO = 3.2; // daqui para dentro ele mira sozinho
+const ALCANCE_GOLPEANDO = 4.2; // com um toque, no meio de um golpe ou do combo
+const ALCANCE_PARA_SOLTAR = 5.4; // já mirando, só solta passando disso
 const DISTANCIA_PARA_FUGIR = 1.4; // mais perto que isto, andar de costas não solta
 const ANGULO_DE_FUGA = 2.1; // radianos (~120°) entre o joystick e o alvo
 // O quanto cada coisa vale na escolha, em metros

@@ -9,6 +9,7 @@
 // Trocar de bicho ao derrotar um inimigo com ele NÃO comemora (aconteceria a toda hora).
 // Quem chama (telaDeMissao.js) para de atualizar o resto do jogo enquanto estaComemorando().
 import * as THREE from 'three';
+import { GIRO_DA_CAMERA } from './camera.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DA_COMEMORACAO = 1.4; // segundos
@@ -67,8 +68,9 @@ export function atualizarComemoracao(comemoracao, jogador, mob, segundos) {
   }
   const peso = medirPeso(comemoracao.tempo);
   const partes = jogador.juntas;
-  // Vira de frente para a câmera (ela fica atrás, em +z) e volta no fim
-  const diferenca = Math.atan2(Math.sin(-jogador.anguloDoCorpo), Math.cos(-jogador.anguloDoCorpo));
+  // Vira de frente para a câmera e volta no fim
+  const falta = GIRO_DA_CAMERA - jogador.anguloDoCorpo;
+  const diferenca = Math.atan2(Math.sin(falta), Math.cos(falta));
   jogador.modelo.rotation.y = jogador.anguloDoCorpo + diferenca * peso;
   // Braço esquerdo esticado para cima, um pouco para o lado (o bicho não tampa o rosto); o
   // direito fica junto do corpo, um pouco aberto; o peito estufa e a cabeça olha para a câmera
@@ -85,7 +87,7 @@ export function atualizarComemoracao(comemoracao, jogador, mob, segundos) {
   // O bicho vai para cima da mão esquerda, de frente para a câmera, e cresce um pouco
   jogador.modelo.updateMatrixWorld(true);
   partes.encaixeDaMaoEsquerda.getWorldPosition(posicaoDaMao);
-  mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y + ALTURA_DO_BICHO_ACIMA_DA_MAO, posicaoDaMao.z, 0);
+  mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y + ALTURA_DO_BICHO_ACIMA_DA_MAO, posicaoDaMao.z, GIRO_DA_CAMERA);
   mob.modelo.scale.setScalar(mob.escala * (1 + AUMENTO_DO_BICHO * peso));
 }
 

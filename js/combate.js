@@ -50,7 +50,7 @@ const POSE_SEGURADA = 0.03; // segundos parado na pose do golpe
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado = 160° na frente (versão 0.20.20)
 
 // O golpe e a mira automática (versão 1.3.2, miraAutomatica.js)
-const AVANCO_MAXIMO = 1.9; // metros: até onde o passinho do golpe vai para alcançar o alvo
+const AVANCO_MAXIMO = 2.7; // metros: até onde o passinho do golpe vai para alcançar o alvo
 const FOLGA_DO_AVANCO = 0.4; // metros a mais, para não acertar raspando
 const GIRO_SEGUINDO = 10; // radianos por segundo, acompanhando o alvo
 const PERTO_DEMAIS_PARA_SEGUIR = 0.5; // metros: em cima dele, a direção não quer dizer nada

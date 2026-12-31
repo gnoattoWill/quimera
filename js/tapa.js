@@ -29,12 +29,12 @@ const FIM_DA_PREPARACAO = 0.12; // segundos: braço para trás
 const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que captura)
 const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
 const DANO_DO_TAPA = 3; // pontos de vida, em bicho e em chefe (o golpe com o bicho na mão tira 6 e 12), vezes a força dos prêmios
-const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
-const PERTO_PARA_O_TAPA = 4.5; // metros (mais o raio): com alguém até aqui, de qualquer lado, é tapa e não peito
+const ALCANCE_DO_TAPA = 4.2; // metros (mais o raio do bicho) que a mão de borracha alcança
+const PERTO_PARA_O_TAPA = 5.2; // metros (mais o raio): com alguém até aqui, de qualquer lado, é tapa e não peito
 const ANGULO_DO_GOLPE = 0.87; // radianos (~50°) para cada lado da frente
 const ANGULO_COLADO_NO_CORPO = Math.PI / 2; // encostado nele vale até de lado, nunca nas costas
 const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
-const ESTICADA_MAXIMA = 7;
+const ESTICADA_MAXIMA = 9;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
 // Peito de gorila (versão 1.0.31)

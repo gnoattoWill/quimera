@@ -35,6 +35,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { Z_DA_TRILHA } from './partesDoHub.js';
+import { GIRO_DA_CAMERA, medirPesoIsometrico } from './camera.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { PREMIO_SEM_ESCOLHA } from './premios.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -182,6 +183,7 @@ export function criarArena() {
   });
   const placaDaEscolha = criarPlacaDaEscolha(OPCOES_DOS_MAPAS);
   cena.add(placaDaEscolha.grupo);
+  placaDaEscolha.grupo.rotation.y = GIRO_DA_CAMERA; // de frente para quem joga
   // A macaquinha (versão 1.0.26): vai junto com o modelo da ilha final
   const macaquinha = criarMacaquinha(OPCOES_DOS_MAPAS);
   // A fila de ilhas da cutscene de abertura (versão 1.0.27)
@@ -721,8 +723,9 @@ export function criarArena() {
     // centroDoMar: em volta de quem o mar é desenhado (na abertura, a câmera, que está longe do jogador)
     atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
       nuvens.atualizar(segundosDoQuadro);
-      vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
-      solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
+      const comHorizonte = 1 - medirPesoIsometrico(); // na vista isométrica não há horizonte (versão 1.3.3)
+      vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica') * comHorizonte); // sai junto com o céu dele
+      solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol') * comHorizonte);
       iluminarOEscuro(posicaoDoJogador, segundosDoQuadro);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);
@@ -730,7 +733,7 @@ export function criarArena() {
       const daBarraca = vendedor && ilhas.find(ehDoVendedor);
       if (daBarraca?.grupo.visible) vendedor.atualizar(segundosDoQuadro, posicaoDoJogador.x - daBarraca.x, posicaoDoJogador.z - daBarraca.z);
       ilhasDaAbertura.atualizar(segundosDoQuadro);
-      if (camera) fila.atualizar(camera);
+      fila.atualizar();
       tempoDaFase += segundosDoQuadro;
       if (fase === 'subindo') {
         let fracao = 0; // a da última

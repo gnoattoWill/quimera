@@ -10,7 +10,7 @@ import { CENA_DO_FINAL, CENA_DO_PIQUENIQUE } from './historia.js';
 import { criarBananaSolta } from './banana.js';
 import { criarEstadoDaAnimacao, animarPersonagem, limitarDobraDosCotovelos, alcancarPonto } from './animacaoDoPersonagem.js';
 import { definirExpressao } from './personagem.js';
-import { enquadrarLivre } from './camera.js';
+import { enquadrarLivre, lerEnquadramento } from './camera.js';
 import { tocarBeijo, tocarEstrelaAparecendo, tocarMacaco, tocarTapa } from './sons.js';
 
 // ===== Valores para ajustar testando =====
@@ -308,8 +308,7 @@ export function criarCenasDeChegada(opcoes, soltarCoracoesNoMundo) {
       tempo = tempoAntes = -tempoAteAsMarcas;
       segundos = 0;
       // A câmera sai de onde está, sem corte
-      posicaoDaCamera.copy(camera.position);
-      alvoDaCamera.copy(camera.getWorldDirection(noMundo)).multiplyScalar(4).add(camera.position);
+      lerEnquadramento(posicaoDaCamera, alvoDaCamera);
     },
     // Depois do fim continua (parados, respirando), atrás da tela do fim
     atualizar(segundosDoQuadro) {

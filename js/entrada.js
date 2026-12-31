@@ -7,6 +7,7 @@
 // - Deslizar: movimento rápido e curto, e o dedo sai logo.
 // - Pinça: os DOIS dedos se movem em sentidos contrários, sem nenhum andando antes. Vira zoom.
 // Nas telas sem joystick (hub, visualizador) só o primeiro dedo faz gestos, e o segundo vira pinça.
+import { GIRO_DA_CAMERA } from './camera.js';
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
@@ -22,7 +23,7 @@ const RAIO_MAXIMO_DO_JOYSTICK = 60; // em pixels: até onde o pino pode ir
 const ZONA_MORTA = 0.15; // movimentos menores que isso são ignorados (evita tremidas)
 
 // Estado lido pelo resto do jogo a cada quadro.
-// direcaoX: -1 (esquerda) a 1 (direita). direcaoY: -1 (para cima na tela) a 1 (para baixo).
+// direcaoX e direcaoY: para onde andar no mapa (x e z), com tamanho de 0 a 1.
 export const joystick = {
   estaAtivo: false,
   direcaoX: 0,
@@ -283,8 +284,11 @@ function moverJoystick(deslocamentoX, deslocamentoY) {
     joystick.direcaoX = 0;
     joystick.direcaoY = 0;
   } else {
-    joystick.direcaoX = deslocamentoX / RAIO_MAXIMO_DO_JOYSTICK;
-    joystick.direcaoY = deslocamentoY / RAIO_MAXIMO_DO_JOYSTICK;
+    // Da tela para o mapa, que aparece na diagonal (versão 1.3.3): para cima na tela é para o fundo da vista
+    const naTelaX = deslocamentoX / RAIO_MAXIMO_DO_JOYSTICK;
+    const naTelaY = deslocamentoY / RAIO_MAXIMO_DO_JOYSTICK;
+    joystick.direcaoX = naTelaX * Math.cos(GIRO_DA_CAMERA) + naTelaY * Math.sin(GIRO_DA_CAMERA);
+    joystick.direcaoY = naTelaY * Math.cos(GIRO_DA_CAMERA) - naTelaX * Math.sin(GIRO_DA_CAMERA);
   }
 }
 

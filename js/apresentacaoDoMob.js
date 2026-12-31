@@ -15,6 +15,7 @@
 // Quem chama (telaDeMissao.js) para de atualizar o resto do jogo enquanto estaApresentando() e
 // faz os efeitos (som, partículas, texto) pelo que atualizarApresentacao devolve.
 import * as THREE from 'three';
+import { GIRO_DA_CAMERA } from './camera.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DA_APRESENTACAO = 3.4; // segundos
@@ -35,7 +36,7 @@ const APROXIMACAO_NO_FIM = 0.7; // ...e continua chegando devagar
 const SAIDA_DA_AGUA = 0.55; // segundos: a câmera chega na água e o bicho salta
 const IMPACTO_DEPOIS_DO_MAR = 1.7; // segundos: cai na ilha (o arco dura ~1,15 s, meio em câmera lenta)
 const ALTURA_DO_PULO_DO_MAR = 2.4; // metros acima da linha reta, no meio do arco
-const PERTO_DO_BICHO = 9; // quanto a mira da câmera segue o bicho voando (maior = mais grudada)
+const PERTO_DO_BICHO = 12; // quanto a mira da câmera segue o bicho voando (maior = mais grudada)
 const DEPOIS_DO_IMPACTO = COMECO_DA_SAIDA - MOMENTO_DO_IMPACTO; // o resto da cena é igual
 const TEMPO_DA_SAIDA = DURACAO_DA_APRESENTACAO - COMECO_DA_SAIDA;
 // ========================================
@@ -130,7 +131,8 @@ export function medirFocoNoAlvo(apresentacao) {
 // Giro da câmera em volta do alvo: anda devagar a cena toda
 export function medirGiroDaCamera(apresentacao) {
   const fracao = THREE.MathUtils.clamp(apresentacao.tempo / apresentacao.duracao, 0, 1);
-  return GIRO_DA_CAMERA_NO_COMECO + (GIRO_DA_CAMERA_NO_FIM - GIRO_DA_CAMERA_NO_COMECO) * fracao;
+  const doLado = apresentacao.modelo ? GIRO_DA_CAMERA : 0; // o bicho, do mesmo lado que na luta; as ilhas, de frente
+  return doLado + GIRO_DA_CAMERA_NO_COMECO + (GIRO_DA_CAMERA_NO_FIM - GIRO_DA_CAMERA_NO_COMECO) * fracao;
 }
 
 // Distância da câmera (1 = normal): longe → soco para perto no impacto → chega mais devagar

@@ -1105,7 +1105,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizarMobPego(combate, jogador);
     definirExpressao(jogador.juntas.rosto, 'feliz');
     mapa.atualizarCenario(position, segundos, camera);
-    enquadrarComemoracao(camera, position, comemoracaoDaIlha.medirAproximacao(), segundos);
+    enquadrarComemoracao(camera, position, comemoracaoDaIlha.medirAproximacao(), segundos, true);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundos);
     bolha.atualizar(segundos, position, Boolean(combate.temBolha));

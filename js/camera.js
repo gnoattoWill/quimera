@@ -1,17 +1,26 @@
 // Câmera do jogo. Cada momento pede um "enquadramento" (onde a câmera quer estar e para onde
 // quer olhar) e a câmera desliza até lá sem pular.
 //
-// Na fase, a câmera fica atrás e acima do jogador, sempre no mesmo ângulo (até a versão 1.3.1 o
-// chão curvava para baixo ao longe, o "rolling log"). Na tela de início (versão 1.0.3), ela fica
+// Na luta e no hub a visão é ISOMÉTRICA (versão 1.3.3, pedido do dono): na diagonal e do alto, sem as coisas
+// encolherem ao longe, como num tabuleiro. É a mesma câmera, bem de longe e com muito zoom. O norte do mapa fica
+// para cima e para a direita, e o joystick gira junto (entrada.js). As cenas e a loja usam a visão de perto; de uma
+// para a outra, a câmera se afasta e o zoom fecha juntos (pesoIsometrico), sem corte. Na tela de início (versão 1.0.3), ela fica
 // perto e de frente para o macaquinho (enquadrarRostoDoJogador); ao tocar, se afasta devagar até o
 // enquadramento da fase.
 import * as THREE from 'three';
 
 // ----- Enquadramento de jogo -----
-const DISTANCIA_ATRAS = 7;
-const ALTURA_ACIMA = 7.5;
+export const GIRO_DA_CAMERA = Math.PI / 4; // radianos: o quanto ela fica para o lado do sul
+const INCLINACAO = 0.6155; // radianos acima do chão (~35°): a da vista isométrica
+const DISTANCIA_NO_JOGO = 10.7; // metros até o ponto que ela olha
 const ALTURA_DO_ALVO = 1.0; // a câmera mira um pouco acima dos pés
-const MIRA_A_FRENTE = 1.5; // mira à frente do jogador, para ele ficar mais embaixo na tela e mostrar o caminho
+const MIRA_A_FRENTE = 1; // metros para cima na tela: ele fica um pouco mais embaixo, e aparece o caminho
+
+// ----- As duas lentes -----
+const ANGULO_DE_PERTO = 62; // graus. Bem aberto, porque a tela em retrato é estreita
+const ANGULO_ISOMETRICO = 10;
+const PERTO_NO_ISOMETRICO = 45; // metros antes do alvo em que ela começa a desenhar
+const LONGE_DEMAIS = 60; // metros que ela enxerga, a mais do que se afastou
 
 // ----- Tela de início: perto e de frente, para ver o rosto (versão 1.0.3) -----
 const DISTANCIA_NA_FRENTE_NO_INICIO = 1.75; // versão 1.0.6: mais perto, do torso para cima (era 2,6)
@@ -30,7 +39,10 @@ const ZOOM_MAXIMO = 1.6;
 const SUAVIDADE_DO_ZOOM = 10;
 
 // Distância normal entre a câmera e o ponto que ela olha (no jogo, sem zoom)
-const DISTANCIA_PADRAO_DA_CAMERA = Math.hypot(DISTANCIA_ATRAS + MIRA_A_FRENTE, ALTURA_ACIMA - ALTURA_DO_ALVO);
+const DISTANCIA_PADRAO_DA_CAMERA = DISTANCIA_NO_JOGO;
+
+const paraACamera = new THREE.Vector3(Math.sin(GIRO_DA_CAMERA) * Math.cos(INCLINACAO), Math.sin(INCLINACAO), Math.cos(GIRO_DA_CAMERA) * Math.cos(INCLINACAO));
+const tangenteDaMetade = (graus) => Math.tan(THREE.MathUtils.degToRad(graus / 2));
 
 // Vetores criados uma vez só, para não gerar lixo de memória a cada quadro
 const posicaoDesejada = new THREE.Vector3();
@@ -38,6 +50,10 @@ const alvoDesejado = new THREE.Vector3();
 const posicaoAtual = new THREE.Vector3();
 const alvoAtual = new THREE.Vector3();
 
+let pesoIsometrico = 0; // 0 = visão de perto, 1 = isométrica
+let pesoDesejado = 0;
+let lentePulaJunto = true; // no corte, a lente também troca na hora
+let recuo = 0; // metros que a lente afasta a câmera
 let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
@@ -51,8 +67,7 @@ export function tremerCamera(forca) {
 }
 
 export function criarCamera() {
-  // Ângulo de visão mais aberto, porque a tela em retrato é estreita
-  return new THREE.PerspectiveCamera(62, 1, 0.1, 60);
+  return new THREE.PerspectiveCamera(ANGULO_DE_PERTO, 1, 0.1, LONGE_DEMAIS);
 }
 
 // Recebe quanto a pinça mudou desde o último movimento dos dedos.
@@ -85,6 +100,7 @@ export function suavizarZoomDoPulo(alturaDoChao, segundosDesdeUltimoQuadro) {
 // num mapa diferente, onde não faz sentido deslizar do lugar anterior)
 export function pularCameraParaOEnquadramento() {
   precisaPularDireto = true;
+  lentePulaJunto = true;
 }
 
 // Chamar quando o enquadramento mudar (ex.: da tela de início para a fase):
@@ -94,23 +110,23 @@ export function comecarTransicaoDeCamera() {
 }
 
 // Enquadramento de jogo seguindo o jogador
+function porAlvoNoJogador(alvo, { x, y, z }, distancia) {
+  alvo.set(x - Math.sin(GIRO_DA_CAMERA) * MIRA_A_FRENTE * distancia, y + ALTURA_DO_ALVO, z - Math.cos(GIRO_DA_CAMERA) * MIRA_A_FRENTE * distancia);
+}
 export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro) * (1 - APROXIMACAO_NO_PULO.sozinho * zoomDoPulo);
-  // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
-  posicaoDesejada.set(
-    posicaoDoJogador.x,
-    posicaoDoJogador.y + ALTURA_ACIMA * distancia,
-    posicaoDoJogador.z + DISTANCIA_ATRAS * distancia
-  );
-  alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * distancia);
+  porAlvoNoJogador(alvoDesejado, posicaoDoJogador, distancia);
+  posicaoDesejada.copy(alvoDesejado).addScaledVector(paraACamera, DISTANCIA_NO_JOGO * distancia);
+  pesoDesejado = 1;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+const alvoDaOutra = new THREE.Vector3();
+const posicaoDaOutra = new THREE.Vector3();
 // Põe "outraCamera" onde a do jogo vai parar quando só segue o jogador (versão 1.0.63, marNaTela.js)
 export function porCameraNoEnquadramentoDoJogo(outraCamera, posicaoDoJogador) {
-  const { x, y, z } = posicaoDoJogador;
-  outraCamera.position.set(x, y + ALTURA_ACIMA, z + DISTANCIA_ATRAS);
-  outraCamera.lookAt(x, y + ALTURA_DO_ALVO, z - MIRA_A_FRENTE);
+  porAlvoNoJogador(alvoDaOutra, posicaoDoJogador, 1);
+  porLente(outraCamera, alvoDaOutra, posicaoDaOutra.copy(alvoDaOutra).addScaledVector(paraACamera, DISTANCIA_NO_JOGO), 1);
   outraCamera.updateMatrixWorld();
 }
 
@@ -120,6 +136,7 @@ export function porCameraNoEnquadramentoDoJogo(outraCamera, posicaoDoJogador) {
 export function enquadrarRostoDoJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NO_INICIO, posicaoDoJogador.z + DISTANCIA_NA_FRENTE_NO_INICIO);
   alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NO_INICIO, posicaoDoJogador.z);
+  pesoDesejado = 0;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -133,15 +150,18 @@ export function medirEnquadramentoDoRosto(posicaoDoJogador, saidaDaCamera, saida
 export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro) {
   posicaoDesejada.copy(posicao);
   alvoDesejado.copy(alvo);
+  pesoDesejado = 0;
   precisaPularDireto = true;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
 // No hub: parada, de frente para uma ilha; o centro muda quando se desliza
 const RAPIDEZ_NO_HUB = 1.5; // em relação ao tempo do jogo
+const DISTANCIA_NO_HUB = 12.1;
 export function enquadrarIlhaDoHub(camera, x, segundosDesdeUltimoQuadro) {
-  posicaoDesejada.set(x, 6.2, 9.2);
-  alvoDesejado.set(x, 0.9, -1.7);
+  alvoDesejado.set(x - 1, 0.9, 1.1);
+  posicaoDesejada.copy(alvoDesejado).addScaledVector(paraACamera, DISTANCIA_NO_HUB);
+  pesoDesejado = 1;
   moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_NO_HUB);
 }
 // Loja do vendedor: desliza até a barraca. O lugar fica na metade de cima da
@@ -151,27 +171,27 @@ const MIRA_ABAIXO_NA_LOJA = 0.17; // idem
 export function enquadrarNaLoja(camera, x, y, z, distancia, giro, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(x + Math.sin(giro) * distancia, y + distancia * ALTURA_DA_CAMERA_NA_LOJA, z + Math.cos(giro) * distancia);
   alvoDesejado.set(x, y - distancia * MIRA_ABAIXO_NA_LOJA, z);
+  pesoDesejado = 0;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
 // Comemoração da captura (versão 1.0.10, comemoracaoDaCaptura.js): aproximacao vai de 0 (lugar de
-// jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido). Também a do fim da ilha (comemoracaoDaIlha.js)
+// jogo) a 1 (perto, mirando o macaquinho e o bicho erguido). Também a do fim da ilha (comemoracaoDaIlha.js), que vem
+// para a visão de perto, de frente, com o mar atrás (vemParaPerto)
 const DISTANCIA_NA_COMEMORACAO = 4.2;
 const ALTURA_NA_COMEMORACAO = 2.6;
 const ALTURA_DO_ALVO_NA_COMEMORACAO = 1.4;
-export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segundosDesdeUltimoQuadro) {
+export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segundosDesdeUltimoQuadro, vemParaPerto = false) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
-  const misturar = (longe, perto) => longe + (perto - longe) * aproximacao;
-  posicaoDesejada.set(
-    posicaoDoJogador.x,
-    posicaoDoJogador.y + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_COMEMORACAO),
-    posicaoDoJogador.z + misturar(DISTANCIA_ATRAS * distancia, DISTANCIA_NA_COMEMORACAO)
-  );
-  alvoDesejado.set(
-    posicaoDoJogador.x,
-    posicaoDoJogador.y + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_COMEMORACAO),
-    posicaoDoJogador.z + misturar(-MIRA_A_FRENTE * distancia, 0)
-  );
+  const { x, y, z } = posicaoDoJogador;
+  porAlvoNoJogador(alvoDesejado, posicaoDoJogador, distancia);
+  posicaoDesejada.copy(alvoDesejado).addScaledVector(paraACamera, DISTANCIA_NO_JOGO * distancia);
+  alvoPerto.set(x, y + ALTURA_DO_ALVO_NA_COMEMORACAO, z);
+  if (vemParaPerto) posicaoPerto.set(x, y + ALTURA_NA_COMEMORACAO, z + DISTANCIA_NA_COMEMORACAO);
+  else posicaoPerto.copy(alvoPerto).addScaledVector(paraACamera, DISTANCIA_NA_COMEMORACAO);
+  posicaoDesejada.lerp(posicaoPerto, aproximacao);
+  alvoDesejado.lerp(alvoPerto, aproximacao);
+  pesoDesejado = vemParaPerto ? 1 - aproximacao : 1;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -188,23 +208,18 @@ const ALTURA_NAS_ILHAS = 2.4;
 const ALTURA_DO_ALVO_NAS_ILHAS = -0.75;
 export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY, centroZ, foco, giro, aproximacao, tamanho, segundosDesdeUltimoQuadro, ehDasIlhas = false) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
-  const misturar = (longe, perto) => longe + (perto - longe) * foco;
-  const meioX = misturar(posicaoDoJogador.x, centroX);
-  const meioY = misturar(posicaoDoJogador.y, centroY);
-  const meioZ = misturar(posicaoDoJogador.z, centroZ);
   const distanciaPerto = DISTANCIA_NA_APRESENTACAO * aproximacao * tamanho;
-  const atrasX = misturar(0, Math.sin(giro) * distanciaPerto);
-  const atrasZ = misturar(DISTANCIA_ATRAS * distancia, Math.cos(giro) * distanciaPerto);
-  posicaoDesejada.set(
-    meioX + atrasX,
-    meioY + misturar(ALTURA_ACIMA * distancia, (ehDasIlhas ? ALTURA_NAS_ILHAS : ALTURA_NA_APRESENTACAO) * tamanho),
-    meioZ + atrasZ
+  porAlvoNoJogador(alvoDesejado, posicaoDoJogador, distancia);
+  posicaoDesejada.copy(alvoDesejado).addScaledVector(paraACamera, DISTANCIA_NO_JOGO * distancia);
+  posicaoPerto.set(
+    centroX + Math.sin(giro) * distanciaPerto,
+    centroY + (ehDasIlhas ? ALTURA_NAS_ILHAS : ALTURA_NA_APRESENTACAO) * tamanho,
+    centroZ + Math.cos(giro) * distanciaPerto,
   );
-  alvoDesejado.set(
-    meioX,
-    meioY + misturar(ALTURA_DO_ALVO, (ehDasIlhas ? ALTURA_DO_ALVO_NAS_ILHAS : ALTURA_DO_ALVO_NA_APRESENTACAO) * tamanho),
-    meioZ + misturar(-MIRA_A_FRENTE * distancia, 0)
-  );
+  alvoPerto.set(centroX, centroY + (ehDasIlhas ? ALTURA_DO_ALVO_NAS_ILHAS : ALTURA_DO_ALVO_NA_APRESENTACAO) * tamanho, centroZ);
+  posicaoDesejada.lerp(posicaoPerto, foco);
+  alvoDesejado.lerp(alvoPerto, foco);
+  pesoDesejado = 1 - foco;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -213,36 +228,24 @@ export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para
 // os lados pesa mais). O tamanho do alvo (raio) entra na folga, para o chefe grande caber.
 // A pinça só vale enquanto os dois ainda cabem: nunca corta o alvo para fora da tela.
-const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal
-const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na distância normal
+// Metros do chão que aparecem na distância normal, medidos na tela: para cada lado, e para cima ou para baixo
+const MEIA_LARGURA_VISIVEL = 2.7;
+const MEIA_PROFUNDIDADE_VISIVEL = 7;
 const FOLGA_NAS_BORDAS_NA_MIRA = 0.9; // metros em volta dos dois: perto, a câmera quase não recua
 const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
 // Chefe tonto (versão 1.0.58, pedido do dono: "dê um zoom enquanto o personagem se aproxima do chefe
-// pra mostrar ele apanhando"): a câmera desce e chega perto conforme a distância entre os dois, e
-// gira um pouco para o macaquinho não tapar a cara do chefe.
+// pra mostrar ele apanhando"): a câmera chega perto conforme a distância entre os dois.
 const ZOOM_COMECA = 9; // metros entre o jogador e o corpo do chefe (5,5 até a versão 1.0.60)
 const ZOOM_CHEIO = 2.5; // (era 1,4)
 // Bem mais perto desde a versão 1.0.61 (pedido do dono): eram 4,4 + 1,6 por metro de raio + 0,8
 const PERTO_DO_CHEFE = { base: 2.5, porRaio: 1.1, porSeparacao: 0.95 };
 const RAPIDEZ_DO_ZOOM_NO_CHEFE = 4; // por segundo
-const GIRO_NO_CHEFE = 0.55; // radianos: pouco, para o dedo continuar indo para o lado certo
 let zoomNoChefe = 0; // 0 = câmera normal, 1 = perto
-let ladoDoGiro = 1;
 function aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raio) {
-  const deX = posicaoDoJogador.x - alvoX;
-  const deZ = posicaoDoJogador.z - alvoZ;
-  const separacao = Math.hypot(deX, deZ) || 0.001;
-  // Para o lado que separa os dois na tela; quase em linha, fica no lado em que já estava
-  if (Math.abs(deX) > separacao * 0.25) ladoDoGiro = -Math.sign(deX);
-  const giro = (GIRO_NO_CHEFE * ladoDoGiro * deZ) / separacao;
+  const separacao = Math.hypot(posicaoDoJogador.x - alvoX, posicaoDoJogador.z - alvoZ);
   const distancia = PERTO_DO_CHEFE.base + raio * PERTO_DO_CHEFE.porRaio + separacao * PERTO_DO_CHEFE.porSeparacao;
-  const meioX = alvoX + deX * 0.5;
-  const meioZ = alvoZ + deZ * 0.5;
-  // O macaquinho do outro lado: a câmera sobe, para o corpo do chefe não tampar ele
-  const atrasDoChefe = THREE.MathUtils.smoothstep(-deZ / separacao, -0.5, 0.5);
-  const paraTras = distancia * (0.84 - atrasDoChefe * 0.3);
-  posicaoPerto.set(meioX + Math.sin(giro) * paraTras, posicaoDoJogador.y + 0.9 + distancia * (0.54 + atrasDoChefe * 0.42), meioZ + Math.cos(giro) * paraTras);
-  alvoPerto.set(meioX, posicaoDoJogador.y + 0.5 + raio * 0.35, meioZ);
+  alvoPerto.set((posicaoDoJogador.x + alvoX) / 2, posicaoDoJogador.y + 0.5 + raio * 0.35, (posicaoDoJogador.z + alvoZ) / 2);
+  posicaoPerto.copy(alvoPerto).addScaledVector(paraACamera, distancia);
   posicaoDesejada.lerp(posicaoPerto, zoomNoChefe);
   alvoDesejado.lerp(alvoPerto, zoomNoChefe);
 }
@@ -257,17 +260,49 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   const meioX = posicaoDoJogador.x + (alvoX - posicaoDoJogador.x) * paraOAlvo;
   const meioZ = posicaoDoJogador.z + (alvoZ - posicaoDoJogador.z) * paraOAlvo;
   const folga = FOLGA_NAS_BORDAS_NA_MIRA + raioDoAlvo;
-  const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + folga) / MEIA_LARGURA_VISIVEL;
-  const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + folga) / MEIA_PROFUNDIDADE_VISIVEL;
+  const separacaoX = alvoX - posicaoDoJogador.x;
+  const separacaoZ = alvoZ - posicaoDoJogador.z;
+  const deLado = Math.abs(separacaoX * Math.cos(GIRO_DA_CAMERA) - separacaoZ * Math.sin(GIRO_DA_CAMERA));
+  const paraCima = Math.abs(separacaoX * Math.sin(GIRO_DA_CAMERA) + separacaoZ * Math.cos(GIRO_DA_CAMERA));
+  const afastamentoPelosLados = (deLado / 2 + folga) / MEIA_LARGURA_VISIVEL;
+  const afastamentoPelaFrente = (paraCima / 2 + folga) / MEIA_PROFUNDIDADE_VISIVEL;
   const afastamentoParaCaber = Math.min(AFASTAMENTO_MAXIMO_DA_MIRA, Math.max(afastamentoPelosLados, afastamentoPelaFrente));
   const afastamento = Math.max(distancia, afastamentoParaCaber) * (1 - APROXIMACAO_NO_PULO.comAlvo * zoomDoPulo);
-  posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
+  posicaoDesejada.copy(alvoDesejado).addScaledVector(paraACamera, DISTANCIA_NO_JOGO * afastamento);
+  pesoDesejado = 1;
   const ateOCorpo = Math.hypot(alvoX - posicaoDoJogador.x, alvoZ - posicaoDoJogador.z) - raioDoAlvo;
   const zoomPedido = estaApanhando ? THREE.MathUtils.smoothstep(ZOOM_COMECA - ateOCorpo, 0, ZOOM_COMECA - ZOOM_CHEIO) : 0;
   zoomNoChefe += (zoomPedido - zoomNoChefe) * (1 - Math.exp(-RAPIDEZ_DO_ZOOM_NO_CHEFE * segundosDesdeUltimoQuadro));
   if (zoomNoChefe > 0.001) aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raioDoAlvo);
   moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
+// Põe a câmera e a lente: quanto mais fechada, mais longe, para o alvo ficar do mesmo tamanho. Devolve o quanto se afastou
+const direcaoAteACamera = new THREE.Vector3();
+function porLente(camera, alvo, posicao, peso) {
+  const aberta = tangenteDaMetade(ANGULO_DE_PERTO);
+  const fechada = tangenteDaMetade(ANGULO_ISOMETRICO);
+  const tangente = aberta * (fechada / aberta) ** peso;
+  const distancia = posicao.distanceTo(alvo);
+  const daLente = (distancia * aberta) / tangente;
+  direcaoAteACamera.subVectors(posicao, alvo).normalize();
+  camera.position.copy(alvo).addScaledVector(direcaoAteACamera, daLente);
+  camera.lookAt(alvo);
+  camera.fov = THREE.MathUtils.radToDeg(Math.atan(tangente)) * 2;
+  camera.near = Math.max(0.1, daLente - PERTO_NO_ISOMETRICO);
+  camera.far = LONGE_DEMAIS + daLente - distancia;
+  camera.updateProjectionMatrix();
+  return daLente - distancia;
+}
+
+// 0 = visão de perto, 1 = isométrica (não há horizonte: o vulcão e o sol do fundo se escondem)
+export const medirPesoIsometrico = () => pesoIsometrico;
+
+// Onde a câmera estaria com a lente de perto, e para onde olha (as cenas saem daqui)
+export function lerEnquadramento(saidaDaCamera, saidaDoAlvo) {
+  saidaDaCamera.copy(posicaoAtual);
+  saidaDoAlvo.copy(alvoAtual);
 }
 
 // Leva a câmera uma fração do caminho até o enquadramento pedido
@@ -276,6 +311,8 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
     posicaoAtual.copy(posicaoDesejada);
     alvoAtual.copy(alvoDesejado);
     precisaPularDireto = false;
+    if (lentePulaJunto) pesoIsometrico = pesoDesejado;
+    lentePulaJunto = false;
   }
 
   suavidadeAtual += (SUAVIDADE_NO_JOGO - suavidadeAtual) * Math.min(1, RAPIDEZ_PARA_VOLTAR_A_SER_AGIL * segundosDesdeUltimoQuadro);
@@ -283,8 +320,9 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   posicaoAtual.lerp(posicaoDesejada, fracao);
   alvoAtual.lerp(alvoDesejado, fracao);
 
-  camera.position.copy(posicaoAtual);
-  camera.lookAt(alvoAtual);
+  pesoIsometrico += (pesoDesejado - pesoIsometrico) * fracao;
+  if (Math.abs(pesoDesejado - pesoIsometrico) < 0.002) pesoIsometrico = pesoDesejado;
+  recuo = porLente(camera, alvoAtual, posicaoAtual, pesoIsometrico);
   // Tremor de impacto: empurrões aleatórios que somem rápido
   if (forcaDoTremor > 0.001) {
     tremor.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(forcaDoTremor * 2);
@@ -297,7 +335,7 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
 // (tela de início), a neblina acompanha, para o lugar ficar igualmente visível.
 // Recebe as distâncias da neblina com a câmera na distância normal de jogo.
 export function ajustarNeblinaACamera(neblina, inicioBase, fimBase) {
-  const diferencaDeDistancia = posicaoAtual.distanceTo(alvoAtual) - DISTANCIA_PADRAO_DA_CAMERA;
+  const diferencaDeDistancia = posicaoAtual.distanceTo(alvoAtual) - DISTANCIA_PADRAO_DA_CAMERA + recuo;
   neblina.near = Math.max(1, inicioBase + diferencaDeDistancia);
   neblina.far = fimBase + diferencaDeDistancia;
 }
