@@ -8,6 +8,7 @@
 // - Fugindo (o joystick para longe dele), ela solta: o corpo vira para onde ele corre.
 // - No meio de um golpe, o alvo não troca.
 import { estaNaAlturaDoGolpe, JANELA_DO_COMBO } from './combate.js';
+import { obterAlturaDoChao, estaNoAr } from './terreno.js';
 import { medirDesvioDaFrente } from './mobPego.js';
 
 // ===== Valores para ajustar testando =====
@@ -50,6 +51,7 @@ function darNota(combate, jogador, alvo) {
 
 function escolherAlvo(combate, jogador, inimigos, alcance, podeFugir) {
   const posicao = jogador.modelo.position;
+  const alturaDoChao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y); // pulando, ele escolhe onde vai cair
   let melhor = null;
   let menorNota = Infinity;
   for (const alvo of inimigos) {
@@ -57,7 +59,7 @@ function escolherAlvo(combate, jogador, inimigos, alcance, podeFugir) {
     const ehOAtual = alvo === combate.alvoDaMira;
     if (medirFolga(alvo, posicao) > (ehOAtual ? ALCANCE_PARA_SOLTAR : alcance)) continue;
     // O alvo que pula (ou o jogador no ar) não solta a mira
-    if (!ehOAtual && !estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
+    if (!ehOAtual && !estaNaAlturaDoGolpe(alvo, alturaDoChao)) continue;
     if (podeFugir && estaFugindo(combate, posicao, alvo)) continue;
     const nota = darNota(combate, jogador, alvo);
     if (nota >= menorNota) continue;
@@ -77,7 +79,7 @@ function prendeOAlvo({ alvoDaMira: alvo, golpe, tapa }, jogador) {
 // A cada quadro, antes de mover o jogador
 export function atualizarMiraAutomatica(combate, jogador, inimigos) {
   if (prendeOAlvo(combate, jogador)) return;
-  const estaGolpeando = combate.golpe || (combate.tapa && !combate.tapa.ehPeito) || combate.tempoDesdeOGolpe < JANELA_DO_COMBO;
+  const estaGolpeando = estaNoAr(jogador.modelo.position) || combate.golpe || (combate.tapa && !combate.tapa.ehPeito) || combate.tempoDesdeOGolpe < JANELA_DO_COMBO;
   escolherAlvo(combate, jogador, inimigos, estaGolpeando ? ALCANCE_GOLPEANDO : ALCANCE_ANDANDO, !estaGolpeando);
 }
 

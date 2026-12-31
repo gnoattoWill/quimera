@@ -23,7 +23,7 @@
 // avisos ({ aoLigar, aoChegarNaNova }), fazerProximaIlhaSubir(), lerFase(), reiniciar() e
 // atualizarCenario(posicao, segundos).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
-// - toque = tapa ou ataque do bicho da mão; deslizar para cima = pular; para baixo = jogar o bicho;
+// - toque = pular; toque no ar = mergulho, o único golpe (versão 1.3.4); deslizar para baixo = jogar o bicho;
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { esquecerRuidos } from './chefesIlustrados/estilo.js';
@@ -57,16 +57,16 @@ import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
-  criarCamera, enquadrarNaLoja, enquadrarIlhaDoHub, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarNaLoja, enquadrarIlhaDoHub, enquadrarJogador, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
 } from './camera.js';
 import {
   criarApresentacao, comecarApresentacao, estaApresentando, atualizarApresentacao, pararApresentacao, medirFocoNoAlvo,
-  medirGiroDaCamera, medirAproximacaoDaCamera, estaSaindoDaApresentacao, APRESENTACAO_IMPACTO, APRESENTACAO_ACABOU,
+  estaSaindoDaApresentacao, APRESENTACAO_IMPACTO, APRESENTACAO_ACABOU,
   APRESENTACAO_SAIU_DO_MAR,
 } from './apresentacaoDoMob.js';
 import {
-  criarComemoracao, comecarComemoracao, estaComemorando, atualizarComemoracao, pararComemoracao, medirAproximacao,
+  criarComemoracao, comecarComemoracao, estaComemorando, atualizarComemoracao, pararComemoracao,
 } from './comemoracaoDaCaptura.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
@@ -119,20 +119,19 @@ import {
 import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
-  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
+  criarEstadoDeCombate, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
   tentarPular, tentarMergulhar,
 } from './combate.js';
 import {
   atualizarMobPego, capturarMob, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
-  soltarMobPego, acharBichoParaTrocar, trocarBicho,
+  soltarMobPego, trocarBicho, podeSerCapturadoPeloTapa,
 } from './mobPego.js';
+import { PASSO_DO_MERGULHO } from './combos.js';
 import { criarArremessos } from './arremessosDosBichos.js';
 import { criarGolpeEspalhado } from './golpeEspalhado.js';
-import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { atualizarMiraAutomatica, mirarParaGolpear } from './miraAutomatica.js';
-import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
 import { criarRastroDoGolpe, atualizarRastroDoGolpe, limparRastroDoGolpe } from './rastroDoGolpe.js';
 
@@ -197,7 +196,7 @@ const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando es
 const ESPERA_PARA_A_GAIOLA = 0.3; // segundos depois de o chefe cair no mar
 const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.41)
 const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
-const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
+const ALCANCE_DO_MERGULHO_NA_GAIOLA = 2.6; // metros até a borda dela
 const ESPERA_ENTRE_CONFERIR_MARCOS = 0.6; // segundos
 // No hub
 const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a 1ª ilha
@@ -219,7 +218,6 @@ const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela 
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
 const TREMOR_DO_MERGULHO = 0.18; // sem acertar ninguém
-const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 3º golpe do combo
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
 
@@ -289,13 +287,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Quem apanha dos golpes
   let alvosDosGolpes = [];
   let tempoDeCameraLenta = 0;
-  let foiOFimDaFase = false; // a câmera lenta de agora é a do fim de uma fase (a que dá zoom)?
-  function comecarCameraLenta(duracao, ehFimDaFase = false) {
-    foiOFimDaFase = ehFimDaFase || (foiOFimDaFase && tempoDeCameraLenta > 0);
+  function comecarCameraLenta(duracao) {
     tempoDeCameraLenta = Math.max(tempoDeCameraLenta, duracao);
   }
   let inimigosDaIlha = []; // os mobs e os chefes
-  let alvosDoTapa = []; // mobs e chefes
   let estavaPiscando = false;
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const comemoracao = criarComemoracao(); // capturou um bicho: pose e zoom (versão 1.0.10)
@@ -589,11 +584,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let degrauDoGolpe = 0;
   let tempoSemGolpear = 0;
   let golpeDoSomAnterior = null;
-  let tapaDoSomAnterior = null;
 
   // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   // No combo no ar (versão 1.1.26) golpe e tiro o acertam como se ele estivesse no chão: só o pulo comum passa por cima
-  const lerAlturaParaApanhar = () => (combate.comboNoAr ? combate.comboNoAr.deOnde : jogador.modelo.position.y);
+  const lerAlturaParaApanhar = () => jogador.modelo.position.y;
   const contextoDosInimigos = {
     posicaoDoJogador: jogador.modelo.position,
     limiteDoMapa: 0,
@@ -814,7 +808,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // (os dois da lista: o que não está lutando fica escondido e não pode ser acertado)
     const chefes = mapa.chefes || [];
     alvosDosGolpes = [...mapa.mobsDoMapa.mobs, ...chefes, ...(mapa.objetosDestrutiveis?.objetos || [])];
-    alvosDoTapa = [...mapa.mobsDoMapa.mobs, ...chefes];
     inimigosDaIlha = [...mapa.mobsDoMapa.mobs, ...chefes];
   }
 
@@ -866,6 +859,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (estaPiscando) jogador.modelo.visible = Math.floor(combate.tempoSemDano * PISCADAS_POR_SEGUNDO * 2) % 2 === 0;
     else if (estavaPiscando || tempoDesmaiado < 0) jogador.modelo.visible = true;
     estavaPiscando = estaPiscando;
+  }
+
+  // Numa cena que congela o jogo ele não pisca: senão podia ficar invisível até o fim dela (versão 1.3.4)
+  function mostrarJogadorNaCena() {
+    jogador.modelo.visible = true;
   }
 
   // Põe o personagem no ponto de início do mapa, de pé, olhando para o norte
@@ -1060,7 +1058,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // O fim da ilha (versão 1.3.0): ele dança para a câmera, e volta ao hub
   const comemoracaoDaIlha = criarComemoracaoDaIlha({
     aoComecar() {
-      cancelarTapa(combate, jogador);
       combate.golpe = null;
       combate.empurrao = null;
       limparRastroDoGolpe(rastroDoGolpe);
@@ -1105,7 +1102,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizarMobPego(combate, jogador);
     definirExpressao(jogador.juntas.rosto, 'feliz');
     mapa.atualizarCenario(position, segundos, camera);
-    enquadrarComemoracao(camera, position, comemoracaoDaIlha.medirAproximacao(), segundos, true);
+    enquadrarComemoracao(camera, position, comemoracaoDaIlha.medirAproximacao(), segundos);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundos);
     bolha.atualizar(segundos, position, Boolean(combate.temBolha));
@@ -1183,7 +1180,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function abrirLojaDoVendedor() {
     if (!estaAtiva || etapaDaIlha !== 'vendedor' || telaDoVendedor.estaAberta() || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
-    cancelarTapa(combate, jogador);
     const centro = mapa.lerCentroDaIlha();
     porJogadorEm(centro.x + ONDE_SE_COMPRA.x, centro.z + ONDE_SE_COMPRA.z, 0); // ao lado da barraca, virado para a tela
     botaoDoVendedor.hidden = true;
@@ -1340,7 +1336,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
     // Pulando passa por cima da rabada da Moreia
-    jogadorEstaNoAr: () => !combate.comboNoAr && estaNoAr(jogador.modelo.position),
+    jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position),
     lerAlturaParaApanhar,
     // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {
@@ -1382,7 +1378,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     };
     // O golpe que acaba uma fase: câmera lenta
     chefe.eventos.aoAcabarFase = () => {
-      comecarCameraLenta(DURACAO_DA_CAMERA_LENTA, true);
+      comecarCameraLenta(DURACAO_DA_CAMERA_LENTA);
       tremerCamera(0.3);
     };
     chefe.eventos.aoEntrarNaFase = () => {
@@ -1573,19 +1569,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
     tremerCamera(TREMOR_DO_ESTOURO);
   }
-  // O combo no ar (versão 1.1.26)
-  const comboNoAr = criarComboNoAr(jogador, {
-    lerCombate: () => combate,
-    aoSubir() {
-      const { x, y, z } = jogador.modelo.position;
-      nuvensDeFumaca.emitir(x, y + 0.1, z, 0.7);
-    },
-    aoBaterNoChao({ x, z, modelo }) {
-      nuvensDeFumaca.emitir(x, modelo.position.y + 0.1, z, 0.9);
-      ondasDeImpacto.emitir(x, modelo.position.y, z);
-      tremerCamera(0.2);
-    },
-  });
 
   // O giro e o mergulho com o golpe do bicho da mão (versão 1.1.37)
   const golpeEspalhado = criarGolpeEspalhado(jogador, {
@@ -1597,12 +1580,33 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     espirrar: (x, y, z, tamanho) => espirrosDeAgua.emitir(x, y, z, tamanho, true),
   });
 
-  // O mergulho chegou ao chão: a onda no chão; o resto é o golpe do bicho (golpeEspalhado.js)
+  // O mergulho pega um tonto: de mãos vazias, o mais perto; com um bicho na mão, só o da mira (não há acordado perto),
+  // e ele troca
+  function pegarTontoComMergulho() {
+    const { x, z } = jogador.modelo.position;
+    const estaPerto = (mob) => podeSerCapturadoPeloTapa(mob) && Math.hypot(mob.x - x, mob.z - z) - (mob.raio || 0) <= PASSO_DO_MERGULHO.alcance;
+    if (combate.mobPego) {
+      const { alvoDaMira } = combate;
+      if (combate.mobPego.mob.estaPego && alvoDaMira && !alvoDaMira.ehChefe && estaPerto(alvoDaMira)) trocarDeBicho(alvoDaMira);
+      return;
+    }
+    const tonto = acharMaisPerto(mapa.mobsDoMapa.mobs, estaPerto);
+    if (!tonto) return;
+    tocarTapa(); // o estalo da mão
+    capturarMob(combate, jogador, tonto);
+    combate.golpe = null; // o mergulho acaba aqui: vem a comemoração
+    combate.acabouDeCapturar = combate.mobPego?.mob === tonto;
+  }
+
+  // O mergulho chegou ao chão: a onda no chão, a gaiola e o tonto; o resto é o golpe do bicho (golpeEspalhado.js)
   function baterNoChaoComMergulho() {
     const { x, y, z } = jogador.modelo.position;
     ondasDeImpacto.emitir(x, y, z);
-    tocarSplash(true);
+    if (combate.mobPego) tocarSplash(true);
+    else tocarTapa();
     tremerCamera(TREMOR_DO_MERGULHO);
+    if (gaiola.estaFechada() && Math.hypot(gaiola.x - x, gaiola.z - z) - gaiola.raio < ALCANCE_DO_MERGULHO_NA_GAIOLA) gaiola.receberGolpe();
+    pegarTontoComMergulho();
   }
 
   const arremessos = criarArremessos({
@@ -1691,14 +1695,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoRecomecar({ pularCamera: true, voltouDeUmaIlha: true, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
   }
 
-  // Cada golpe novo (tapa ou ataque com o bicho) toca a próxima nota da escala maior; parado um
+  // Cada mergulho toca a próxima nota da escala maior; parado um
   // tempo sem golpear, volta à primeira (versão 1.0.27, pedido do dono)
   function tocarEscadinhaDosGolpes(segundos) {
     const golpeNovo = combate.golpe && combate.golpe !== golpeDoSomAnterior;
-    const tapaNovo = combate.tapa && !combate.tapa.ehPeito && combate.tapa !== tapaDoSomAnterior; // o peito tem o tambor
     golpeDoSomAnterior = combate.golpe;
-    tapaDoSomAnterior = combate.tapa;
-    if (!golpeNovo && !tapaNovo) {
+    if (!golpeNovo) {
       tempoSemGolpear += segundos;
       if (tempoSemGolpear >= TEMPO_PARA_A_ESCADINHA_VOLTAR) degrauDoGolpe = 0;
       return;
@@ -1708,14 +1710,26 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     degrauDoGolpe += 1; // no topo da escala, fica na última nota (sons.js)
   }
 
+  // O chão embaixo dele: a câmera não sobe com o pulo (versão 1.3.4)
+  const chaoDoJogador = { x: 0, y: 0, z: 0 };
+  function lerChaoDoJogador() {
+    const { x, y, z } = jogador.modelo.position;
+    chaoDoJogador.x = x;
+    chaoDoJogador.y = obterAlturaDoChao(x, z, y);
+    chaoDoJogador.z = z;
+    return chaoDoJogador;
+  }
+
   // Comemoração da captura (versão 1.0.10): o resto do jogo fica congelado; o macaquinho faz a
   // pose (parado), o mar continua mexendo e a câmera dá o zoom (comemoracaoDaCaptura.js)
   function atualizarCenaDaComemoracao(segundosDoQuadro) {
+    mostrarJogadorNaCena();
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0, 0); // sai da pose do mergulho
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
     atualizarComemoracao(comemoracao, jogador, combate.mobPego?.mob, segundosDoQuadro);
     definirExpressao(jogador.juntas.rosto, estaComemorando(comemoracao) ? 'feliz' : 'normal');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
-    enquadrarComemoracao(camera, jogador.modelo.position, medirAproximacao(comemoracao), segundosDoQuadro);
+    enquadrarJogador(camera, lerChaoDoJogador(), segundosDoQuadro);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
   }
@@ -1727,6 +1741,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const centro = apresentacao.centro;
     const ehDasIlhas = cenaDaApresentacao === 'ilhas';
     const segundosDoQuadro = segundosDeVerdade * (ehDasIlhas ? RAPIDEZ_DA_CENA : 1); // a câmera e as ilhas, juntas
+    mostrarJogadorNaCena();
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
     pedirLuz(centro.x, centro.z, ehDasIlhas ? LUZ_NAS_ILHAS : LUZ_DA_APRESENTACAO); // no escuro da tinta, quem se apresenta aparece
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
@@ -1755,8 +1770,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (estaSaindoDaApresentacao(apresentacao)) textoDaApresentacao.classList.add('saindo');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
     enquadrarApresentacao(
-      camera, jogador.modelo.position, centro.x, centro.y, centro.z, acabou ? 0 : medirFocoNoAlvo(apresentacao),
-      medirGiroDaCamera(apresentacao), medirAproximacaoDaCamera(apresentacao), apresentacao.tamanho, segundosDoQuadro, ehDasIlhas,
+      camera, lerChaoDoJogador(), centro, acabou ? 0 : medirFocoNoAlvo(apresentacao), cenaDaApresentacao, segundosDoQuadro,
     );
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
@@ -1858,7 +1872,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (tempoDesmaiado >= 0) expressao = 'tonto';
     else if (combate.empurrao) expressao = 'dor';
     else if (combate.tempoAtordoado > 0) expressao = 'tonto';
-    else if (combate.tapa || combate.golpe) expressao = 'bravo';
+    else if (combate.golpe) expressao = 'bravo';
     definirExpressao(jogador.juntas.rosto, expressao);
   }
 
@@ -1994,14 +2008,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function prepararEfeitosDeImpacto() {
     // Acerto: só o tremor da câmera (as marcas de corte, furo, "POW!" e "BUM!" saíram na
     // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
-    combate.aoImpactar = ({ tremor, ehGolpeFinal }) => {
+    combate.aoImpactar = ({ tremor }) => {
       tremerCamera(tremor);
-      if (ehGolpeFinal) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL);
     };
-    combate.aoMergulhar = comboNoAr.mergulhar;
     combate.aoBaterNoChao = baterNoChaoComMergulho;
-    combate.aoGolpeFinal = comboNoAr.jogarNoChao;
-    combate.aoLancar = comboNoAr.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
   }
 
@@ -2017,7 +2027,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     cenas.preparar(encontro.cena);
     encontro.fase = 'passeando';
     encontro.tempo = 0;
-    cancelarTapa(combate, jogador);
     cortarApresentacao();
     tempoAteAOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
@@ -2155,7 +2164,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     telaDeBloqueio.hidden = false;
     mostrarSaldo(saldoDoBloqueio);
     definirJoystickHabilitado(false);
-    cancelarTapa(combate, jogador);
     // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
     jogador.anguloDoCorpo = 0;
     jogador.modelo.rotation.y = 0;
@@ -2399,10 +2407,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para ele seguir a mão
         atualizarMobPego(combate, jogador);
-        // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
-        atualizarTapa(combate, jogador, alvosDoTapa, segundosDesdeUltimoQuadro);
         atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
-        // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
+        // O mergulho acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
         if (combate.acabouDeCapturar) {
           combate.acabouDeCapturar = false;
           contarCaptura();
@@ -2415,7 +2421,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
       cegueira.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
-      comboNoAr.atualizar(segundosDesdeUltimoQuadro);
       golpeEspalhado.atualizar(segundosDesdeUltimoQuadro, segundosDoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
@@ -2431,18 +2436,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // 0.20.69 não piscava)
       piscarAoLevarDano();
 
-      // Versão 1.0.28: na luta com o chefe, a câmera enquadra o jogador e ele; fora dela, o alvo da mira
-      // (voando para o mar ela tem prioridade: o jogador a vê cair)
+      // Com um chefe lutando, a câmera olha entre os dois; senão, só para o jogador (versão 1.3.4: sem seguir a mira)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
-      // Versão 1.0.57: ela fica sempre no chefe (os tiros)
-      const chefeEmDestaque = chefeNaLuta && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
-      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || chefeNaLuta;
-      // Versão 1.0.58 (pedido do dono): no golpe que acaba a fase (a câmera lenta), quanto mais perto o jogador, mais zoom
-      const estaApanhando = alvo?.ehChefe && foiOFimDaFase && tempoDeCameraLenta > 0;
-      const { position: ondeEleEsta } = jogador.modelo;
-      suavizarZoomDoPulo(tempoDesmaiado < 0 ? ondeEleEsta.y - obterAlturaDoChao(ondeEleEsta.x, ondeEleEsta.z, ondeEleEsta.y) : 0, segundosDoQuadro);
-      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
-      else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
+      enquadrarJogador(camera, lerChaoDoJogador(), segundosDoQuadro, chefeNaLuta);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
@@ -2452,7 +2448,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       contarTempoJogado(segundosDoQuadro);
     },
 
-    // Tocar: com um bicho na mão, ataca com ele; sem bicho, dá o tapa (ou bate no peito)
+    // Tocar: pula; no ar, mergulha (versão 1.3.4, pedido do dono: "toque pular e toque no ar mergulho")
     aoTocar() {
       if (estaNaTelaDeInicio) {
         // Na cutscene de abertura, o toque só pula a cena (o próximo começa a partida)
@@ -2476,30 +2472,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (estaApresentando(apresentacao) && cenaDaApresentacao === 'ilhas') pularParaASaida(apresentacao);
       if (estaComemorando(comemoracao) || estaApresentando(apresentacao)) return; // numa cena curta: espera
-      // Gaiola na frente e ao alcance: com um bicho na mão, o toque bate nela
-      if (combate.mobPego && gaiola.estaFechada()) {
-        const posicao = jogador.modelo.position;
-        if (Math.hypot(gaiola.x - posicao.x, gaiola.z - posicao.z) - gaiola.raio < ALCANCE_DO_TOQUE_NA_GAIOLA
-          && medirDesvioDaFrente(jogador.anguloDoCorpo, posicao, gaiola) <= ABERTURA_DO_ARREMESSO) {
-          gaiola.receberGolpe();
-          return;
-        }
-      }
-      if (combate.mobPego) {
-        // Um tonto bem perto, fora do combo: troca (versão 1.1.37)
-        const novo = acharBichoParaTrocar(combate, jogador, mapa.mobsDoMapa.mobs);
-        if (novo) {
-          trocarDeBicho(novo);
-          return;
-        }
+      if (estaNoAr(jogador.modelo.position)) {
         mirarParaGolpear(combate, jogador, inimigosDaIlha);
-        tentarAtacar(combate, jogador);
-        return;
-      }
-      // Mãos vazias: tapa (versão 1.0.4); o bicho acertado é capturado
-      comecarTapa(combate, jogador, inimigosDaIlha);
+        tentarMergulhar(combate, jogador);
+      } else tentarPular(combate, jogador);
     },
-    // Deslizar para cima: pulo (versão 1.0.18, pedido do dono; no lugar da esquiva). Os outros
+    // Deslizar para baixo: joga o bicho no inimigo (versão 1.0.29). Desde a versão 1.3.4 o pulo é o toque. Os outros
     // lados não fazem nada. Voltar ao início é só pela barra do menu (versão 0.20.35).
     // No hub, para os lados: a ilha vizinha (versão 1.0.53)
     aoArrastar(deslocamentoX) {
@@ -2514,17 +2492,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaApresentando(apresentacao) || comemoracaoDaIlha.estaAcontecendo() || tempoVoltandoAoHub >= 0) return;
-      // Para baixo com o bicho na mão: no ar, mergulha (versão 1.1.31); no chão, joga o bicho no inimigo (versão 1.0.29)
-      if (nomeDaDirecao === 'baixo') {
-        if (estaComemorando(comemoracao)) return;
-        if (estaNoAr(jogador.modelo.position)) {
-          mirarParaGolpear(combate, jogador, inimigosDaIlha);
-          tentarMergulhar(combate, jogador);
-        } else jogarBichoNoInimigo();
-        return;
-      }
-      if (nomeDaDirecao !== 'cima') return;
-      tentarPular(combate, jogador);
+      if (nomeDaDirecao !== 'baixo' || estaComemorando(comemoracao) || estaNoAr(jogador.modelo.position)) return;
+      jogarBichoNoInimigo();
     },
 
     aoFazerPinca(fator) {

@@ -262,3 +262,4 @@
   - [x] **Versão 1.3.1:** hub só com as duas ilhas; saem a casa, as melhorias, os bilhetes, a decoração e as conchas (GDD 9.3.1).
   - [x] **Versão 1.3.2:** correção da Moreia na sala de testes (GDD 9.3.2); mundo plano, sem o rolling log, e mira automática melhor (GDD 9.3.3).
   - [x] **Versão 1.3.3:** visão isométrica na luta e no hub, e mira automática com mais alcance (GDD 9.3.4).
+  - [x] **Versão 1.3.4:** tocar pula, tocar no ar mergulha (o único golpe), câmera sem zoom e defeitos de imagem (GDD 9.3.5).

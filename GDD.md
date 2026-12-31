@@ -260,6 +260,7 @@
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
+| **Desde a versão 1.3.4 (9.3.5): tocar no chão pula, tocar no ar mergulha; o resto desta tabela é histórico** | |
 | Toque (chão ou ar) | **F**: golpe; toques seguidos formam os **combos** (ver 9.2) |
 | Deslizar para baixo, com bicho na mão | **desde a versão 1.0.29 (9.0.27): joga o bicho no inimigo** (sem inimigo perto, no mar). Segurar não joga mais. Antes: |
 | Segurar o toque, com bicho na mão | **joga o bicho no mar** (versão 1.0.12, 9.0.11). Desde a versão 1.0.13 (9.0.12): dedo parado 0,35 s começa o **preparo** e **soltar joga**. De mãos vazias segurar não faz nada (soltar conta como toque) |
@@ -512,6 +513,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.3.5 Só o mergulho golpeia, e câmera firme (versão 1.3.4, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Gestos na luta:** **tocar pula** e **tocar no ar mergulha**. Deslizar para baixo no chão joga o bicho da mão. Deslizar para cima e deslizar no ar não fazem nada.
+- **O mergulho é o único golpe** (decisão do dono): saíram o tapa, os 4 golpes, o giro, o combo no ar e o lançamento. Ele vai até o alvo da mira, cai ao lado dele e acerta todos em volta.
+- **Dano:** mão vazia 9, em bicho e em chefe; com um bicho na mão, 15 em bicho e 30 em chefe, e o golpe do bicho se espalha no chão. Os prêmios de golpe continuam somando.
+- **Capturar:** quatro mergulhos de mão vazia deixam o bicho tonto, e o próximo mergulho perto dele o pega. Com a mão cheia, mergulhar num tonto troca de bicho. O mergulho também abre a gaiola do prisioneiro.
+- **Câmera:** a distância não muda mais no pulo, no mergulho, na captura nem com o alvo da mira. Ela só se afasta, devagar, enquanto há chefe. A apresentação dos bichos, dos chefes e das ilhas usa a mesma visão isométrica e só desliza até eles. O fim da ilha e as cenas da macaquinha continuam de perto.
+- **Defeitos de imagem corrigidos:** o macaquinho sumia na captura e nas apresentações; um disco verde-claro tampava a luta quando o chefe apanhava (a baba nascia gigante); o chão riscado e piscando na ponte do hub; o céu cortado na visão isométrica.
+- Código: `aoTocar` em `js/telaDeMissao.js`, `tentarPular` e `tentarMergulhar` em `js/combate.js`, `PASSO_DO_MERGULHO` em `js/combos.js`, `js/camera.js`, `js/reacoesDosChefes.js`, `js/filaDeIlhas.js`, `js/ceu.js`.
+
 ### 9.3.4 Visão isométrica e mira com mais alcance (versão 1.3.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Câmera isométrica** na luta, no hub, na ilha da macaquinha e na sala de testes: na diagonal (45°), do alto (~35°) e sem as coisas encolherem ao longe. Os blocos do chão viram losangos. O norte do mapa fica para cima e para a direita. É a mesma câmera, bem mais longe e com a lente fechada (10°). Código: `js/camera.js`.
 - **De perto, como antes:** abertura, apresentações (bicho, chefe e ilhas), loja do vendedor, comemoração do fim da ilha e cenas do final. De uma visão para a outra a câmera se afasta e a lente fecha juntas, sem corte.

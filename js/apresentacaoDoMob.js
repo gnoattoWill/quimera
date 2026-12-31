@@ -27,11 +27,8 @@ const ALTURA_DO_PULO = 1.4; // metros
 const GIRO_NO_PULO = Math.PI * 2; // uma volta no ar
 const AMASSADO_NO_IMPACTO = 0.35; // o quanto achata ao cair (some em ~0,3 s)
 const CRESCIMENTO_NA_POSE = 0.18; // depois do impacto fica um pouco maior, ameaçador
-const GIRO_DA_CAMERA_NO_COMECO = -0.7; // radianos em volta do alvo (de trás = 0)
-const GIRO_DA_CAMERA_NO_FIM = 0.35;
-const APROXIMACAO_NO_COMECO = 1.3; // a câmera começa mais longe...
-const APROXIMACAO_NO_IMPACTO = 0.8; // ...dá um "soco" para perto no impacto...
-const APROXIMACAO_NO_FIM = 0.7; // ...e continua chegando devagar
+const GIRO_DO_BICHO_NO_COMECO = 0.35; // radianos: ele encara a câmera girando um pouco (0 = de frente)
+const GIRO_DO_BICHO_NO_FIM = -0.35;
 // Pulo do mar (versão 1.0.20)
 const SAIDA_DA_AGUA = 0.55; // segundos: a câmera chega na água e o bicho salta
 const IMPACTO_DEPOIS_DO_MAR = 1.7; // segundos: cai na ilha (o arco dura ~1,15 s, meio em câmera lenta)
@@ -128,22 +125,10 @@ export function medirFocoNoAlvo(apresentacao) {
   return entrada * (1 - saida);
 }
 
-// Giro da câmera em volta do alvo: anda devagar a cena toda
-export function medirGiroDaCamera(apresentacao) {
+// Para onde o bicho olha: a câmera, girando devagar a cena toda
+function medirAnguloDoBicho(apresentacao) {
   const fracao = THREE.MathUtils.clamp(apresentacao.tempo / apresentacao.duracao, 0, 1);
-  const doLado = apresentacao.modelo ? GIRO_DA_CAMERA : 0; // o bicho, do mesmo lado que na luta; as ilhas, de frente
-  return doLado + GIRO_DA_CAMERA_NO_COMECO + (GIRO_DA_CAMERA_NO_FIM - GIRO_DA_CAMERA_NO_COMECO) * fracao;
-}
-
-// Distância da câmera (1 = normal): longe → soco para perto no impacto → chega mais devagar
-export function medirAproximacaoDaCamera(apresentacao) {
-  const tempo = apresentacao.tempo;
-  const impacto = apresentacao.momentoDoImpacto;
-  if (tempo < impacto) return APROXIMACAO_NO_COMECO;
-  const depois = (tempo - impacto) / (apresentacao.comecoDaSaida - impacto);
-  const soco = suavizar((tempo - impacto) / 0.12);
-  return APROXIMACAO_NO_COMECO + (APROXIMACAO_NO_IMPACTO - APROXIMACAO_NO_COMECO) * soco
-    + (APROXIMACAO_NO_FIM - APROXIMACAO_NO_IMPACTO) * THREE.MathUtils.clamp(depois, 0, 1);
+  return GIRO_DA_CAMERA + GIRO_DO_BICHO_NO_COMECO + (GIRO_DO_BICHO_NO_FIM - GIRO_DO_BICHO_NO_COMECO) * fracao;
 }
 
 // A cada quadro da apresentação. Devolve APRESENTACAO_CONTINUA, _IMPACTO (só no quadro em que o
@@ -182,7 +167,7 @@ export function atualizarApresentacao(apresentacao, segundos) {
 function posarAlvo(apresentacao, modelo, tempo) {
   const foco = medirFocoNoAlvo(apresentacao);
   // De frente para a câmera (ela fica atrás, em +z, girando um pouco)
-  const anguloParaACamera = medirGiroDaCamera(apresentacao);
+  const anguloParaACamera = medirAnguloDoBicho(apresentacao);
   const diferenca = Math.atan2(Math.sin(anguloParaACamera - apresentacao.anguloOriginal), Math.cos(anguloParaACamera - apresentacao.anguloOriginal));
   let angulo = apresentacao.anguloOriginal + diferenca * foco;
   let altura = apresentacao.alturaOriginal;
@@ -235,7 +220,7 @@ function posarPulandoDoMar(apresentacao, modelo, tempo) {
   );
   // De frente para a câmera aos poucos, mais uma volta inteira no ar
   const foco = medirFocoNoAlvo(apresentacao);
-  const anguloParaACamera = medirGiroDaCamera(apresentacao);
+  const anguloParaACamera = medirAnguloDoBicho(apresentacao);
   const diferenca = Math.atan2(Math.sin(anguloParaACamera - apresentacao.anguloOriginal), Math.cos(anguloParaACamera - apresentacao.anguloOriginal));
   modelo.rotation.y = apresentacao.anguloOriginal + diferenca * foco + GIRO_NO_PULO * suavizar(fracao);
   const esticado = Math.sin(fracao * Math.PI);
