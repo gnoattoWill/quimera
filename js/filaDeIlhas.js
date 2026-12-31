@@ -33,13 +33,17 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
     const modelo = criarModeloDeBlocos(paleta, opcoes, id, { temArmadilhas: false, temSorteio: false });
     modelo.sortear(i + 1, false, MAPAS_DA_FILA[id]);
     const ponte = i > 0 ? criarPonte(opcoes) : null; // a que vem da ilha da esquerda: a primeira não tem
-    ponte?.escolher(MAPAS_DA_FILA.ponte, () => false);
     const x = coluna * TAMANHO_DO_BLOCO;
     for (const grupo of [modelo.grupo, ...(ponte ? [ponte.grupo] : [])]) {
       grupo.position.x = x;
       cena.add(grupo);
     }
     return { id, coluna, x, paleta, modelo, ponte, estaLiberada: true, temPonte: true };
+  });
+  // A ponte só põe chão onde as duas ilhas não têm: dois na mesma altura piscam um por cima do outro (versão 1.3.4)
+  ilhas.forEach(({ coluna, modelo, ponte }, i) => {
+    const vizinha = ilhas[i - 1];
+    ponte?.escolher(MAPAS_DA_FILA.ponte, (daColuna, daLinha) => modelo.grade.tem(daColuna, daLinha) || vizinha.modelo.grade.tem(daColuna + coluna - vizinha.coluna, daLinha));
   });
   const [primeira, segunda] = ilhas;
   agua.definirFila(primeira.x, COLUNAS_ENTRE_ILHAS * TAMANHO_DO_BLOCO, segunda.x + segunda.ponte.meio.x, segunda.ponte.meio.z, primeira.modelo.mapaDaCosta, segunda.ponte.mapaDaCosta);

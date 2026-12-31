@@ -166,7 +166,7 @@ export function criarGolpeEspalhado(jogador, acoes) {
       const { golpe, mobPego } = acoes.lerCombate();
       atualizarMergulhoDoPeixe(segundosDeVerdade);
       atualizarPoca(segundos);
-      if (!golpe?.acertados || !mobPego) return;
+      if (!golpe?.acertados || !mobPego || golpe.ehDeMaosVazias) return;
       const { mob } = mobPego;
       const { passo } = golpe;
       if (!golpe.jaAcertou) {

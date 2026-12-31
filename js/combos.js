@@ -26,11 +26,12 @@ const criarCombo = (avanco) => [
 // No combo no ar e no pulo comum: os mesmos, com menos passinho
 export const COMBOS = { chao: criarCombo(0.4), ar: criarCombo(0.1) };
 
-// Deslizar para baixo no ar (versão 1.1.31): encolhe, desce de cabeça e bate no chão, em volta toda. O golpe é quando ele
+// Tocar no ar (versão 1.3.4; até a 1.3.3, deslizar para baixo): encolhe, desce de cabeça e bate no chão, em volta toda. O golpe é quando ele
 // chega: "golpe" e "duracao" contam a partir daí
 export const PASSO_DO_MERGULHO = {
-  sequencia: '', pose: 'mergulho', ehMergulho: true, espalha: true, ehFinal: true, peso: 1.5, preparo: 0.13, golpe: 0.14, duracao: 0.5, alcance: 2.3, pausa: 0.09, tremor: 0.28,
-  subida: 2, queda: 27, velocidade: 7, // m/s: o impulso para cima antes, a descida e quanto ele vai para a frente
+  sequencia: '', pose: 'mergulho', ehMergulho: true, espalha: true, ehFinal: true, peso: 2.5, preparo: 0.1, golpe: 0.14, duracao: 0.5, alcance: 2.3, pausa: 0.09, tremor: 0.28,
+  subida: 2, queda: 27, velocidade: 7, // m/s: o impulso para cima antes, a descida e quanto ele vai para a frente, sem alvo
+  velocidadeMaxima: 30, aoLadoDoAlvo: 0.8, // com alvo na mira, cai do lado dele: m/s e metros da borda
 };
 
 // Deslizar para cima depois de um golpe: varre de baixo para cima (só a pose: quem sobe já foi acertado)

@@ -47,6 +47,7 @@ const CODIGO_DOS_VERTICES_DO_DEGRADE = `
   void main() {
     alturaNoCeu = position.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+    gl_Position.z = 0.0; // nunca cortado: a câmera isométrica só desenha de longe (versão 1.3.4)
   }`;
 const CODIGO_DOS_PIXELS_DO_DEGRADE = `
   uniform vec3 corDoAlto;

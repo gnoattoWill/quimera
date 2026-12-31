@@ -122,6 +122,7 @@ function jogarDaBoca(cara, voador, direcao, velocidade, subida, duracao) {
   pontoDaBoca.set(...cara.medidas.boca);
   cara.junta.localToWorld(pontoDaBoca);
   voador.grupo.position.copy(pontoDaBoca);
+  voador.grupo.scale.setScalar(voador.tamanho); // já do tamanho certo: no acerto o jogo para um instante (versão 1.3.4)
   Object.assign(voador, { tempo: 0, duracao, velocidadeX: Math.sin(direcao) * velocidade, velocidadeZ: Math.cos(direcao) * velocidade, velocidadeY: subida });
   voador.grupo.visible = true;
 }
