@@ -3,6 +3,7 @@
 // nela. Desde a versão 1.3.1 (pedido do dono) só há as ilhas dos biomas.
 // A tela de missão decide o que acontece e desenha tudo; aqui ficam a ilha de agora, para onde ele anda, os botões e a dica.
 import * as THREE from 'three';
+import { GIRO_DA_CAMERA } from './camera.js';
 import { moverJogador } from './jogador.js';
 import { acharDirecaoDoCaminho } from './terreno.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './partesDoHub.js';
@@ -13,7 +14,7 @@ const METROS_PARA_TROCAR = 1.7; // arrastou mais que isto: troca de ilha
 const VELOCIDADE_ENTRE_ILHAS = 1.9; // vezes a velocidade normal
 const RAPIDEZ_DE_VIRAR = 9; // parado, ele se vira para a tela (versão 1.1.35, pedido do dono)
 const DISTANCIA_DE_CHEGADA = 0.15; // metros
-const LUGAR_DA_DICA = { altura: 1.5, z: -7 }; // metros: no norte da ilha
+const LUGAR_DA_DICA = { altura: 1.5, paraOFundo: 5 }; // metros: acima dele na tela, no fundo da ilha
 const ESPERA_AO_APARECER = 0.5; // segundos: o segundo toque de quem tocou duas vezes na tela de início não vale
 const MARGEM_DA_DICA = 8; // px da beira da tela
 // =========================================
@@ -131,8 +132,8 @@ export function criarPasseioNoHub({ jogador, camera, contarLiberadas, aoTrocarDe
       }
       moverJogador(jogador, comando, segundos, limiteDoMapa, [], velocidade);
       if (destino || !estaMostrando) return;
-      const falta = Math.atan2(Math.sin(jogador.anguloDoCorpo), Math.cos(jogador.anguloDoCorpo)); // 0 = de frente para a câmera
-      jogador.anguloDoCorpo = falta * Math.exp(-RAPIDEZ_DE_VIRAR * segundos);
+      const doGiro = jogador.anguloDoCorpo - GIRO_DA_CAMERA; // 0 = de frente para a câmera
+      jogador.anguloDoCorpo = GIRO_DA_CAMERA + Math.atan2(Math.sin(doGiro), Math.cos(doGiro)) * Math.exp(-RAPIDEZ_DE_VIRAR * segundos);
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
     },
     // Depois de mexer a câmera
@@ -141,8 +142,8 @@ export function criarPasseioNoHub({ jogador, camera, contarLiberadas, aoTrocarDe
       if (!estaMostrando) return;
       camera.updateMatrixWorld();
       const { x } = PARTES_DO_HUB[indice];
-      const { altura, z } = LUGAR_DA_DICA;
-      pontoNaTela.set(x, altura, z).project(camera);
+      const { altura, paraOFundo } = LUGAR_DA_DICA;
+      pontoNaTela.set(x - paraOFundo * Math.sin(GIRO_DA_CAMERA), altura, Z_DA_TRILHA - paraOFundo * Math.cos(GIRO_DA_CAMERA)).project(camera);
       const meiaLargura = dica.offsetWidth / 2 + MARGEM_DA_DICA;
       const naTela = ((pontoNaTela.x + 1) / 2) * window.innerWidth;
       const pixelX = Math.min(window.innerWidth - meiaLargura, Math.max(meiaLargura, naTela));

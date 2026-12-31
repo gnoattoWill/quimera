@@ -16,7 +16,6 @@ import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 // ===== Valores para ajustar testando =====
 const COR_DO_VULTO = 0x34506a;
 const ESCURO_DO_CHAO = 0x71859c; // multiplica as cores do chão das bloqueadas
-const METROS_QUE_APARECEM = 26; // da câmera, para os lados: as outras não são desenhadas
 const PECA_GANHANDO_COR = 0.35; // fração do tempo: cada pedra e coqueiro dá um pulinho ao ganhar a cor dele
 const PULINHO = 0.28; // quanto a peça cresce no meio dele
 // ========================================
@@ -167,9 +166,9 @@ export function criarFilaDeIlhas({ cena, agua, paletas, opcoes, raioDoRaso, altu
       terminarCores(ilha);
       pintar(ilha, true);
     },
-    atualizar(camera) {
+    atualizar() {
       if (altura <= alturaDoFundo + 0.5) return;
-      for (const ilha of ilhas) mostrar(ilha, Math.abs(ilha.x - camera.position.x) < METROS_QUE_APARECEM);
+      for (const ilha of ilhas) mostrar(ilha, true);
     },
   };
 }

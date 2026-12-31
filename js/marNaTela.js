@@ -52,7 +52,7 @@ export function trazerParaOMarNaTela(ponto, mapa, camera, posicaoDoJogador, dist
     const procurar = (qualCamera, distanciaMaxima) => acharOMaisPerto(ponto, mapa, qualCamera, posicaoDoJogador, distanciaDaPraia, distanciaMaxima, estaLivre);
     if (!procurar(camera, DISTANCIA_QUE_APARECE)) {
       // Com a câmera colada no chefe não há mar na tela: vale o que ela mostra ao voltar para o jogador
-      cameraDepois.projectionMatrix.copy(camera.projectionMatrix);
+      cameraDepois.aspect = camera.aspect;
       porCameraNoEnquadramentoDoJogo(cameraDepois, posicaoDoJogador);
       // Longe de toda praia: a da frente, onde só a parte de cima do espirro aparece
       if (!procurar(cameraDepois, DISTANCIA_QUE_APARECE)) procurar(cameraDepois, Infinity);
