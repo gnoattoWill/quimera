@@ -1,6 +1,6 @@
 // O que o macaquinho e os bichos dividem: ruído, pintura das texturas e os 5 níveis de realismo.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from '../curvatura.js';
+import { escurecerMaterial } from '../escuridao.js';
 
 export const NIVEIS = [{ nome: 'Realista', R: 1 }, { nome: 'Realista suave', R: 0.72 }, { nome: 'Pintado', R: 0.46 }, { nome: 'Ilustrado', R: 0.2 }, { nome: 'Desenho', R: 0 }];
 export const DUAS_VOLTAS = Math.PI * 2;
@@ -54,11 +54,11 @@ export function pintar(W, H, corDoPonto, { R = 0, tipo = 'casco', repeteV = fals
   return { cor: criarTextura(cor, W, H, true, repeteV), normal, brilho: tipo === 'liso' ? null : criarTextura(brilho, W, H, false, repeteV) };
 }
 const TONS = new THREE.DataTexture(new Uint8Array([150, 255]), 2, 1, THREE.RedFormat); TONS.needsUpdate = true;
-export function criarMaterial(pintura, R, { molhado = 0.5, luz = 0.16, usarCurvatura = false, brilhaNoEscuro = luz > 0.3, ...extra } = {}) { // usarCurvatura: nas ilhas o mundo curva; no visualizador e no catálogo, não
-  const curvar = (material) => { if (!brilhaNoEscuro) material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; return usarCurvatura ? aplicarCurvaturaDoMundo(material) : material; }; // SEM_LUZ_PROPRIA: escuridao.js
+export function criarMaterial(pintura, R, { molhado = 0.5, luz = 0.16, usarEscuridao = false, brilhaNoEscuro = luz > 0.3, ...extra } = {}) { // usarEscuridao: nas ilhas; no visualizador e no catálogo, não
+  const preparar = (material) => { if (!brilhaNoEscuro) material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; return usarEscuridao ? escurecerMaterial(material) : material; }; // SEM_LUZ_PROPRIA: escuridao.js
   const aceso = { map: pintura.cor, emissive: 0xffffff, emissiveMap: pintura.cor, emissiveIntensity: misturar(luz * 1.25, luz * 0.35, R) };
-  if (R === 0) return curvar(new THREE.MeshToonMaterial({ ...aceso, gradientMap: TONS, ...extra }));
-  return curvar(new THREE.MeshStandardMaterial({ ...aceso, normalMap: pintura.normal, roughnessMap: pintura.brilho, roughness: pintura.brilho ? misturar(1.1, 0.62, molhado) : misturar(0.6, 0.12, molhado), metalness: 0.04, envMapIntensity: misturar(0.8, 0.8 + molhado, R), ...extra }));
+  if (R === 0) return preparar(new THREE.MeshToonMaterial({ ...aceso, gradientMap: TONS, ...extra }));
+  return preparar(new THREE.MeshStandardMaterial({ ...aceso, normalMap: pintura.normal, roughnessMap: pintura.brilho, roughness: pintura.brilho ? misturar(1.1, 0.62, molhado) : misturar(0.6, 0.12, molhado), metalness: 0.04, envMapIntensity: misturar(0.8, 0.8 + molhado, R), ...extra }));
 }
 export const TINTA = (c, R, tipo = 'casco') => pintar(32, 32, () => c, { R, tipo, repeteV: true });
 

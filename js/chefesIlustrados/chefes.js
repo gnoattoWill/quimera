@@ -28,10 +28,10 @@ const dentesDeCima = (o, corpo, { de, ate = 0.99, n, h, r, ang = 0.95 }) => { //
 // gomosAMais: pontos a mais na espinha, atrás do pescoço (no jogo o corpo é comprido: estica no bote e sobra dentro
 // do buraco). comCenario: o buraco de pedra da demonstração. As medidas (u) são as do corpo curto; noCorpo() converte
 export const desenharPeleRepetida = (u) => { const volta = -u % 1.24; return u >= 0 ? u : volta > 0.62 ? 1.24 - volta : volta; }; // atrás do u = 0 a pintura do corpo vai e volta
-export function criarMoreia(nivel = 4, { gomosAMais = 0, comCenario = true, usarCurvatura = false } = {}) {
+export function criarMoreia(nivel = 4, { gomosAMais = 0, comCenario = true, usarEscuridao = false } = {}) {
   const noCorpo = (u) => (u * 7 + gomosAMais) / (7 + gomosAMais), noDesenho = (u) => (u * (7 + gomosAMais) - gomosAMais) / 7, inicio = -gomosAMais / 7;
   const aneisAMais = []; for (let i = 0; i < gomosAMais * 2; i++) aneisAMais.push([misturar(inicio, 0, i / (gomosAMais * 2))]);
-  const o = abrirOficina('moreia', nivel, 0.7, { usarCurvatura }), grupo = new THREE.Group(), AMARELO = [246, 186, 52], CAFE = [92, 46, 26], CREME = [255, 230, 160];
+  const o = abrirOficina('moreia', nivel, 0.7, { usarEscuridao }), grupo = new THREE.Group(), AMARELO = [246, 186, 52], CAFE = [92, 46, 26], CREME = [255, 230, 160];
   const pele = o.material('pele', 1024, 256, (u, v) => { const q = costasEBarriga(v), c = [...AMARELO], [d1, d2] = celulas(u * 24, v * 9, 4), perto = suave(0.1, 0.24, d2 - d1) * suave(0.2, 0.36, q); mudarCor(c, [255, 150, 40], suave(0.6, 1, q) * 0.6); mudarCor(c, CAFE, perto * 0.94); mudarCor(c, [150, 82, 34], perto * suave(0.35, 0.1, d1) * 0.55); mudarCor(c, CREME, suave(0.3, 0.2, q)); mudarCor(c, [214, 70, 78], suave(0.2, 0.14, q) * suave(0.76, 0.8, u)); if (q < 0.3) mudarCor(c, [226, 160, 90], suave(0.75, 0.95, Math.abs(((u * 26) % 1) - 0.5) * 2) * suave(0.72, 0.68, u) * 0.6); return c; });
   const corpo = new Corpo(pele, { lados: 12, larguras: [[0, 0.36, 0.42], [0.3, 0.38, 0.46], [0.55, 0.36, 0.42], [0.72, 0.37, 0.4, 0.3], [0.82, 0.33, 0.3, 0.13], [0.93, 0.21, 0.17, 0.07], [1, 0.14, 0.12, 0.05]].map(([u, ...raios]) => [noCorpo(u), ...raios]), lerTextura: (u) => desenharPeleRepetida(noDesenho(u)),
     aneis: [...aneisAMais, [0], [0.12], [0.24], [0.36], [0.46], [0.56], [0.64], [0.7], [0.76], [0.82], [0.88], [0.94], [1], [1, 0.02, 0.02]].map(([u, ...resto]) => [noCorpo(u), ...resto]) }); grupo.add(corpo.grupo);

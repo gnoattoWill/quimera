@@ -1,6 +1,6 @@
 // O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
-import { ALTURA_DA_SOMBRA, criarMaterialCurvado } from './curvatura.js';
+import { ALTURA_DA_SOMBRA, criarMaterialDeMancha } from './manchaNoChao.js';
 import { montarPersonagem } from './personagem.js';
 import { porEixoDoGolpeNaMao } from './combos.js';
 import { seguirOChao } from './terreno.js';
@@ -22,7 +22,7 @@ export function criarJogador() {
   // Sombra redonda simples no chão (bem mais leve que sombra de verdade)
   const sombra = new THREE.Mesh(
     new THREE.CircleGeometry(0.45, 8),
-    criarMaterialCurvado({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false })
+    criarMaterialDeMancha(0x000000, 0.4)
   );
   sombra.rotation.x = -Math.PI / 2;
   sombra.position.y = ALTURA_DA_SOMBRA;
@@ -42,7 +42,7 @@ export function criarJogador() {
 
 // Monta o corpo do jogador: o macaquinho
 export function vestirJogador(jogador) {
-  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true });
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarEscuridao: true });
   porEixoDoGolpeNaMao(jogador.juntas);
 }
 

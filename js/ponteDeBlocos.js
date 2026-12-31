@@ -16,7 +16,7 @@ const costasGuardadas = new WeakMap(); // uma para cada desenho de ponte
 export function criarPonte(opcoes) {
   const grupo = new THREE.Group();
   const malha = new THREE.Mesh(new THREE.BufferGeometry(), obterMaterial(0xffffff, opcoes, { degrade: true }));
-  malha.frustumCulled = false; // a curvatura mexe nos pontos
+  malha.frustumCulled = false; // o chão é redesenhado a cada ilha: a caixa guardada não vale
   grupo.add(malha);
   const ponte = {
     grupo,

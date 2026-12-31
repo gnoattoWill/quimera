@@ -10,7 +10,7 @@
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
 // nada é criado durante o jogo.
 import * as THREE from 'three';
-import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';

@@ -4,7 +4,6 @@
 // na placa de vídeo): cada fogo é um desenho só, e nada é criado durante o jogo.
 // O recorte das chamas vem de uma textura de ruído (manchas sorteadas, sem emenda), feita uma vez.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const LABAREDAS = 46;
@@ -91,7 +90,6 @@ const VERTICE = `
     float tamanho = mix( 0.17, 0.62 + 0.2 * sorte.z, caminho ) * forca;
     tamanho = mix( tamanho, 0.035 * ( 1.0 - idade * 0.6 ), ehFaisca ) * existe;
     vec4 noMundo = modelMatrix * vec4( ponto, 1.0 );
-    noMundo.y -= medirQuedaDaCurvatura( noMundo.xz );
     vec4 naTela = viewMatrix * noMundo;
     // Sempre de frente para a câmera, esticada para onde o fogo vai
     vec2 rumo = ( viewMatrix * modelMatrix * vec4( 0.0, 0.0, 1.0, 0.0 ) ).xy;
@@ -162,14 +160,14 @@ export function criarFogo(alturaDaBoca) {
   geometriaDoClarao ??= new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
   texturaDoClarao ??= criarTexturaDoClarao();
   const valores = { ruido: { value: ruido }, tempo: { value: 0 }, ateQuando: { value: 0 }, alcance: { value: 1 }, forca: { value: 1 } };
-  const material = aplicarCurvaturaDoMundo(new THREE.ShaderMaterial({
+  const material = new THREE.ShaderMaterial({
     uniforms: valores, vertexShader: VERTICE, fragmentShader: PINTURA, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
-  }));
+  });
   material.customProgramCacheKey = () => 'fogo';
   const chamas = new THREE.Mesh(geometriaDasLabaredas, material);
-  const clarao = new THREE.Mesh(geometriaDoClarao, aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
+  const clarao = new THREE.Mesh(geometriaDoClarao, new THREE.MeshBasicMaterial({
     color: COR_DO_CLARAO, map: texturaDoClarao, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  })));
+  }));
   chamas.frustumCulled = clarao.frustumCulled = false; // o shader tira as labaredas do lugar que a câmera espera
   chamas.renderOrder = 2;
   clarao.position.set(0, 0.1 - alturaDaBoca, -0.4);

@@ -100,7 +100,7 @@ export function criarChuvaDeOndas(cena) {
     ...ONDA_QUE_CAI, corDaPeca: 0xdfeefb, corDaSombra: 0x4a1410, parteSoComASombra: 0.25,
     criarMalha() {
       const onda = new THREE.Mesh(geometria, obterMaterialDaOndaDeChoque());
-      onda.frustumCulled = false; // a curvatura mexe nos pontos
+      onda.frustumCulled = false; // o shader mexe nos pontos
       onda.renderOrder = 2; // depois das sombras no chão
       return onda;
     },

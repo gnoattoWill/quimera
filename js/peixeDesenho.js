@@ -5,7 +5,7 @@
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { escurecerMaterial } from './escuridao.js';
 import { obterMaterialDoContorno, MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO, CONTORNO_DO_CORPO } from './personagem.js';
 import { porCaraGrotesca } from './caraGrotesca.js';
 import { ALTURA_DEITADO, GIRO_COMO_ARMA } from './peixe.js';
@@ -177,11 +177,11 @@ const CARA = {
 };
 
 const semMudar = (material) => material;
-// No mapa (usarCurvatura) os materiais curvam com o mundo. É sempre a própria função, nunca uma nova: ela é a chave
+// No mapa (usarEscuridao) os materiais escurecem com a tinta do polvo. É sempre a própria função, nunca uma nova: ela é a chave
 // de materiaisProntos
-const escolherPreparo = (opcoes) => opcoes.prepararMaterial ?? (opcoes.usarCurvatura ? aplicarCurvaturaDoMundo : semMudar);
+const escolherPreparo = (opcoes) => opcoes.prepararMaterial ?? (opcoes.usarEscuridao ? escurecerMaterial : semMudar);
 // As formas ([geometria, textura, extras] do corpo e das nadadeiras), o casco do contorno e os
-// materiais, um jogo para cada prepararMaterial (com e sem a curvatura do mundo)
+// materiais, um jogo para cada prepararMaterial (com e sem a escuridão)
 let formas = null, casco = null;
 const materiaisProntos = new Map();
 function obterPecas(prepararMaterial) {
@@ -204,7 +204,7 @@ function obterPecas(prepararMaterial) {
 // Chame na tela de carregamento, com as mesmas opções: pinta tudo antes de o jogo começar
 export function prepararPeixeDesenho(opcoes = {}) { criarModeloDoPeixeDesenho(opcoes); }
 
-// opcoes.usarCurvatura: verdadeiro no mapa (usa aplicarCurvaturaDoMundo).
+// opcoes.usarEscuridao: verdadeiro no mapa (usa escurecerMaterial).
 // opcoes.prepararMaterial: outra função que recebe e devolve o material, no lugar dela.
 // Passe sempre a mesma função, não uma nova a cada chamada: é por ela que os materiais são reaproveitados.
 // opcoes.materialUnico: a silhueta, como nos outros modelos.
@@ -217,11 +217,11 @@ export function criarModeloDoPeixeDesenho(opcoes = {}) {
   const bochechas = criarJunta(cabeca, DAS_BOCHECHAS.y, DAS_BOCHECHAS.z);
   modelo.updateMatrixWorld(true);
   const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda, bochechas]);
-  if (!opcoes.materialUnico) pecas.push([casco, obterMaterialDoContorno(opcoes)]); // a silhueta não tem contorno
+  if (!opcoes.materialUnico) pecas.push([casco, obterMaterialDoContorno()]); // a silhueta não tem contorno
   for (const [geometria, material] of pecas) {
     const peca = new THREE.SkinnedMesh(geometria, opcoes.materialUnico ?? material);
     peca.userData.ehContorno = geometria === casco;
-    peca.frustumCulled = false; // o mundo curvo tira a peça do lugar que a câmera espera
+    peca.frustumCulled = false; // os ossos mexem nos pontos
     modelo.add(peca);
     peca.updateMatrixWorld(true);
     peca.bind(esqueleto);

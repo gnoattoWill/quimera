@@ -48,10 +48,10 @@ const pintarCorpo = (R) => pintar(1024, 256, (u, v) => {
 
 // ---------- Montagem ----------
 const guardadas = new Map(); // as pinturas de cada nível são feitas uma vez só
-export function criarTamarutaca(nivel = 4, { usarCurvatura = false } = {}) {
+export function criarTamarutaca(nivel = 4, { usarEscuridao = false } = {}) {
   const { R, nome } = NIVEIS[nivel - 1]; if (!guardadas.has(nivel)) guardadas.set(nivel, new Map()); const minhas = guardadas.get(nivel);
-  const guardar = (chave, fazer) => { if (!minhas.has(chave)) minhas.set(chave, fazer()); return minhas.get(chave); }, TINTA = (c) => guardar('' + c, () => tinta(c, R)), criarMaterial = (pintura, extra) => montarMaterial(pintura, R, { molhado: 0.75, usarCurvatura, ...extra });
-  const oficina = abrirOficina('detalhesDaTamarutaca', nivel, 0.6, { usarCurvatura }), d = abrirDetalhes(oficina, { sobrancelha: criarFaixaDaPele(ESCURO), verruga: criarFaixaDaPele(CLARO), luva: criarFaixaDaPele(VERMELHO, { claro: 0.12, rugas: 0.25 }), boia: (u, v) => { const c = [216, 96, 48]; mudarCor(c, [226, 214, 186], suave(0.7, 0.8, Math.abs(((v * 2) % 1) - 0.5) * 2)); return c; } });
+  const guardar = (chave, fazer) => { if (!minhas.has(chave)) minhas.set(chave, fazer()); return minhas.get(chave); }, TINTA = (c) => guardar('' + c, () => tinta(c, R)), criarMaterial = (pintura, extra) => montarMaterial(pintura, R, { molhado: 0.75, usarEscuridao, ...extra });
+  const oficina = abrirOficina('detalhesDaTamarutaca', nivel, 0.6, { usarEscuridao }), d = abrirDetalhes(oficina, { sobrancelha: criarFaixaDaPele(ESCURO), verruga: criarFaixaDaPele(CLARO), luva: criarFaixaDaPele(VERMELHO, { claro: 0.12, rugas: 0.25 }), boia: (u, v) => { const c = [216, 96, 48]; mudarCor(c, [226, 214, 186], suave(0.7, 0.8, Math.abs(((v * 2) % 1) - 0.5) * 2)); return c; } });
   const grupo = new THREE.Group(), corpo = new THREE.Group(), cabeca = new THREE.Group(); grupo.add(corpo);
   const por = (pai, forma, material) => { const m = new THREE.Mesh(forma, material); m.castShadow = true; m.receiveShadow = false; pai.add(m); return m; };
   const pele = criarMaterial(guardar('corpo', () => pintarCorpo(R))); const tronco = por(corpo, criarCorpo(), pele);

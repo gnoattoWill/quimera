@@ -2,9 +2,9 @@
 // - a forma vem pronta do corpoDoMacaquinho.js; as mãos, do maosDoMacaquinho.js;
 // - o rosto, a máscara de coração, o nariz, o miolo das orelhas e a barriga são PINTADOS na pele pelo shader (o
 //   programa que roda na placa de vídeo): não gastam triângulos. Os desenhos do rosto são do rostoDoMacaco.js;
-// - sombra toon de 2 tons, contorno preto em casco invertido, curvatura e escuridão: os mesmos dos outros modelos.
+// - sombra toon de 2 tons, contorno preto em casco invertido, escuridão: os mesmos dos outros modelos.
 import * as THREE from 'three';
-import { curvarShader } from './curvatura.js';
+import { escurecerShader } from './escuridao.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO } from './personagem.js';
 import { arredondarForma } from './arredondarForma.js';
 import { criarMao } from './maosDoMacaquinho.js';
@@ -197,7 +197,7 @@ const VERTICE_DA_PINTURA = `#include <common>
   varying vec3 lugarNaPele;`;
 
 // Um material por personagem (o rosto de cada um está num momento diferente), mas todos usam o mesmo programa
-function criarMaterialDaPele({ pelo, cara, ehFemea }, rosto, usarCurvatura) {
+function criarMaterialDaPele({ pelo, cara, ehFemea }, rosto, usarEscuridao) {
   const material = new THREE.MeshToonMaterial({ gradientMap: MAPA_DE_SOMBRA_DE_2_TONS });
   const valores = {
     texturaDoCoracao: { value: obterTexturaDoCoracao() }, folhaDoRosto: { value: obterFolhaDoRosto(ehFemea) },
@@ -212,17 +212,16 @@ function criarMaterialDaPele({ pelo, cara, ehFemea }, rosto, usarCurvatura) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FUNCOES_DA_PINTURA)
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pintarPele();');
-    if (usarCurvatura) curvarShader(shader);
+    if (usarEscuridao) escurecerShader(shader);
   };
-  material.customProgramCacheKey = () => 'peleDoMacaquinho' + Boolean(usarCurvatura);
+  material.customProgramCacheKey = () => 'peleDoMacaquinho' + Boolean(usarEscuridao);
   return material;
 }
 
 // Contorno de casco invertido: a mesma pele inflada, preta, desenhada só pelo lado de dentro
-const materiaisDoContorno = new Map();
-function obterMaterialDoContornoDaPele(usarCurvatura) {
-  const chave = Boolean(usarCurvatura);
-  if (materiaisDoContorno.has(chave)) return materiaisDoContorno.get(chave);
+let materialDoContornoDaPele = null;
+function obterMaterialDoContornoDaPele() {
+  if (materialDoContornoDaPele) return materialDoContornoDaPele;
   const material = new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -235,10 +234,9 @@ function obterMaterialDoContornoDaPele(usarCurvatura) {
           vec4 maisLonge = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - 0.16, 1.0);
           gl_Position.z = maisLonge.z / maisLonge.w * gl_Position.w;
         }`);
-    if (usarCurvatura) curvarShader(shader);
   };
-  material.customProgramCacheKey = () => 'contornoDoMacaquinho' + chave;
-  materiaisDoContorno.set(chave, material);
+  material.customProgramCacheKey = () => 'contornoDoMacaquinho';
+  materialDoContornoDaPele = material;
   return material;
 }
 
@@ -260,12 +258,12 @@ export function montarPeleDoMacaquinho(grupo, juntas, aparencia, opcoes) {
   if (opcoes.materialUnico) { porPele(opcoes.materialUnico); return null; } // silhueta: sem rosto e sem contorno
 
   const rosto = criarRosto(aparencia.ehFemea, opcoes.expressao);
-  const pele = porPele(criarMaterialDaPele(aparencia, rosto, opcoes.usarCurvatura));
+  const pele = porPele(criarMaterialDaPele(aparencia, rosto, opcoes.usarEscuridao));
   pele.onBeforeRender = () => {
     atualizarRosto(rosto);
     rosto.giroDoRedemoinho.value = (performance.now() / 1000 * VOLTAS_POR_SEGUNDO_DO_REDEMOINHO) % 1;
   };
-  porPele(obterMaterialDoContornoDaPele(opcoes.usarCurvatura)).userData.ehContorno = true;
+  porPele(obterMaterialDoContornoDaPele()).userData.ehContorno = true;
   return rosto;
 }
 

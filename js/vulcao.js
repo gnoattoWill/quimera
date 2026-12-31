@@ -2,8 +2,8 @@
 // vulcânica, mude gradualmente a skybox também"; decisão: "só visual", com um vulcão soltando
 // fumaça ao fundo).
 // - É um cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco para a
-//   esquerda, com a base escondida no horizonte. Não dá para chegar perto dele.
-// - Enquanto o céu muda (mapaDaArena.js, na passagem para a ilha 3), ele SOBE de trás do horizonte;
+//   esquerda, como uma ilha dentro do mar. Não dá para chegar perto dele.
+// - Enquanto o céu muda (mapaDaArena.js, na passagem para a ilha 3), ele SOBE do mar;
 //   depois fica parado, soltando fumaça pela cratera, com lava brilhando no alto.
 // - A fumaça são bolas facetadas que sobem, crescem, vão com o vento e somem (reaproveitadas).
 // Modelo segundo o MODELAGEM.md: cone facetado de poucos lados, contorno preto e toon de 2 tons.
@@ -11,12 +11,12 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { NIVEL_DO_MAR } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
-const DISTANCIA_DA_CAMERA = 44; // metros na frente da câmera (ela enxerga até 60)
+const DISTANCIA_DA_CAMERA = 52; // metros na frente da câmera (ela enxerga até 60)
 const PARA_O_LADO = -7; // metros para o lado (negativo: esquerda da tela)
-const ANGULO_DA_BASE = -30; // graus abaixo da linha reta: a base fica atrás do horizonte (~-27°)
-const ESCALA_DO_VULCAO = 11; // o modelo tem 1 m de raio na base; ~0,85 m de altura
+const ESCALA_DO_VULCAO = 8; // o modelo tem 1 m de raio na base; ~0,85 m de altura
 const QUANTIDADE_DE_FUMACAS = 8;
 const TEMPO_DE_CADA_FUMACA = 5; // segundos subindo até sumir
 const SUBIDA_DA_FUMACA = 12; // metros
@@ -29,10 +29,10 @@ const COR_DO_VULCAO = 0x3a2c30;
 const COR_DA_LAVA = 0xffb23a;
 const BRILHO_DA_LAVA = 0xff6a10;
 const COR_DA_FUMACA = 0x3e3434;
+const COR_DA_ESPUMA = 0xf2d9cc;
 // =========================================
 
 const ALTURA_DO_MODELO = 0.85; // altura da cratera no modelo
-const tangenteDaBase = Math.tan(THREE.MathUtils.degToRad(ANGULO_DA_BASE));
 
 // Cone de 9 lados com a boca larga e um pouco torta; a cratera é afundada
 const criarConeDoVulcao = () => criarPecaPorAneis([
@@ -58,7 +58,7 @@ const frenteDaCamera = new THREE.Vector3();
 const ladoDaCamera = new THREE.Vector3();
 
 export function criarVulcaoDoFundo() {
-  const opcoes = {}; // sem a curvatura do mundo: ele é posto direto no horizonte
+  const opcoes = {}; // sem a escuridão
   const grupo = new THREE.Group();
   grupo.name = 'vulcaoDoFundo';
   const vulcao = new THREE.Group();
@@ -68,6 +68,10 @@ export function criarVulcaoDoFundo() {
   const materialDaLava = obterMaterial(COR_DA_LAVA, opcoes, { brilho: BRILHO_DA_LAVA });
   vulcao.add(new THREE.Mesh(criarLavaDaCratera(), materialDaLava));
   for (const lado of [-1, 1]) vulcao.add(new THREE.Mesh(criarFileteDeLava(lado)(), materialDaLava));
+
+  // A espuma do mar em volta do pé dele (versão 1.3.2)
+  const espuma = new THREE.Mesh(new THREE.CircleGeometry(ESCALA_DO_VULCAO * 1.13, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: COR_DA_ESPUMA, transparent: true }));
+  grupo.add(espuma);
 
   // Fumaça: bolas facetadas, cada uma com seu material (a transparência muda sozinha)
   const geometriaDaFumaca = new THREE.IcosahedronGeometry(0.5, 0);
@@ -85,11 +89,11 @@ export function criarVulcaoDoFundo() {
 
   return {
     grupo,
-    // A cada quadro. mistura: 0 = escondido atrás do horizonte; 1 = todo à vista
+    // A cada quadro. mistura: 0 = escondido no fundo do mar; 1 = todo à vista
     atualizar(segundos, camera, mistura) {
       grupo.visible = mistura > 0.01;
       if (!grupo.visible || !camera) return;
-      // Na frente da câmera (só na horizontal), um pouco para o lado, com a base no horizonte
+      // Na frente da câmera (só na horizontal), um pouco para o lado, com a base no mar
       camera.getWorldDirection(frenteDaCamera);
       frenteDaCamera.y = 0;
       frenteDaCamera.normalize();
@@ -97,8 +101,11 @@ export function criarVulcaoDoFundo() {
       grupo.position.copy(camera.position)
         .addScaledVector(frenteDaCamera, DISTANCIA_DA_CAMERA)
         .addScaledVector(ladoDaCamera, PARA_O_LADO);
-      // Subindo de trás do horizonte enquanto o céu muda
-      grupo.position.y += DISTANCIA_DA_CAMERA * tangenteDaBase - (1 - mistura) * alturaDaCratera * 1.1;
+      // Subindo do mar enquanto o céu muda
+      const afundado = (1 - mistura) * alturaDaCratera * 1.1;
+      grupo.position.y = NIVEL_DO_MAR - afundado;
+      espuma.position.y = afundado + 0.03; // sempre na linha da água
+      espuma.material.opacity = mistura;
       grupo.rotation.y = Math.atan2(frenteDaCamera.x, frenteDaCamera.z) + Math.PI; // a frente (filetes) para a câmera
       for (const fumaca of fumacas) {
         fumaca.fase = (fumaca.fase + segundos / TEMPO_DE_CADA_FUMACA) % 1;

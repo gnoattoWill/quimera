@@ -4,7 +4,6 @@
 // Cada efeito tem uma "piscina" fixa de peças criadas uma vez só (nada é criado no loop):
 // emitir pega uma peça livre (ou a mais velha) e atualizar anima todas as que estão no ar.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
@@ -48,8 +47,7 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
   const geometria = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const aneis = [];
   for (let i = 0; i < quantidade; i++) {
-    // Curvado com o mundo (rolling log): longe do jogador o anel desce junto com o chão
-    const malha = new THREE.Mesh(geometria, aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ map: textura, transparent: true, depthWrite: false })));
+    const malha = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial({ map: textura, transparent: true, depthWrite: false }));
     malha.visible = false;
     malha.renderOrder = 2;
     aneis.push({ malha, idade: 0, tamanho: 1 });
@@ -193,7 +191,6 @@ export function criarNuvensDeFumaca(desenharBolota = desenharBolotaDeFumaca) {
           for (const bolota of nuvem.bolotas) bolota.sprite.visible = false;
           continue;
         }
-        const quedaDaCurvatura = medirQuedaDaCurvatura(nuvem.x, nuvem.z);
         for (const bolota of nuvem.bolotas) {
           const proporcao = Math.min(1, Math.max(0, (nuvem.idade - bolota.atraso) / VIDA_DA_FUMACA));
           const sprite = bolota.sprite;
@@ -204,7 +201,7 @@ export function criarNuvensDeFumaca(desenharBolota = desenharBolotaDeFumaca) {
           const raio = RAIO_DA_NUVEM * nuvem.tamanho * abertura;
           sprite.position.set(
             nuvem.x + bolota.direcaoX * raio,
-            nuvem.y + (bolota.alturaDaBolota + SUBIDA_DA_FUMACA * proporcao) * nuvem.tamanho - quedaDaCurvatura,
+            nuvem.y + (bolota.alturaDaBolota + SUBIDA_DA_FUMACA * proporcao) * nuvem.tamanho,
             nuvem.z + bolota.direcaoZ * raio,
           );
           sprite.scale.setScalar(TAMANHO_DA_BOLOTA * nuvem.tamanho * (0.4 + 0.6 * abertura));

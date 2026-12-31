@@ -105,15 +105,15 @@ export const corDoOlho = (cores, { fenda, alturaDaFenda = 0.64, realismo }) => (
 // Guarda as pinturas de cada chefe e nível, e facilita montar as peças
 const guardadas = new Map();
 // Peças iguais do mesmo modelo dividem o material: só assim dá para juntá-las (juntarPecas.js)
-// usarCurvatura: ver estilo.js
-export function abrirOficina(chefe, nivel, molhado = 0.7, { usarCurvatura = false } = {}) {
+// usarEscuridao: ver estilo.js
+export function abrirOficina(chefe, nivel, molhado = 0.7, { usarEscuridao = false } = {}) {
   const materiais = new Map(), obterMaterial = (chaveDaPintura, extra, criarPintura) => {
     const chaveDoMaterial = chaveDaPintura + JSON.stringify(extra);
-    if (!materiais.has(chaveDoMaterial)) materiais.set(chaveDoMaterial, criarMaterial(criarPintura(), R, { molhado, usarCurvatura, ...extra }));
+    if (!materiais.has(chaveDoMaterial)) materiais.set(chaveDoMaterial, criarMaterial(criarPintura(), R, { molhado, usarEscuridao, ...extra }));
     return materiais.get(chaveDoMaterial);
   };
   const { R, nome } = NIVEIS[nivel - 1], chave = chefe + nivel; if (!guardadas.has(chave)) guardadas.set(chave, new Map()); const minhas = guardadas.get(chave), guardar = (k, fazer) => { if (!minhas.has(k)) minhas.set(k, fazer()); return minhas.get(k); };
-  const o = { R, nome, usarCurvatura, m: misturar(0.02, 0.12, R),
+  const o = { R, nome, usarEscuridao, m: misturar(0.02, 0.12, R),
     material: (k, W, H, cor, opcoes = {}, extra = {}) => obterMaterial(k, extra, () => guardar(k, () => pintar(W, H, cor, { R, repeteV: true, ...opcoes }))),
     lisa: (c, extra = {}) => obterMaterial('' + c, extra, () => guardar('' + c, () => pintar(32, 32, () => c, { R, repeteV: true }))),
     por: (pai, forma, material) => { const p = new THREE.Mesh(forma, material); p.castShadow = true; pai.add(p); return p; },

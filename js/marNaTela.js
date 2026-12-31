@@ -2,14 +2,13 @@
 // splash quando entra e sai da água"). Quem pula do mar, ou cai nele, usa o pedaço de mar visível mais
 // perto de onde ia pular: assim o espirro d'água nunca acontece atrás da câmera.
 import * as THREE from 'three';
-import { medirQuedaDaCurvatura } from './curvatura.js';
 import { porCameraNoEnquadramentoDoJogo } from './camera.js';
 
 const PONTOS_NA_VOLTA = 60; // quantos lugares da costa são olhados
 const BORDA_DO_LADO = 0.75; // da tela: -1 a 1. Mais para fora, o espirro sai cortado
 const BORDA_DE_BAIXO = -0.6; // a barra de vida fica mais embaixo
 const BORDA_DE_CIMA = 0.9;
-const DISTANCIA_QUE_APARECE = 13.5; // metros do jogador: mais longe, a curva do mundo esconde a água
+const DISTANCIA_QUE_APARECE = 13.5; // metros do jogador: mais longe, o espirro fica pequeno e no alto da tela
 const FOLGA_ENTRE_OS_PULOS = 1.4; // metros entre um bicho e outro
 const noOlharDaCamera = new THREE.Vector3(); // reaproveitados
 const candidato = { x: 0, y: 0, z: 0 };
@@ -17,7 +16,7 @@ const cameraDepois = new THREE.PerspectiveCamera();
 
 function estaNaTela(ponto, camera, posicaoDoJogador, distanciaMaxima = DISTANCIA_QUE_APARECE) {
   if (Math.hypot(ponto.x - posicaoDoJogador.x, ponto.z - posicaoDoJogador.z) > distanciaMaxima) return false;
-  noOlharDaCamera.set(ponto.x, ponto.y - medirQuedaDaCurvatura(ponto.x, ponto.z), ponto.z).applyMatrix4(camera.matrixWorldInverse);
+  noOlharDaCamera.set(ponto.x, ponto.y, ponto.z).applyMatrix4(camera.matrixWorldInverse);
   if (noOlharDaCamera.z > -1) return false; // atrás da câmera
   noOlharDaCamera.applyMatrix4(camera.projectionMatrix);
   return Math.abs(noOlharDaCamera.x) < BORDA_DO_LADO && noOlharDaCamera.y > BORDA_DE_BAIXO && noOlharDaCamera.y < BORDA_DE_CIMA;

@@ -121,7 +121,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular, tentarMergulhar, estaNaAlturaDoGolpe,
+  tentarPular, tentarMergulhar,
 } from './combate.js';
 import {
   atualizarMobPego, capturarMob, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
@@ -131,7 +131,8 @@ import { criarArremessos } from './arremessosDosBichos.js';
 import { criarGolpeEspalhado } from './golpeEspalhado.js';
 import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
-import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
+import { atualizarMiraAutomatica, mirarParaGolpear } from './miraAutomatica.js';
+import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
 import { criarRastroDoGolpe, atualizarRastroDoGolpe, limparRastroDoGolpe } from './rastroDoGolpe.js';
 
@@ -172,7 +173,6 @@ const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // meio mob (GOLPES_PARA_DERROTAR_MOB)
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
 const TREMOR_DO_ESTOURO = 0.35;
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
-const ALCANCE_PARA_SOLTAR_A_MIRA = 3; // metros até a borda: já mirando, solta passando disso (era 5; ALCANCE_DA_MIRA fica em tapa.js)
 const ABERTURA_DO_ARREMESSO = 0.6; // radianos (~35°) para cada lado da frente do corpo
 const NUMERO_ACIMA_DO_GOLPE_NO_CHEFE = 1; // metros acima de onde o golpe pega
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
@@ -332,7 +332,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
   const bolasDeFogo = criarBolasDeFogo(); // o bicho jogado explode ao chegar
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
-  const cenas = criarCenasDeChegada({ usarCurvatura: true }, (x, y, z, quantidade) => coracoes.soltar(x, y, z, quantidade));
+  const cenas = criarCenasDeChegada({ usarEscuridao: true }, (x, y, z, quantidade) => coracoes.soltar(x, y, z, quantidade));
   // Voo do personagem para o mar quando perde (versão 1.0.12)
   const pontoDoNocauteadoNoMar = { x: 0, y: 0, z: 0 }; // versão 1.0.13
   const vooParaOMar = { deX: 0, deY: 0, deZ: 0, ponto: { x: 0, y: 0, z: 0 }, caiu: false };
@@ -1691,32 +1691,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoRecomecar({ pularCamera: true, voltouDeUmaIlha: true, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
   }
 
-  // ---------- Mira automática (GDD 9.4; de volta na versão 1.0.65, mais de perto) ----------
-
-  // O alvo ainda conta: vivo, visível, no mesmo andar e a até "alcance" metros da borda dele
-  function podeMirarEm(alvo, alcance) {
-    if (alvo.podeSerAcertado === false || alvo.capturado || (alvo.modelo && !alvo.modelo.visible)) return false;
-    if (alvo.ehChefe && !combate.mobPego) return false; // de mãos vazias só os bichos importam: o tapa não tira vida dele
-    const posicao = jogador.modelo.position;
-    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) return false;
-    return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
-  }
-
-  // A cada quadro: mantém o alvo enquanto ele estiver perto; senão procura o mais perto
-  function atualizarMiraAutomatica() {
-    if (combate.alvoDaMira && podeMirarEm(combate.alvoDaMira, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
-    const posicao = jogador.modelo.position;
-    combate.alvoDaMira = null;
-    let menorDistancia = Infinity;
-    for (const alvo of inimigosDaIlha) {
-      if (!podeMirarEm(alvo, ALCANCE_DA_MIRA)) continue;
-      const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0);
-      if (distancia >= menorDistancia) continue;
-      menorDistancia = distancia;
-      combate.alvoDaMira = alvo;
-    }
-  }
-
   // Cada golpe novo (tapa ou ataque com o bicho) toca a próxima nota da escala maior; parado um
   // tempo sem golpear, volta à primeira (versão 1.0.27, pedido do dono)
   function tocarEscadinhaDosGolpes(segundos) {
@@ -2414,7 +2388,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
         combate.anguloDoJoystick = controle.direcaoX || controle.direcaoY ? Math.atan2(controle.direcaoX, controle.direcaoY) : null;
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
-        atualizarMiraAutomatica();
+        atualizarMiraAutomatica(combate, jogador, inimigosDaIlha);
         moverJogador(
           jogador, controle, segundosDesdeUltimoQuadro,
           mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
@@ -2518,6 +2492,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           trocarDeBicho(novo);
           return;
         }
+        mirarParaGolpear(combate, jogador, inimigosDaIlha);
         tentarAtacar(combate, jogador);
         return;
       }
@@ -2542,8 +2517,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Para baixo com o bicho na mão: no ar, mergulha (versão 1.1.31); no chão, joga o bicho no inimigo (versão 1.0.29)
       if (nomeDaDirecao === 'baixo') {
         if (estaComemorando(comemoracao)) return;
-        if (estaNoAr(jogador.modelo.position)) tentarMergulhar(combate, jogador);
-        else jogarBichoNoInimigo();
+        if (estaNoAr(jogador.modelo.position)) {
+          mirarParaGolpear(combate, jogador, inimigosDaIlha);
+          tentarMergulhar(combate, jogador);
+        } else jogarBichoNoInimigo();
         return;
       }
       if (nomeDaDirecao !== 'cima') return;

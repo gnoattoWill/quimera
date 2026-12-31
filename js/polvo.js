@@ -51,7 +51,7 @@ function montar(bicho) {
 }
 registrarBichoPintado('polvo', montar);
 
-// opcoes: { usarCurvatura, materialUnico (silhueta) }. Devolve { modelo, partes }
+// opcoes: { usarEscuridao, materialUnico (silhueta) }. Devolve { modelo, partes }
 export const criarModeloDoPolvo = (opcoes = {}) => criarModeloPintado('polvo', opcoes);
 
 // Pose do polvo a cada quadro (valores do mob, mobs.js):

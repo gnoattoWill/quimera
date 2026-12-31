@@ -2,7 +2,6 @@
 // cratera (crateras.js), sobem, crescem, vão com o vento e somem. Os tufos têm cores planas, como as nuvens do céu.
 // O estouro rápido da quebra continua sendo o de efeitosDeParticulas.js. Tudo é criado uma vez e reaproveitado.
 import * as THREE from 'three';
-import { medirQuedaDaCurvatura } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const COLUNAS = 5; // ao mesmo tempo; com todas ocupadas, a nova não sai (nenhuma some no meio)
@@ -77,13 +76,13 @@ export function criarFumacaSubindo() {
           apagar(coluna);
           continue;
         }
-        const { x, y, z, tamanho } = coluna, queda = medirQuedaDaCurvatura(x, z);
+        const { x, y, z, tamanho } = coluna;
         coluna.tufos.forEach(({ sprite, desvioX, desvioZ, giro }, i) => {
           const vida = (coluna.tempo - (i / TUFOS_POR_COLUNA) * TEMPO_SOLTANDO) / VIDA_DO_TUFO;
           sprite.visible = vida > 0 && vida < 1;
           if (!sprite.visible) return;
           const sobe = 1 - (1 - vida) ** 1.6; // depressa no começo
-          sprite.position.set(x + (desvioX + VENTO[0] * vida * vida) * tamanho, y + (0.25 + SUBIDA * sobe) * tamanho - queda, z + (desvioZ + VENTO[1] * vida * vida) * tamanho);
+          sprite.position.set(x + (desvioX + VENTO[0] * vida * vida) * tamanho, y + (0.25 + SUBIDA * sobe) * tamanho, z + (desvioZ + VENTO[1] * vida * vida) * tamanho);
           sprite.scale.setScalar(THREE.MathUtils.lerp(TAMANHO_DO_TUFO[0], TAMANHO_DO_TUFO[1], sobe) * tamanho);
           sprite.material.rotation = giro * (0.4 + vida);
           sprite.material.opacity = OPACIDADE * Math.min(1, vida * 8, (1 - vida) * 2);

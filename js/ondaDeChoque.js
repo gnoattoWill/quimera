@@ -4,7 +4,6 @@
 // some desfiada. Cada soco da rajada é um tiro (projeteis.js, tipo ondaDeChoque), a chuva de socos cai do céu (chuvaDoChefe.js); na investida,
 // uma grande envolve o corpo dela (tamarutaca.js) e é só enfeite.
 import * as THREE from 'three';
-import { curvarShader } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const TAMANHO = 0.48; // a boca do cone fica com uns 0,6 m de raio
@@ -99,7 +98,6 @@ export function obterMaterialDaOndaDeChoque() {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>' + VARIAVEIS + RUIDO)
       .replace('#include <opaque_fragment>', NA_COR);
-    curvarShader(shader);
   };
   materialDaOnda.customProgramCacheKey = () => 'ondaDeChoque';
   return materialDaOnda;

@@ -62,5 +62,5 @@ function montar(objeto) {
   objeto.peca('coco', [416, 0, 96, 96], { f: bola, colunas: 7, linhas: 4, traco: 1.25, onde: cocos, pintar: pintarCoco });
 }
 
-// opcoes: { usarCurvatura, materialUnico }. O pé fica em y = 0
+// opcoes: { usarEscuridao, materialUnico }. O pé fica em y = 0
 export const criarCoqueiro = (opcoes = {}) => criarObjetoPintado('coqueiro', montar, opcoes);

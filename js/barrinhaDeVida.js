@@ -6,7 +6,6 @@
 // - Só aparece com o mob ferido; cheia (ou nocauteado, que mostra as estrelinhas) fica escondida.
 // Uma geometria e 2 materiais para todas; cada mob ganha só o grupo dele (criado uma vez).
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const LARGURA = 0.9; // metros
@@ -27,8 +26,8 @@ const quaternionDoPai = new THREE.Quaternion();
 export function criarBarrinhaDeVida(modelo, alturaNoModelo, escalaDoModelo = 1) {
   geometria ??= new THREE.PlaneGeometry(1, 1);
   const configuracao = { transparent: true, depthTest: false, depthWrite: false };
-  materialDoFundo ??= aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ ...configuracao, color: COR_DO_FUNDO }));
-  materialDaVida ??= aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ ...configuracao, color: COR_DA_VIDA }));
+  materialDoFundo ??= new THREE.MeshBasicMaterial({ ...configuracao, color: COR_DO_FUNDO });
+  materialDaVida ??= new THREE.MeshBasicMaterial({ ...configuracao, color: COR_DA_VIDA });
   const grupo = new THREE.Group();
   grupo.position.y = alturaNoModelo;
   grupo.scale.setScalar(1 / escalaDoModelo);

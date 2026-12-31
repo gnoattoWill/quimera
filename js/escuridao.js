@@ -1,6 +1,6 @@
 // Escuridão (versão 1.0.47; desde a 1.3.0, só a da tinta do polvo, cegueira.js): tudo fica escuro, menos o que
 // está dentro de um círculo de luz. Não são luzes de verdade (cada uma pesaria na placa de vídeo):
-// é uma conta no fim do shader de todo material curvado (curvatura.js), com até 16 círculos no chão.
+// é uma conta no fim do shader dos materiais que passam por escurecerMaterial, com até 16 círculos no chão.
 // - quem tem brilho próprio (olhos, dentes, tiros) nunca escurece: o perigo sempre aparece;
 // - material sem luz (contorno, marcas de aviso no chão) também não passa por aqui.
 // A cada quadro: pedirLuz(...) de quem quiser iluminar e, no cenário, atualizarEscuridao(...).
@@ -56,15 +56,27 @@ export function atualizarEscuridao(posicaoDoJogador, segundos, pedirLuzes) {
   return escuridao;
 }
 
-// Soma a escuridão ao shader já curvado. Só nos materiais com luz e sombra (toon e Lambert)
+// Prepara um material (com luz e sombra: toon ou padrão) para escurecer. Chame uma vez, ao criar
+export function escurecerMaterial(material) {
+  material.onBeforeCompile = escurecerShader;
+  // Todos reaproveitam o mesmo programa compilado
+  material.customProgramCacheKey = () => 'escuridao';
+  return material;
+}
+
+// A mudança no shader, separada para poder juntar com outras
 export function escurecerShader(shader) {
-  if (!shader.fragmentShader.includes('totalEmissiveRadiance')) return;
   shader.uniforms.escuridao = uniformeDaEscuridao;
   shader.uniforms.quantidadeDeLuzes = uniformeDaQuantidade;
   shader.uniforms.luzesNoEscuro = uniformeDasLuzes;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec2 pontoNoEscuro;')
-    .replace('vec4 mvPosition = viewMatrix * posicaoNoMundoCurva;', 'pontoNoEscuro = posicaoNoMundoCurva.xz;\nvec4 mvPosition = viewMatrix * posicaoNoMundoCurva;');
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 pontoNoMundo = vec4( transformed, 1.0 );
+      #ifdef USE_INSTANCING
+        pontoNoMundo = instanceMatrix * pontoNoMundo;
+      #endif
+      pontoNoEscuro = ( modelMatrix * pontoNoMundo ).xz;`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', `#include <common>
       varying vec2 pontoNoEscuro;

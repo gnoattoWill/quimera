@@ -18,7 +18,7 @@ const giroDaqui = new THREE.Quaternion(), giroDaCabeca = new THREE.Quaternion();
 const ponto = V(0, 0, 0), normal = V(0, 0, 0), mao = V(0, 0, 0), direcao = V(0, 0, 0);
 
 export function criarTamarutacaNoJogo(opcoes = {}) {
-  const { grupo, partes: ilustrada } = criarTamarutaca(4, { usarCurvatura: Boolean(opcoes.usarCurvatura) });
+  const { grupo, partes: ilustrada } = criarTamarutaca(4, { usarEscuridao: Boolean(opcoes.usarEscuridao) });
   const { corpo, cabeca, tronco: pele } = ilustrada;
   pele.frustumCulled = false; // ela se dobra: fica fora das peças juntadas
   corpo.position.set(0, 0, 0);

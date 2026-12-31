@@ -6,7 +6,7 @@
 // O jato é uma peça de 1 metro de comprimento, esticada até onde a água chega: nada é criado durante o jogo.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, juntarGeometrias } from './geometriaFacetada.js';
-import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 import { criarMaterialDoTiro } from './pinturaDosTiros.js';
 import { obterSolidos } from './terreno.js';
 

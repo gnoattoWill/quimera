@@ -9,7 +9,7 @@
 // As ferramentas daqui (materiais, contorno, juntas) também são usadas pelos outros modelos.
 // Não há mais personalização (saiu na versão 1.0.2): todo personagem é este macaquinho.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { escurecerMaterial } from './escuridao.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { criarFolha, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
 import { achatarLugares } from './montadorFofo.js';
@@ -62,44 +62,28 @@ export const MAPA_DE_SOMBRA_DE_2_TONS = (() => {
   return textura;
 })();
 
-// Curvatura do mundo (curvatura.js) quando pedida (o modelo na fase); o visualizador não usa
-function prepararComCurvatura(material, opcoes) {
-  return opcoes.usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
-}
-
-// Material toon de 2 tons. opcoes: { usarCurvatura, materialUnico (silhueta) }.
+// Material toon de 2 tons. opcoes: { usarEscuridao, materialUnico (silhueta) }.
 // degrade: usa a "luz" guardada nos vértices (só no cabelo, como pede o guia).
 export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {}) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
-  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarCurvatura);
+  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarEscuridao);
   if (!materiaisGuardados.has(chave)) {
     const material = new THREE.MeshToonMaterial({
       color: cor, emissive: brilho, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide, vertexColors: degrade,
     });
     material.flatShading = true; // cada face com uma cor: quinas bem visíveis
-    prepararComCurvatura(material, opcoes);
+    if (opcoes.usarEscuridao) escurecerMaterial(material); // na fase: a tinta do polvo (escuridao.js)
     materiaisGuardados.set(chave, material);
   }
   return materiaisGuardados.get(chave);
 }
 
 // Contorno de casco invertido: preto, desenhado só pelo lado de dentro
-export function obterMaterialDoContorno(opcoes) {
-  const chave = 'contorno|' + Boolean(opcoes.usarCurvatura);
-  if (!materiaisGuardados.has(chave)) {
-    materiaisGuardados.set(chave, prepararComCurvatura(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide }), opcoes));
-  }
-  return materiaisGuardados.get(chave);
-}
+const materialDoContorno = new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide });
+export const obterMaterialDoContorno = () => materialDoContorno;
 
 // Contorno das folhas (mechas, orelhas): preto dos dois lados, atrás da folha
-function obterMaterialDoContornoDaFolha(opcoes) {
-  const chave = 'contornoDaFolha|' + Boolean(opcoes.usarCurvatura);
-  if (!materiaisGuardados.has(chave)) {
-    materiaisGuardados.set(chave, prepararComCurvatura(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.DoubleSide }), opcoes));
-  }
-  return materiaisGuardados.get(chave);
-}
+const materialDoContornoDaFolha = new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.DoubleSide });
 
 export function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
   const peca = new THREE.Mesh(geometria, material);
@@ -119,7 +103,7 @@ export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, m
       'contorno-' + nomeDaGeometria + '-' + espessuraDoContorno,
       () => criarGeometriaDoContorno(geometria, espessuraDoContorno)
     );
-    const contorno = criarPeca(geometriaDoContorno, obterMaterialDoContorno(opcoes), posicaoX, posicaoY, posicaoZ);
+    const contorno = criarPeca(geometriaDoContorno, obterMaterialDoContorno(), posicaoX, posicaoY, posicaoZ);
     contorno.userData.ehContorno = true;
     pai.add(contorno);
   }
@@ -140,7 +124,7 @@ export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, a
   if (opcoes.materialUnico || semContorno) return;
   const contorno = criarPeca(
     obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, deslocamentoParaTras)),
-    obterMaterialDoContornoDaFolha(opcoes)
+    materialDoContornoDaFolha
   );
   contorno.userData.ehContorno = true;
   pai.add(contorno);
@@ -157,7 +141,7 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // ======================================================================
 
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
-// opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
+// opcoes: { usarEscuridao, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
