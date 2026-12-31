@@ -6,7 +6,7 @@
 //
 // Cada olho tem dois ossos: o vivo e o morto (um X). Na mão do macaquinho, trocarOlhos(true) encolhe um e mostra o outro.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { escurecerMaterial } from './escuridao.js';
 import { abrirDetalhes } from './chefesIlustrados/grotesco.js';
 import { V, pintar, criarCalota, mudarCor, suave } from './chefesIlustrados/estilo.js';
 import { obterMaterialDoContorno, MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
@@ -28,7 +28,7 @@ const criarCorDoOlho = (fundo, beira) => (u, v) => {
   return c;
 };
 
-const prontas = new Map(); // nome → a forma, o contorno, os ossos dos olhos, a pintura e os materiais (com e sem curvatura)
+const prontas = new Map(); // nome → a forma, o contorno, os ossos dos olhos, a pintura e os materiais (com e sem a escuridão)
 
 // O que a receita de cada bicho usa. "junta": o nome da junta dele (as chaves de "juntas" em porCaraGrotesca)
 class Oficina {
@@ -127,10 +127,10 @@ function obterPronta(nome, nomesDasJuntas, { cores, montar }) {
 // Põe a cara num bicho. modelo: onde as malhas entram; juntas: { nome: junta }; receita: { cores, montar(oficina) };
 // opcoes: as do modelo. Devolve trocarOlhos(estaMorto): true = um X no lugar de cada olho
 export function porCaraGrotesca(nome, modelo, juntas, receita, opcoes = {}) {
-  const pronta = obterPronta(nome, Object.keys(juntas), receita), usarCurvatura = Boolean(opcoes.usarCurvatura);
-  if (!pronta.materiais[usarCurvatura]) {
+  const pronta = obterPronta(nome, Object.keys(juntas), receita), usarEscuridao = Boolean(opcoes.usarEscuridao);
+  if (!pronta.materiais[usarEscuridao]) {
     const material = new THREE.MeshToonMaterial({ map: pronta.pintura.cor, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide });
-    pronta.materiais[usarCurvatura] = usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
+    pronta.materiais[usarEscuridao] = usarEscuridao ? escurecerMaterial(material) : material;
   }
   const pares = pronta.olhos.map(({ junta, lugar, giro }) => [1, ESCONDIDO].map((tamanho) => {
     const osso = new THREE.Bone();
@@ -150,8 +150,8 @@ export function porCaraGrotesca(nome, modelo, juntas, receita, opcoes = {}) {
     modelo.add(malha);
     malha.bind(esqueleto, new THREE.Matrix4());
   };
-  porMalha(pronta.forma, opcoes.materialUnico ?? pronta.materiais[usarCurvatura], false);
-  if (!opcoes.materialUnico) porMalha(pronta.contorno, obterMaterialDoContorno(opcoes), true);
+  porMalha(pronta.forma, opcoes.materialUnico ?? pronta.materiais[usarEscuridao], false);
+  if (!opcoes.materialUnico) porMalha(pronta.contorno, obterMaterialDoContorno(), true);
   let estavaMorto = false;
   return function trocarOlhos(estaMorto) {
     if (estaMorto === estavaMorto) return;

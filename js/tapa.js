@@ -1,6 +1,6 @@
 // Tapa de mão aberta (versão 1.0.4, decisão do dono; GDD 9.0.4).
 // De mãos vazias, cada toque na tela dá um tapa, com uma mão e depois com a outra (versão 1.2.3, pedido do dono):
-// - o corpo vira para o bicho que estiver bem perto (ALCANCE_DA_MIRA); sem nenhum, o tapa sai para a frente;
+// - o corpo vira para o alvo da mira (miraAutomatica.js) e o segue até a mão chegar; sem nenhum, o tapa sai para a frente;
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
 // - no momento do golpe, quem estiver na frente, ao alcance, leva DANO_DO_TAPA (versão 1.1.37, pedido do dono:
@@ -19,6 +19,8 @@ import { capturarMob, podeSerCapturadoPeloTapa, medirDesvioDaFrente } from './mo
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { medirValorNoChefe } from './chefes.js';
+import { mirarParaGolpear } from './miraAutomatica.js';
+import { seguirAlvoDaMira } from './combate.js';
 import { tocarTapa, tocarTamborDoPeito } from './sons.js';
 
 // ===== Valores para ajustar testando =====
@@ -28,8 +30,6 @@ const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que c
 const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
 const DANO_DO_TAPA = 3; // pontos de vida, em bicho e em chefe (o golpe com o bicho na mão tira 6 e 12), vezes a força dos prêmios
 const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
-// Mira automática (versão 1.0.65, pedido do dono: voltou, só que mais de perto; era 3,5 e 4,5 no tapa)
-export const ALCANCE_DA_MIRA = 2; // metros até a borda do alvo: daqui para dentro ele vira sozinho
 const PERTO_PARA_O_TAPA = 4.5; // metros (mais o raio): com alguém até aqui, de qualquer lado, é tapa e não peito
 const ANGULO_DO_GOLPE = 0.87; // radianos (~50°) para cada lado da frente
 const ANGULO_COLADO_NO_CORPO = Math.PI / 2; // encostado nele vale até de lado, nunca nas costas
@@ -67,13 +67,11 @@ export function comecarTapa(combate, jogador, mobs) {
     anterior.anterior = null;
   }
   const posicao = jogador.modelo.position;
-  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA, null);
-  const alvoDaMira = acharAlvoDoTapa(mobs, posicao, ALCANCE_DA_MIRA, null);
-  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo); // quem está na frente
+  const alvo = mirarParaGolpear(combate, jogador, mobs, PERTO_PARA_O_TAPA);
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
-  if (!temAlguemPerto && !temObjetoNaFrente) {
+  if (!alvo && !temObjetoNaFrente) {
     terminarTapa(combate, jogador.juntas);
     const ehMaoDireita = !combate.ultimaBatidaFoiDireita;
     combate.ultimaBatidaFoiDireita = ehMaoDireita;
@@ -81,8 +79,8 @@ export function comecarTapa(combate, jogador, mobs) {
     tocarTamborDoPeito(ehMaoDireita);
     return true;
   }
-  if (alvoDaMira) {
-    jogador.anguloDoCorpo = Math.atan2(alvoDaMira.x - posicao.x, alvoDaMira.z - posicao.z);
+  if (alvo) {
+    jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
   }
   const ehMaoDireita = !combate.ultimoTapaFoiDireito;
@@ -118,7 +116,8 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     terminarTapa(combate, partes);
     return;
   }
-  // O corpo fica virado para onde o tapa vai
+  // O corpo fica virado para onde o tapa vai, e segue o alvo até a mão chegar
+  if (!tapa.jaGolpeou) tapa.angulo = seguirAlvoDaMira(combate, jogador, tapa.angulo, segundos);
   jogador.anguloDoCorpo = tapa.angulo;
   jogador.modelo.rotation.y = tapa.angulo;
   if (tapa.anterior) {
@@ -137,8 +136,10 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
 function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
-  // Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
-  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
+  // Quem está na mira vem antes. Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
+  const naMira = combate.alvoDaMira ? [combate.alvoDaMira] : [];
+  const alvo = acharBichoMaisPerto(naMira, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
+    || acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
     || acharBichoMaisPerto(combate.objetosDestrutiveis || [], jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
   combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
   if (alvo && !alvo.ehObjeto && podeSerCapturadoPeloTapa(alvo)) {

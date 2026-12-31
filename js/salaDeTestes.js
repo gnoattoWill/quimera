@@ -30,6 +30,7 @@ export function criarSalaDeTestes(acoes) {
   const sala = {
     estaLigada: false,
     ilha: 'debug', // onde ele está: 'debug' (a sala quadriculada) ou uma ilha
+    ehDeOnda: false, // uma das de onda, com armadilhas (telaDeMissao.js avisa)
     chefe: 'tropical', // de quem são os botões: a ilha dele, em CHEFES_DA_SALA
     querIlhaDele: false,
     bicho: 'peixe', // o que os botões de bicho soltam, põem na mão e mostram (mobs.js)
@@ -143,10 +144,10 @@ export function criarSalaDeTestes(acoes) {
 
   function montarNaSala() {
     const chefe = CHEFES_DA_SALA.find((item) => item.ilha === (sala.ilha === 'debug' ? sala.chefe : sala.ilha));
-    const estaNaIlhaDele = Boolean(chefe) && sala.ilha === chefe.ilha;
+    const estaNaIlhaDele = Boolean(chefe) && sala.ilha === chefe.ilha && !sala.ehDeOnda;
     return [
       ...montarGrupo('Chefe', CHEFES_DA_SALA.map(({ ilha, nome }) => criarEscolha(nome, () => {
-        if (chefe?.ilha !== ilha) irAoChefe(ilha);
+        if (chefe?.ilha !== ilha || sala.ehDeOnda) irAoChefe(ilha);
       }, chefe?.ilha === ilha))),
       ...montarGolpes(chefe),
       ...(chefe ? montarGrupo('O que fazer com ele', [
@@ -162,7 +163,7 @@ export function criarSalaDeTestes(acoes) {
         }, sala.ilha === 'debug'),
         criarEscolha('Ilha do chefe', () => {
           sala.querIlhaDele = true;
-          if (!estaNaIlhaDele) irAoChefe(sala.chefe);
+          if (!estaNaIlhaDele) irAoChefe(chefe?.ilha ?? sala.chefe);
         }, estaNaIlhaDele),
       ]),
       // As ilhas das ondas (versão 1.1.8): cada toque sorteia outra

@@ -1,9 +1,8 @@
 // Números do dano na tela (versão 1.0.29, pedido do dono: "mostre o dano na tela"). Cada golpe
 // que acerta um mob, o chefe ou o jogador faz um número subir de onde acertou e sumir.
 // São textos da página (div) num estoque fixo, reaproveitados (nada é criado a cada quadro);
-// a cada quadro a posição no mundo vira um ponto na tela (descontando a curvatura do mundo).
+// a cada quadro a posição no mundo vira um ponto na tela.
 import * as THREE from 'three';
-import { medirQuedaDaCurvatura } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_NO_ESTOQUE = 14;
@@ -58,7 +57,7 @@ export function criarNumerosDeDano() {
       }
       // Sobe rápido no começo e desacelera
       const subida = SUBIDA_DO_NUMERO * (1 - (1 - fracao) * (1 - fracao));
-      pontoNaTela.set(numero.x, numero.y + subida - medirQuedaDaCurvatura(numero.x, numero.z), numero.z).project(camera);
+      pontoNaTela.set(numero.x, numero.y + subida, numero.z).project(camera);
       if (pontoNaTela.z > 1) {
         numero.elemento.style.opacity = '0';
         continue;

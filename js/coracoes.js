@@ -2,7 +2,6 @@
 // 9.0.24). Coraçõezinhos rosa que sobem balançando, crescem e somem. Um grupo fixo de corações
 // criado uma vez (nada é criado durante o jogo); sempre de frente para a câmera.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_CORACOES = 10;
@@ -24,14 +23,14 @@ function criarGeometriaDoCoracao() {
   return new THREE.ShapeGeometry(forma, 4);
 }
 
-const criarMaterialDoCoracao = () => aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ff4f93', side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+const criarMaterialDoCoracao = () => new THREE.MeshBasicMaterial({ color: '#ff4f93', side: THREE.DoubleSide, transparent: true, depthWrite: false });
 
 // O beijo que voa na abertura (versão 1.3.0, aberturaDoJogo.js): um coração só, com um brilho claro. Do tamanho dos outros: quem o move muda a escala
 export function criarCoracaoGrande() {
   const grupo = new THREE.Group();
   const geometria = criarGeometriaDoCoracao();
   const coracao = new THREE.Mesh(geometria, criarMaterialDoCoracao());
-  const brilho = new THREE.Mesh(geometria, aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ffc2da', side: THREE.DoubleSide, transparent: true, depthWrite: false })));
+  const brilho = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial({ color: '#ffc2da', side: THREE.DoubleSide, transparent: true, depthWrite: false }));
   brilho.scale.set(0.34, 0.24, 1);
   brilho.position.set(-TAMANHO_DO_CORACAO * 0.42, TAMANHO_DO_CORACAO * 0.32, 0.005);
   brilho.rotation.z = 0.5;

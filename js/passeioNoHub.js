@@ -5,7 +5,6 @@
 import * as THREE from 'three';
 import { moverJogador } from './jogador.js';
 import { acharDirecaoDoCaminho } from './terreno.js';
-import { medirQuedaDaCurvatura } from './curvatura.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './partesDoHub.js';
 
 // ===== Valores para ajustar testando =====
@@ -143,7 +142,7 @@ export function criarPasseioNoHub({ jogador, camera, contarLiberadas, aoTrocarDe
       camera.updateMatrixWorld();
       const { x } = PARTES_DO_HUB[indice];
       const { altura, z } = LUGAR_DA_DICA;
-      pontoNaTela.set(x, altura - medirQuedaDaCurvatura(x, z), z).project(camera);
+      pontoNaTela.set(x, altura, z).project(camera);
       const meiaLargura = dica.offsetWidth / 2 + MARGEM_DA_DICA;
       const naTela = ((pontoNaTela.x + 1) / 2) * window.innerWidth;
       const pixelX = Math.min(window.innerWidth - meiaLargura, Math.max(meiaLargura, naTela));

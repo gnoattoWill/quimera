@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { ALTURA_DA_SOMBRA, criarMaterialCurvado } from './curvatura.js';
+import { ALTURA_DA_SOMBRA, criarMaterialDeMancha } from './manchaNoChao.js';
 
 const COR_DO_PELO_DA_MACAQUINHA = 0xc8704a;
 const COR_DA_CARA_DA_MACAQUINHA = 0xffd0c0;
@@ -25,7 +25,7 @@ export function criarMacaquinha(opcoes) {
   // Sombra redonda, como a do jogador
   const sombra = new THREE.Mesh(
     new THREE.CircleGeometry(0.42, 8),
-    criarMaterialCurvado({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false })
+    criarMaterialDeMancha(0x000000, 0.4)
   );
   sombra.rotation.x = -Math.PI / 2;
   sombra.position.y = ALTURA_DA_SOMBRA;

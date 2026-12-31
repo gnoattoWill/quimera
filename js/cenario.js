@@ -3,8 +3,7 @@
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 
-// Nos mapas o mundo curva como um tronco rolando (ver curvatura.js)
-export const OPCOES_DOS_MAPAS = { usarCurvatura: true };
+export const OPCOES_DOS_MAPAS = { usarEscuridao: true };
 
 // Cena com céu de uma cor só, neblina da mesma cor, luz ambiente e uma luz de "sol"
 export function criarCenaDoMapa({ corDoCeu, inicioDaNeblina, fimDaNeblina, corDaLuzAmbiente = 0x9a6a5a, corDoSol = 0xffc890 }) {

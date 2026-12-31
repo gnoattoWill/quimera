@@ -49,6 +49,12 @@ export const JANELA_DO_COMBO = 0.5; // segundos depois do golpe para o próximo 
 const POSE_SEGURADA = 0.03; // segundos parado na pose do golpe
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado = 160° na frente (versão 0.20.20)
 
+// O golpe e a mira automática (versão 1.3.2, miraAutomatica.js)
+const AVANCO_MAXIMO = 1.9; // metros: até onde o passinho do golpe vai para alcançar o alvo
+const FOLGA_DO_AVANCO = 0.4; // metros a mais, para não acertar raspando
+const GIRO_SEGUINDO = 10; // radianos por segundo, acompanhando o alvo
+const PERTO_DEMAIS_PARA_SEGUIR = 0.5; // metros: em cima dele, a direção não quer dizer nada
+
 const TEMPO_PARA_FICAR_DE_CABECA = 0.06; // segundos, no mergulho
 
 const TEMPO_PARA_LANCAR = 0.5; // segundos depois do acerto
@@ -200,9 +206,26 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
 // acertados: quem um golpe que se espalha já acertou; cega: com o polvo na mão, quem leva fica cego
 function comecarPasso(combate, jogador, passo) {
   combate.golpe = {
-    passo, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo, estaDescendo: false,
+    passo, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo, estaDescendo: false, avanco: 0, jaAndou: 0,
     acertados: passo.espalha ? [] : null, cega: Boolean(passo.espalha && combate.mobPego?.mob.regras.cega),
   };
+}
+
+// O passinho do golpe: com o alvo da mira longe da mão, vai até ele (versão 1.3.2)
+function medirAvanco({ alvoDaMira: alvo }, jogador, { avanco, alcance }) {
+  if (!alvo || !avanco) return avanco;
+  const { x, z } = jogador.modelo.position;
+  const falta = Math.hypot(alvo.x - x, alvo.z - z) - (alvo.raio || 0) - alcance + FOLGA_DO_AVANCO;
+  return Math.max(avanco, Math.min(AVANCO_MAXIMO, falta));
+}
+
+// Até acertar, o golpe acompanha o alvo que anda. Devolve o ângulo novo
+export function seguirAlvoDaMira({ alvoDaMira: alvo }, jogador, angulo, segundos) {
+  const { x, z } = jogador.modelo.position;
+  if (!alvo || Math.hypot(alvo.x - x, alvo.z - z) < PERTO_DEMAIS_PARA_SEGUIR) return angulo;
+  const diferenca = Math.atan2(alvo.x - x, alvo.z - z) - angulo;
+  const giro = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
+  return angulo + Math.sign(giro) * Math.min(Math.abs(giro), GIRO_SEGUINDO * segundos);
 }
 
 // Mirando (alvo perto): o golpe sai direto na direção do alvo, mesmo que o corpo ainda esteja virando
@@ -322,13 +345,22 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
   golpe.tempo += segundosDesdeUltimoQuadro;
-  // Golpeando, o corpo não vira (o joystick escolhe a direção do próximo golpe)
+  // Golpeando, o joystick não vira o corpo (ele escolhe a direção do próximo golpe): só o alvo da mira
+  if (!golpe.jaAcertou && !passo.ehGiro) golpe.angulo = seguirAlvoDaMira(combate, jogador, golpe.angulo, segundosDesdeUltimoQuadro);
   jogador.anguloDoCorpo = golpe.angulo;
   jogador.modelo.rotation.y = golpe.angulo;
 
   if (passo.ehMergulho && !golpe.jaAcertou) {
     descerNoMergulho(combate, jogador, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos);
     return;
+  }
+
+  // O passinho (versão 1.3.2: medido na hora de sair, e inteiro antes do acerto, em 30 ou 60 FPS)
+  if (passo.avanco && golpe.tempo >= passo.preparo && golpe.jaAndou < 1) {
+    if (golpe.jaAndou === 0) golpe.avanco = medirAvanco(combate, jogador, passo);
+    const fracao = Math.min(1, (golpe.tempo - passo.preparo) / (passo.golpe - passo.preparo));
+    moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), golpe.avanco * (fracao - golpe.jaAndou), limiteDoMapa, obstaculos);
+    golpe.jaAndou = fracao;
   }
 
   let recuo;
@@ -350,8 +382,6 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     const falta = 1 - progresso;
     extensao = 1 - falta * falta * falta * falta * falta;
     recuo = 1 - extensao;
-    const distancia = (passo.avanco / (passo.golpe - passo.preparo)) * segundosDesdeUltimoQuadro;
-    moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), distancia, limiteDoMapa, obstaculos);
   } else {
     const volta = Math.max(0, (golpe.tempo - passo.golpe - POSE_SEGURADA) / Math.max(0.01, passo.duracao - passo.golpe - POSE_SEGURADA));
     recuo = 0;

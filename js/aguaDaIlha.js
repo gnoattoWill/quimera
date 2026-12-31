@@ -8,7 +8,6 @@
 // A costa vem de fora (o arquipélago diz onde cada ilha e cada ponte cortam a água), então a
 // espuma acompanha a ilha que sobe e a que afunda.
 import * as THREE from 'three';
-import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
@@ -17,7 +16,6 @@ import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
-const DIVISOES_DO_PLANO = 64; // para a curvatura do mundo dobrar a água
 const COR_DA_ESPUMA = new THREE.Color(0xffffff);
 const COR_DO_RASO = new THREE.Color(0x8ff0e4);
 const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
@@ -27,11 +25,9 @@ const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
 export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
 // ========================================
 
-const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
-
 // Cria a água. Devolve { malha, atualizar(segundos, posicaoDoJogador), definirCosta(...) }.
 export function criarAguaDaIlha() {
-  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PLANO, TAMANHO_DO_PLANO, DIVISOES_DO_PLANO, DIVISOES_DO_PLANO);
+  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PLANO, TAMANHO_DO_PLANO);
   geometria.rotateX(-Math.PI / 2); // deitada
   const SEM_MAPA = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   SEM_MAPA.needsUpdate = true;
@@ -75,7 +71,6 @@ export function criarAguaDaIlha() {
   };
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
-    curvarShader(shader);
     Object.assign(shader.uniforms, uniformes);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 pontoDaAgua;')
@@ -207,16 +202,15 @@ export function criarAguaDaIlha() {
   const malha = new THREE.Mesh(geometria, material);
   malha.position.y = NIVEL_DO_MAR;
   malha.name = 'aguaDaIlha';
-  malha.frustumCulled = false; // a curvatura mexe nos vértices: a caixa original não vale
 
   return {
     malha,
     corDaEspuma: uniformes.corDaEspuma.value, // muda com o bioma: o splash segue a luz dela
-    // A água anda com o jogador, mas em passos de uma divisão (a curvatura não "treme")
+    // A água anda com o jogador; o desenho dela sai do lugar no mundo, e fica parado
     atualizar(segundos, posicaoDoJogador) {
       uniformes.tempoDaAgua.value = (uniformes.tempoDaAgua.value + segundos) % 1000;
-      malha.position.x = Math.round(posicaoDoJogador.x / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
-      malha.position.z = Math.round(posicaoDoJogador.z / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
+      malha.position.x = posicaoDoJogador.x;
+      malha.position.z = posicaoDoJogador.z;
     },
     // Costa de cada ilha (índice 0 a 2) e de cada ponte (0 ou 1). Raios em metros; 0 = sem costa
     // mapaDaCosta: o da ilha de blocos; sem ele, a costa é redonda

@@ -5,7 +5,7 @@
 // na ficha). Eles param de machucar na hora: o anel só diz QUANDO cada um some (medirEspera).
 // Desempenho: o anel são 2 peças e todos os respingos são uma InstancedMesh só (um desenho), criados uma vez.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo, criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 
 // ===== Valores para ajustar testando =====
 const VELOCIDADE_DO_ANEL = 30; // metros por segundo
@@ -34,7 +34,7 @@ export function criarEstouroDosTiros(aoEstourar) {
   const criarAnel = (cor, dentro, fora, ordem) => {
     const malha = new THREE.Mesh(new THREE.RingGeometry(dentro, fora, 56).rotateX(-Math.PI / 2), criarMaterialDeMancha(cor, 1));
     malha.renderOrder = ordem;
-    malha.frustumCulled = false; // a curvatura do mundo muda onde ele aparece
+    malha.frustumCulled = false; // cada estouro muda ele de lugar
     return malha;
   };
   const anel = new THREE.Group();
@@ -44,7 +44,7 @@ export function criarEstouroDosTiros(aoEstourar) {
   const centroDoAnel = { x: 0, z: 0 };
   let raioDoAnel = 0;
 
-  const respingos = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial()), MAXIMO_DE_RESPINGOS);
+  const respingos = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), MAXIMO_DE_RESPINGOS);
   respingos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   respingos.setColorAt(0, corDoRespingo); // cria a lista de cores antes do primeiro desenho
   respingos.frustumCulled = false;

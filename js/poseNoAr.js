@@ -9,7 +9,7 @@ import {
   aplicarPoseNoAr, somarPoseAgachado, aplicarPoseSeJogando, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { estaNoAr, obterAlturaDoChao } from './terreno.js';
-import { ALTURA_DA_SOMBRA } from './curvatura.js';
+import { ALTURA_DA_SOMBRA } from './manchaNoChao.js';
 
 // ===== Valores para ajustar testando =====
 const TEMPO_NO_AR_PARA_AGACHAR = 0.3; // caiu de alto: agacha um instante ao pousar

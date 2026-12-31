@@ -11,7 +11,7 @@
 //      t.u e t.v: onde está na superfície; t.p: onde está no espaço [x, y, z]; t.alfa: 0 é furo.
 // Forma, textura e materiais são criados uma vez por tipo e divididos entre todos os bichos iguais.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { escurecerMaterial } from './escuridao.js';
 import { obterMaterialDoContorno, MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { porCaraGrotesca } from './caraGrotesca.js';
 
@@ -195,21 +195,21 @@ function criarTextura(pixels) {
 
 // ---------- O que é dividido entre os bichos iguais ----------
 const receitas = new Map(); // nome → a função que monta o bicho
-const prontos = new Map(); // nome → { formas, textura, materiais: { true, false } }, com e sem a curvatura do mundo
+const prontos = new Map(); // nome → { formas, textura, materiais: { true, false } }, com e sem a escuridão
 function obterPronto(nome, bicho, escala) {
   if (!prontos.has(nome)) prontos.set(nome, { formas: criarFormas(bicho, escala), textura: pintarTextura(bicho.celulas), materiais: {} });
   return prontos.get(nome);
 }
-function obterMateriais(pronto, usarCurvatura) {
+function obterMateriais(pronto, usarEscuridao) {
   const criarMaterial = (extras) => {
     const material = new THREE.MeshToonMaterial({
       map: pronto.textura, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, ...extras,
     });
     material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; // na tinta do polvo ele escurece como os outros (escuridao.js)
-    return usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
+    return usarEscuridao ? escurecerMaterial(material) : material;
   };
-  pronto.materiais[usarCurvatura] ??= { pele: criarMaterial({}), folha: criarMaterial({ alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: pronto.textura, emissiveIntensity: LUZ_DAS_FOLHAS }) };
-  return pronto.materiais[usarCurvatura];
+  pronto.materiais[usarEscuridao] ??= { pele: criarMaterial({}), folha: criarMaterial({ alphaTest: 0.45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: pronto.textura, emissiveIntensity: LUZ_DAS_FOLHAS }) };
+  return pronto.materiais[usarEscuridao];
 }
 
 // Guarda a receita de um bicho. montar(bicho): cria juntas e peças e devolve { escala, partes, cara: { receita, juntas } } (caraGrotesca.js)
@@ -226,22 +226,22 @@ export function criarObjetoPintado(nome, montar, opcoes = {}) {
     montar(objeto);
     obterPronto(nome, objeto, 1);
   }
-  const pronto = prontos.get(nome), { pele, folha } = obterMateriais(pronto, Boolean(opcoes.usarCurvatura)), grupo = new THREE.Group();
+  const pronto = prontos.get(nome), { pele, folha } = obterMateriais(pronto, Boolean(opcoes.usarEscuridao)), grupo = new THREE.Group();
   for (const [geometria, material] of [[pronto.formas.pele, pele], [pronto.formas.folha, folha]]) if (geometria) grupo.add(new THREE.Mesh(geometria, opcoes.materialUnico ?? material));
   if (TEM_CONTORNO && !opcoes.materialUnico) {
-    const contorno = new THREE.Mesh(pronto.formas.casco, obterMaterialDoContorno(opcoes));
+    const contorno = new THREE.Mesh(pronto.formas.casco, obterMaterialDoContorno());
     contorno.userData.ehContorno = true;
     grupo.add(contorno);
   }
   return grupo;
 }
 
-// opcoes: { usarCurvatura, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
+// opcoes: { usarEscuridao, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
 export function criarModeloPintado(nome, opcoes = {}) {
   const bicho = new BichoPintado();
   const { escala, partes, cara } = receitas.get(nome)(bicho);
   const pronto = obterPronto(nome, bicho, escala);
-  const materiais = obterMateriais(pronto, Boolean(opcoes.usarCurvatura));
+  const materiais = obterMateriais(pronto, Boolean(opcoes.usarEscuridao));
   bicho.modelo.updateMatrixWorld(true);
   const esqueleto = new THREE.Skeleton(bicho.juntas);
   const porPeca = (geometria, material) => {
@@ -254,7 +254,7 @@ export function criarModeloPintado(nome, opcoes = {}) {
   };
   porPeca(pronto.formas.pele, materiais.pele);
   if (pronto.formas.folha) porPeca(pronto.formas.folha, materiais.folha);
-  if (TEM_CONTORNO && !opcoes.materialUnico) porPeca(pronto.formas.casco, obterMaterialDoContorno(opcoes)).userData.ehContorno = true;
+  if (TEM_CONTORNO && !opcoes.materialUnico) porPeca(pronto.formas.casco, obterMaterialDoContorno()).userData.ehContorno = true;
   partes.trocarOlhos = porCaraGrotesca(nome, bicho.modelo, cara.juntas, cara.receita, opcoes);
   // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos (tranco)
   bicho.modelo.scale.setScalar(escala);

@@ -115,7 +115,7 @@ const VELOCIDADE_AO_SE_AFASTAR = 4; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
-// posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
+// posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (escuridão).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
 // Nascem todos guardados (escondidos): as ondas e os chefes chamam (chamarMob)
 export function criarMobsDoMapa(cena, grupos, opcoes) {
@@ -464,7 +464,7 @@ function criarPingosDeTinta(opcoes) {
     formaDosPingos = { tinta, contorno: criarGeometriaDoContorno(tinta, CONTORNO_DO_CORPO) };
   }
   const grupo = new THREE.Group();
-  grupo.add(new THREE.Mesh(formaDosPingos.tinta, obterMaterial(0x8a4cff, opcoes, { brilho: 0x4a1cc0 })), new THREE.Mesh(formaDosPingos.contorno, obterMaterialDoContorno(opcoes)));
+  grupo.add(new THREE.Mesh(formaDosPingos.tinta, obterMaterial(0x8a4cff, opcoes, { brilho: 0x4a1cc0 })), new THREE.Mesh(formaDosPingos.contorno, obterMaterialDoContorno()));
   grupo.visible = false;
   return grupo;
 }

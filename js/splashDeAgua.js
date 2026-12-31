@@ -4,7 +4,6 @@
 // Cada splash são 3 desenhos, e quem mexe tudo é o shader (programa que roda na placa de vídeo), a partir da idade dele: nada é
 // criado durante o jogo.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { obterRuido, DEGRAU } from './texturaDeRuido.js';
 
 // ===== Valores para ajustar testando =====
@@ -48,7 +47,6 @@ const VERTICE_DA_COROA = `
     paraFora = normalize( vec3( sin( volta ), 0.35 - uv.y * 0.9, cos( volta ) ) );
     vec4 noMundo = modelMatrix * vec4( ponto, 1.0 );
     pontoDaCoroa = noMundo.xyz;
-    noMundo.y -= medirQuedaDaCurvatura( noMundo.xz );
     gl_Position = projectionMatrix * viewMatrix * noMundo;
   }`;
 const PINTURA_DA_COROA = `
@@ -126,7 +124,6 @@ const VERTICE_DAS_GOTAS = `
       some = smoothstep( 0.0, 0.12, quanto ) * ( 1.0 - quanto );
     }
     vec4 noMundo = modelMatrix * vec4( ponto, 1.0 );
-    noMundo.y -= medirQuedaDaCurvatura( noMundo.xz );
     vec4 naTela = viewMatrix * noMundo;
     // Esticada para onde vai
     vec2 rumo = ( viewMatrix * vec4( rapidez, 0.0 ) ).xy;
@@ -172,7 +169,6 @@ const VERTICE_DOS_ANEIS = `
     float falta = 1.0 - clamp( idade / ${VIDA_DOS_ANEIS.toFixed(2)}, 0.0, 1.0 );
     lugar = position.xz * ( 0.8 + 1.5 * ( 1.0 - falta * falta ) );
     vec4 noMundo = modelMatrix * vec4( vec3( lugar.x, 0.05, lugar.y ) * tamanho, 1.0 );
-    noMundo.y -= medirQuedaDaCurvatura( noMundo.xz );
     gl_Position = projectionMatrix * viewMatrix * noMundo;
   }`;
 const PINTURA_DOS_ANEIS = `
@@ -224,7 +220,7 @@ export function criarEspirrosDeAgua() {
     const uniforms = { idade: { value: 0 }, tamanho: { value: 1 }, sorte: { value: 0 }, ruido: { value: obterRuido() }, luzDaIlha: { value: LUZ_BRANCA } };
     const grupo = new THREE.Group();
     for (const [geometria, vertexShader, fragmentShader, nome, ordem] of partes) {
-      const material = aplicarCurvaturaDoMundo(new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide });
       material.customProgramCacheKey = () => 'splash-' + nome;
       const malha = new THREE.Mesh(geometria, material);
       malha.frustumCulled = false; // quem põe os pontos no lugar é o shader

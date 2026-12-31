@@ -62,7 +62,7 @@ function escreverNumero(numero, por) {
 }
 
 function montarChao(malha) {
-  // Quadrados de 1 m, 4 de cada cor por bloco: a curvatura do mundo dobra por eles
+  // Quadrados de 1 m, 4 de cada cor por bloco
   for (let x = -PAREDE; x < PAREDE; x++) {
     for (let z = -PAREDE; z < PAREDE; z++) {
       const ehClaro = (Math.floor((x + PAREDE) / TAMANHO_DO_BLOCO) + Math.floor((z + PAREDE) / TAMANHO_DO_BLOCO)) % 2 === 0;
@@ -140,7 +140,6 @@ export function criarModeloDaSalaDeDebug(opcoes) {
     montar(malha);
     const desenho = new THREE.Mesh(new THREE.BufferGeometry(), material);
     malha.escrever(desenho.geometry);
-    desenho.frustumCulled = false; // a curvatura mexe nos pontos
     dentroDe.add(desenho);
     return desenho;
   };

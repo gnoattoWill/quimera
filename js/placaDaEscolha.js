@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { desenharIcone } from './iconesDosPremios.js';
 import { escreverPremio } from './premios.js';
 
@@ -67,7 +66,7 @@ export function criarPlacaDaEscolha(opcoes) {
     textura.colorSpace = THREE.SRGBColorSpace;
     const papel = new THREE.Mesh(
       new THREE.PlaneGeometry(COMPRIMENTO - 0.14, MEIA_ALTURA * 2 - 0.14),
-      aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ map: textura })),
+      new THREE.MeshBasicMaterial({ map: textura }),
     );
     papel.position.z = 0.08;
     seta.add(papel);

@@ -5,7 +5,7 @@
 // Na ilha da macaquinha (versão 1.0.77) ele desce até encostar no mar, na hora do beijo: moverPara.
 // Uso: criarSolSePondo() → { grupo, atualizar(camera, mistura), moverPara(altura, lado, tamanho, segundos), reiniciar() }
 import * as THREE from 'three';
-import { medirInclinacaoDoHorizonte } from './curvatura.js';
+import { NIVEL_DO_MAR } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
 const DISTANCIA_DA_CAMERA = 48; // metros (a câmera enxerga até 60)
@@ -66,7 +66,7 @@ export function criarSolSePondo() {
       if (!grupo.visible || !camera) return;
       grupo.position.set(
         camera.position.x + lado,
-        camera.position.y + DISTANCIA_DA_CAMERA * medirInclinacaoDoHorizonte(camera.position) + altura * tamanho * RAIO_DO_SOL - (1 - mistura) * DESCIDA_ANTES_DE_APARECER,
+        camera.position.y + DISTANCIA_DA_CAMERA * ((NIVEL_DO_MAR - camera.position.y) / camera.far) + altura * tamanho * RAIO_DO_SOL - (1 - mistura) * DESCIDA_ANTES_DE_APARECER,
         camera.position.z - DISTANCIA_DA_CAMERA,
       );
       grupo.scale.setScalar(tamanho);

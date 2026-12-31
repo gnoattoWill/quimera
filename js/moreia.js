@@ -17,7 +17,6 @@ import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMoreiaIlustrada, criarRaboIlustrado, curvarRabo, posarMoreia, vestirMoreia, POSE_ZERADA_DA_MOREIA } from './chefesIlustrados/moreiaNoJogo.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -77,13 +76,13 @@ function criarExtrasDaMoreia(cena, opcoes, partes) {
   rabo.grupo.visible = false;
   cena.add(rabo.grupo);
   // Marca no chão: até onde o rabo alcança
-  const materialDaMarca = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const materialDaMarca = new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const marca = new THREE.Mesh(new THREE.RingGeometry(ALCANCE_DO_RABO - 0.14, ALCANCE_DO_RABO, 48).rotateX(-Math.PI / 2), materialDaMarca);
   marca.visible = false;
   cena.add(marca);
   // Avisos: um clarão no fundo do buraco e pedrinhas pulando em volta. Um por bote da caçada.
   const avisos = [];
-  const materialDoClarao = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, side: THREE.DoubleSide }));
+  const materialDoClarao = new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, side: THREE.DoubleSide });
   const criarPedrinha = () => criarPecaPorAneis([
     { y: 0, pontos: anelRedondo(5, 0.1, 0.09) }, { y: 0.09, pontos: anelRedondo(5, 0.11, 0.1) }, { y: 0.15, pontos: anelRedondo(5, 0.05, 0.05) },
   ]);

@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
-const PEDACOS = 4; // de cada bloco, por lado: a curvatura do mundo dobra por eles
+const PEDACOS = 4; // de cada bloco, por lado: a beira ondula por eles
 const PRAIA = [[0, 0], [1.2, -0.6], [2.5, -1.4], [3.5, -7]]; // [metros para fora da beira, altura]
 const TAPETE = { altura: 0.03, recuo: 0.12, quina: 0.42, onda: 0.07, saia: 0.13 }; // a grama, a rocha ou a neve do meio
 const AREIA = { altura: 0, recuo: 0, quina: 0.4, onda: 0.06 };

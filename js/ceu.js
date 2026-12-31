@@ -4,16 +4,15 @@
 //   cores são as do fundo da cena (alto) e da neblina (horizonte). Por cima voam as nuvens
 //   (nuvens.js). (O ciclo de dia e noite saiu na versão 1.0.7: sempre de dia.)
 // (O céu pintado do amanhecer, do HUB, saiu com ele na versão 1.0.3.)
-// Por que um cilindro e não uma esfera: com a câmera olhando para baixo e o mundo curvado,
-// o céu visível fica numa faixa estreita (mais ou menos de 30° a 5° abaixo da linha reta); o
-// cilindro põe a imagem inteira nessa faixa, com mais detalhe.
+// Por que um cilindro e não uma esfera: o céu visível fica numa faixa estreita, logo acima do
+// mar; o cilindro põe o degradê inteiro nessa faixa.
 // A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
 import * as THREE from 'three';
 
 const RAIO_DO_CEU = 50; // metros (a câmera enxerga até 60)
 // Ângulos (graus, para cima da linha reta) que a imagem cobre, de baixo para cima
 const ANGULO_DE_BAIXO = -36;
-const ANGULO_DE_CIMA = 16;
+const ANGULO_DE_CIMA = 26;
 const ALTURA_DE_BAIXO = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_BAIXO));
 const ALTURA_DE_CIMA = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_CIMA));
 
@@ -34,8 +33,8 @@ function prepararGeometriaDoCeu() {
 // ---------- Céu de cores (mapas de missão, versão 0.20.13) ----------
 
 // Ângulos (graus) do degradê: até o horizonte é a cor do horizonte; perto do topo da tela, a do alto
-const ANGULO_DO_COMECO_DO_DEGRADE = -28;
-const ANGULO_DO_FIM_DO_DEGRADE = -4;
+const ANGULO_DO_COMECO_DO_DEGRADE = -2;
+const ANGULO_DO_FIM_DO_DEGRADE = 22;
 const CORES_DO_DIA_DOS_CEUS = {
   // Visual neutro (versão 0.20.65): o mesmo céu de fumaça que era o do Cerrado
   neutro: { alto: COR_DO_ALTO_DO_CERRADO, horizonte: COR_DO_HORIZONTE_DO_CERRADO },

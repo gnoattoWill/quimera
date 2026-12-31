@@ -1,7 +1,6 @@
 // A bolha que o vendedor vende (versão 1.0.85, pedido do dono: "o escudo vira uma bolha"; era uma concha girando).
 // Fica em volta do macaquinho: quase invisível no meio e clara na beira, com um brilho. No golpe, estoura.
 import * as THREE from 'three';
-import { curvarShader } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const RAIO = 0.92; // metros
@@ -34,7 +33,6 @@ export function criarMaterialDeBolha({ forca = { value: 1 }, cor = 0xbdf3ff, mei
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.62, 0.9), vec3(0.6, 1.0, 0.82), paraFora.x * 0.5 + 0.5), 0.55 * smoothstep(0.25, 0.6, beira) * (1.0 - min(1.0, brilho)));
         float risco = smoothstep(0.6, 0.68, beira);
         diffuseColor = mix(diffuseColor, vec4(${new THREE.Color(contorno).toArray().map((parte) => parte.toFixed(3)).join(', ')}, forcaDaBolha), risco);`}`);
-    curvarShader(shader);
   };
   material.customProgramCacheKey = () => ['bolha', meio, beira, contorno].join();
   return material;

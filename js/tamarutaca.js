@@ -152,7 +152,7 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
 
 function criarExtrasDaTamarutaca(cena, opcoes) {
   const vapor = new THREE.Mesh(criarGeometriaDaOndaDeChoque(), obterMaterialDaOndaDeChoque());
-  vapor.frustumCulled = false; // a curvatura mexe nos pontos
+  vapor.frustumCulled = false; // o shader mexe nos pontos
   vapor.renderOrder = 2; // com os tiros, depois das manchas do chão
   vapor.visible = false;
   cena.add(vapor);

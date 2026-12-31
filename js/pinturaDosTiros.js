@@ -7,7 +7,6 @@
 // Todos têm a beirada de outra cor que o meio, para o tiro aparecer em qualquer chão.
 // Quem os move é projeteis.js; o jato do Peixe (jatoDeAgua.js) usa a água e a espuma.
 import * as THREE from 'three';
-import { curvarShader } from './curvatura.js';
 import { DEGRAU } from './texturaDeRuido.js';
 
 const TEMPO_ATE_REPETIR = 600; // segundos: as contas perdem a precisão com números enormes
@@ -182,7 +181,6 @@ export function criarMaterialDoTiro(jeito, cores = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>' + VARIAVEIS + RUIDO + DEGRAU + EM_FAIXAS + CORES_DO_FOGO)
       .replace('#include <opaque_fragment>', COMECO + conta + '\n#include <opaque_fragment>');
-    curvarShader(shader);
   };
   material.customProgramCacheKey = () => ['tiro', jeito, cores.funda, cores.clara, cores.contorno].join();
   return material;

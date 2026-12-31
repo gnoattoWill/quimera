@@ -135,7 +135,7 @@ export function criarPiquenique(opcoes) {
   const LINHAS = 7;
   const LADO = 0.3;
   const retangulo = (x, z, meiaLargura, meioFundo, y) => [[x - meiaLargura, y, z - meioFundo], [x + meiaLargura, y, z - meioFundo], [x + meiaLargura, y, z + meioFundo], [x - meiaLargura, y, z + meioFundo]];
-  // Quadrado por quadrado, para a curvatura do mundo dobrar por eles; o primeiro é a borda escura
+  // Quadrado por quadrado; o primeiro é a borda escura
   adicionarFolhaComContorno(grupo, 'piquenique-borda', retangulo(0, 0, (COLUNAS * LADO) / 2 + 0.04, (LINHAS * LADO) / 2 + 0.04, 0.012), obterMaterial(0x140a04, opcoes), opcoes, 1, [0, 0, 0]);
   const cores = [obterMaterial(0xe0483e, opcoes), obterMaterial(0xfff6e6, opcoes)];
   for (let i = 0; i < COLUNAS * LINHAS; i++) {

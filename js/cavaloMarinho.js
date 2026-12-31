@@ -60,7 +60,7 @@ function montar(bicho) {
 }
 registrarBichoPintado('cavaloMarinho', montar);
 
-// opcoes: { usarCurvatura, materialUnico (silhueta) }. Devolve { modelo, partes }
+// opcoes: { usarEscuridao, materialUnico (silhueta) }. Devolve { modelo, partes }
 export const criarModeloDoCavaloMarinho = (opcoes = {}) => criarModeloPintado('cavaloMarinho', opcoes);
 
 // Pose do cavalo-marinho a cada quadro (valores do mob, mobs.js):

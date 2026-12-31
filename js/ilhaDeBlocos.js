@@ -35,7 +35,7 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   const grupo = new THREE.Group();
   const materialDoPiso = obterMaterial(0xffffff, opcoes, { degrade: true });
   const piso = new THREE.Mesh(new THREE.BufferGeometry(), materialDoPiso);
-  piso.frustumCulled = false; // a curvatura mexe nos pontos
+  piso.frustumCulled = false; // o chão é redesenhado a cada ilha: a caixa guardada não vale
   grupo.add(piso);
 
   const buracos = new THREE.Group();

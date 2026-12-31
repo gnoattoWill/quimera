@@ -1,7 +1,7 @@
 // Chuva que cai do céu (versão 1.0.37; a da Tamarutaca, desde a 1.1.24): cada sombra no chão mostra onde uma peça vai cair. As peças são criadas uma
 // vez e reaproveitadas.
 import * as THREE from 'three';
-import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 
 const ALTURA_DA_QUEDA = 24; // metros

@@ -20,10 +20,10 @@ const DISTANCIA_DE_LONGE = 46; // metros na frente da câmera onde a nuvem nasce
 const DISTANCIA_DE_PERTO = 6; // onde ela some (já passou por cima da tela)
 const VELOCIDADE_MINIMA = 2.2; // metros por segundo na direção da tela
 const VELOCIDADE_MAXIMA = 3.4;
-// Ângulo (graus, acima da linha reta) da nuvem vista da câmera: começa logo acima do horizonte
-// curvado (que fica perto de -27°) e sobe até passar do topo da tela (perto de -6°)
-const ANGULO_DE_LONGE = -23;
-const ANGULO_DE_PERTO = 4;
+// Ângulo (graus, acima da linha reta) da nuvem vista da câmera: começa logo acima do
+// horizonte e sobe até passar do topo da tela
+const ANGULO_DE_LONGE = 3;
+const ANGULO_DE_PERTO = 30;
 const LADO_MAXIMO = 15; // metros para o lado, para a esquerda ou a direita
 const LARGURA_MINIMA = 9; // metros
 const LARGURA_MAXIMA = 15;

@@ -33,7 +33,7 @@ const MEIO_DA_CABECA = V(0, 0.04, 0.54).multiplyScalar(TAMANHO);
 const PONTA_DO_FOCINHO = V(0, -0.05, 1.08).multiplyScalar(TAMANHO);
 
 export function criarMoreiaIlustrada(opcoes = {}) {
-  const { grupo, partes: ilustrada } = criarMoreia(4, { gomosAMais: GOMOS_A_MAIS, comCenario: false, usarCurvatura: Boolean(opcoes.usarCurvatura) });
+  const { grupo, partes: ilustrada } = criarMoreia(4, { gomosAMais: GOMOS_A_MAIS, comCenario: false, usarEscuridao: Boolean(opcoes.usarEscuridao) });
   grupo.scale.setScalar(TAMANHO);
   const modelo = new THREE.Group();
   const cabeca = new THREE.Group(); // só marca o lugar e o giro da cabeça

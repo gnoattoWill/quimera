@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { acertarUmaVez, estaNaAlturaDoGolpe, medirAlturaDoAlvo } from './combate.js';
 import { medirAteOSolido, ALTURA_DO_JATO } from './jatoDeAgua.js';
 import { ALTURA_DO_VOO } from './projeteis.js';
-import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 
 // ===== Valores para ajustar testando =====
 const JATO_DO_GIRO = 4.2; // metros, da boca

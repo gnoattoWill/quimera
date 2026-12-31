@@ -7,7 +7,6 @@
 // - levarUmGolpe / deixarEstrelasSumirem: a conta, igual para todos.
 // Uma geometria e um material para todas; cada um ganha só o grupo dele (criado uma vez, fora do loop).
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { tocarEstrelaAparecendo, tocarEstrelaSumindo } from './sons.js';
 
 // Versão 1.1.4 (pedido do dono): vida 3 vezes maior e dano 6 vezes maior, em todos (macaquinho, bichos e chefes).
@@ -57,7 +56,7 @@ export function levarUmGolpe(alvo, golpes = DANO_DE_UM_GOLPE) {
 // tamanho: 1 = mob e jogador; maior nos chefes. maximo: quantas estrelas cabem na roda.
 export function criarEstrelinhas(modelo, alturaNoModelo, escalaDoModelo = 1, tamanho = 1, maximo = 3) {
   geometriaDaEstrela ??= criarGeometriaDaEstrela();
-  materialDaEstrela ??= aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: '#ffe14a', side: THREE.DoubleSide }));
+  materialDaEstrela ??= new THREE.MeshBasicMaterial({ color: '#ffe14a', side: THREE.DoubleSide });
   const grupo = new THREE.Group();
   grupo.position.y = alturaNoModelo;
   grupo.scale.setScalar(tamanho / escalaDoModelo);

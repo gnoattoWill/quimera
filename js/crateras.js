@@ -5,7 +5,7 @@
 // É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo, e sobe e afunda com ela.
 // As malhas são poucas e reaproveitadas; quebrar só reescreve os pontos de uma.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { escurecerMaterial } from './escuridao.js';
 import { acharBloco, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO } from './personagem.js';
 
@@ -31,12 +31,12 @@ export const acharMeioDaCratera = (solido) => ({ x: acharBloco(solido.x) * TAMAN
 export function criarCrateras(opcoes) {
   // Sem marcar a profundidade, os avisos, as sombras e as manchas dos golpes aparecem por cima dela
   const material = new THREE.MeshToonMaterial({ vertexColors: true, depthWrite: false, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide });
-  if (opcoes.usarCurvatura) aplicarCurvaturaDoMundo(material);
+  if (opcoes.usarEscuridao) escurecerMaterial(material);
   const crateras = Array.from({ length: QUANTIDADE_DE_CRATERAS }, () => {
     const geometria = new THREE.BufferGeometry();
     for (const nome of ['position', 'normal', 'color']) geometria.setAttribute(nome, new THREE.Float32BufferAttribute(new Float32Array(TRIANGULOS * 9), 3));
     const malha = new THREE.Mesh(geometria, material);
-    malha.frustumCulled = false; // a curvatura mexe nos pontos
+    malha.frustumCulled = false; // os pontos mudam a cada cratera
     malha.renderOrder = 0.5; // depois do chão
     malha.visible = false;
     return { malha, objeto: null, tempo: 0, ordem: 0 };

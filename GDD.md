@@ -229,7 +229,7 @@
 - As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~415 triângulos até a 1.0.8; ~1700 na 1.0.10; ~1630 desde a 1.0.11. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
 
 ## 5. Controles
-- **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
+- **Câmera (desde a versão 1.3.2 o mundo é plano, 9.3.3; o resto deste item é histórico):** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
 - **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que começa onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
 - **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Amarelo neon** arrastando (joystick; versão 0.19.17, antes azul); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** amarelo no ponto do toque; **segurando**, ele **cresce um pouquinho e fica vermelho neon** (decisão do dono). Nos menus e no HUB não aparece. **Desde a versão 0.20.42 (decisão do dono)** a seta é **mais grossa (12 px), branca e transparente**, sem brilho: bem fraca arrastando e mais forte quando vira deslize; o círculo do toque também é um **aro branco grosso e transparente**, que cresce e fica mais forte segurando (as cores neon acima são as de antes). **Desde a versão 0.20.44** segurar não é mais gesto: o círculo não cresce mais.
 
@@ -512,6 +512,20 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.3.3 Mundo plano e mira automática melhor (versão 1.3.2, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- Pedido: "Coloca no jogo sem o rolling log, faça a trava automática funcionar melhor".
+- **Mundo plano:** o chão não curva mais ao longe; a câmera é a mesma. Vê-se mais ilha e mais mar. O vulcão do fundo virou uma ilhota no mar, com espuma em volta; o céu, as nuvens e o pôr do sol foram acertados para o horizonte reto. Saiu `js/curvatura.js`: a tinta do polvo ficou em `js/escuridao.js`, e as manchas do chão, em `js/manchaNoChao.js`.
+- **Mira automática:** uma escolha só para o corpo, o tapa, os golpes, o mergulho, o bicho jogado e a câmera (`js/miraAutomatica.js`). As distâncias vão até a borda do alvo.
+  - **Alcance:** andando, 2,5 m; com um toque ou no meio do combo, 3,4 m (de mãos vazias o corpo vira para quem está até 4,5 m); solta passando de 4,5 m.
+  - **Quem ela escolhe:** o mais perto e mais na direção do **joystick**. Apontar para outro troca de alvo; no meio de um golpe não troca.
+  - **De mãos vazias:** o tonto vem primeiro (para capturar), e o chefe agora também entra, por último. Com um bicho na mão, o tonto é que fica por último.
+  - **Fugindo** (joystick para longe do alvo, a mais de 1,4 m): solta, e ele corre de frente.
+  - **Golpes:** o tapa e o golpe acompanham o alvo que anda até acertar, e o passinho do golpe vai até ele (no máximo 1,9 m).
+- Sem marcador na tela, como antes.
+
+### 9.3.2 Moreia na sala de testes (versão 1.3.2, pedido do dono)
+- Numa ilha de onda não há os buracos da Moreia: "Começar a luta" e os golpes dela agora levam à ilha do chefe. Ali, "Ilha do chefe" e o nome do chefe também funcionam.
+
 ### 9.3.1 Hub só com as duas ilhas (versão 1.3.1, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - Pedido: "Remova do hub: casa, melhorias, bilhetes e macaquinha, deixe apenas as 2 ilhas pra selecionar".
 - **Hub:** só a **Tropical** e a **Vulcânica**, lado a lado, ligadas por uma ponte quando a segunda é liberada. Deslizar ou tocar nos botões escolhe; tocar na tela joga ("Toque para jogar"). O jogo abre na Tropical e volta para ela depois de cada partida. Código: `js/partesDoHub.js`, `js/passeioNoHub.js` e `js/filaDeIlhas.js`.
@@ -955,7 +969,7 @@ faixas de cor, bordas nítidas e contorno.
 
 - Na luta do chefe, cada sopro tem 35% menos bolhas. Com 60 tiros na tela, a bolha não sai.
 - **Sombra dos macaquinhos:** ficava enterrada na grama e só aparecia na areia. Agora aparece em todo chão, andando ou atacando.
-- Código: `js/tirosDosMobs.js` (desenhos), `estadoSoprando` em `js/mobs.js`, `bolhaDoPeixe` em `js/projeteis.js`, `criarMaterialDeBolha` em `js/bolha.js`, `ALTURA_DA_SOMBRA` em `js/curvatura.js`.
+- Código: `js/tirosDosMobs.js` (desenhos), `estadoSoprando` em `js/mobs.js`, `bolhaDoPeixe` em `js/projeteis.js`, `criarMaterialDeBolha` em `js/bolha.js`, `ALTURA_DA_SOMBRA` em `js/manchaNoChao.js`.
 
 ### 9.1.0 Onda mais cedo, cena automática, tiros mais rápidos e limpeza do código (versão 1.1.0, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Sem botão "Próxima onda":** a onda começa sozinha 1,8 s depois de pisar na ilha (eram 3 s).
@@ -1116,6 +1130,7 @@ faixas de cor, bordas nítidas e contorno.
 - Código: `js/socosDaTamarutaca.js`; `soltarParado` e `empurrarParados` em `js/projeteis.js`.
 
 ### 9.0.65 Mira automática de volta, só de perto (versão 1.0.65, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **As distâncias e a escolha do alvo mudaram na versão 1.3.2 (9.3.3).**
 - Pedido do dono: "Faça a mira automática voltar ao que era antes mas diminua o raio do efeito pra quando estiver mais perto".
 - **Começa a mirar a 2 m** da borda do alvo (era 3,5; o tapa, 4,5) e **solta passando de 3 m** (era 5). Mirando: o corpo fica de frente para o alvo, o joystick anda de lado ou de costas, os ataques saem nele e a câmera o enquadra.
 - **Fora desse raio** vale a regra da 1.0.64: ataca para onde olha, e o bicho jogado vai em quem está na frente.
@@ -1901,7 +1916,7 @@ Código: tabela `COMBOS` em `js/combos.js`; motor em `js/combate.js` (`comecarPa
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Mira automática, câmera com chefe e vida
-- **Desde a versão 1.0.65 a mira pega a 2 m e solta a 3 m** (9.0.65; na 1.0.64 ela tinha saído). As distâncias abaixo são as antigas.
+- **Desde a versão 1.3.2 vale a 9.3.3** (na 1.0.65 a mira pegava a 2 m e soltava a 3 m; na 1.0.64 ela tinha saído). As distâncias abaixo são as antigas.
 - **Mira automática** (versão 0.20.26, decisão do dono): **sem gesto**. Chegando perto de um alvo, o personagem **fica sempre de frente para ele**, como na mira travada antiga. Código: `atualizarMiraAutomatica` em `js/telaDeMissao.js` e `moverJogador` em `js/jogador.js`.
   - **Distância:** começa a mirar com o alvo a **3,5 m ou menos** (da borda dele: o tamanho do chefe conta) e **solta passando de 5 m**. Também solta se o alvo morrer, sumir ou ficar em outro andar.
   - **Itens e corpos pela metade** (versão 0.20.38, decisão do dono): pontos de coleta e corpos de inimigos só puxam a mira a **1,75 m ou menos** e soltam passando de **2,5 m**. Mobs, chefes e bonecos de treino continuam com 3,5 m / 5 m.

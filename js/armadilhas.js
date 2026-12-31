@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelChanfrado, anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeMancha } from './manchaNoChao.js';
 import { criarFogo } from './fogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { MAXIMO_DE_ARMADILHAS } from './sorteioDaIlha.js';

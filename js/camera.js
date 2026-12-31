@@ -1,12 +1,11 @@
 // Câmera do jogo. Cada momento pede um "enquadramento" (onde a câmera quer estar e para onde
 // quer olhar) e a câmera desliza até lá sem pular.
 //
-// Na fase, o enquadramento é o "rolling log": atrás e acima do jogador, sempre no mesmo
-// ângulo. Na tela de início (versão 1.0.3), a câmera fica perto e de frente para o macaquinho
-// (enquadrarRostoDoJogador); ao tocar, ela se afasta devagar até o enquadramento da fase.
-// A curva do chão vem de curvatura.js e segue a direção da câmera.
+// Na fase, a câmera fica atrás e acima do jogador, sempre no mesmo ângulo (até a versão 1.3.1 o
+// chão curvava para baixo ao longe, o "rolling log"). Na tela de início (versão 1.0.3), ela fica
+// perto e de frente para o macaquinho (enquadrarRostoDoJogador); ao tocar, se afasta devagar até o
+// enquadramento da fase.
 import * as THREE from 'three';
-import { definirCentroDaCurvatura } from './curvatura.js';
 
 // ----- Enquadramento de jogo -----
 const DISTANCIA_ATRAS = 7;
@@ -39,8 +38,6 @@ const alvoDesejado = new THREE.Vector3();
 const posicaoAtual = new THREE.Vector3();
 const alvoAtual = new THREE.Vector3();
 
-const centroDaCurvaturaDesejado = new THREE.Vector2(); // (x, z) do topo do "tronco"
-const centroDaCurvaturaAtual = new THREE.Vector2();
 let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
@@ -106,8 +103,6 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
     posicaoDoJogador.z + DISTANCIA_ATRAS * distancia
   );
   alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * distancia);
-  // O "topo do tronco" fica onde está o jogador, para ele estar sempre na parte reta
-  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -125,7 +120,6 @@ export function porCameraNoEnquadramentoDoJogo(outraCamera, posicaoDoJogador) {
 export function enquadrarRostoDoJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NO_INICIO, posicaoDoJogador.z + DISTANCIA_NA_FRENTE_NO_INICIO);
   alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NO_INICIO, posicaoDoJogador.z);
-  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -135,12 +129,10 @@ export function medirEnquadramentoDoRosto(posicaoDoJogador, saidaDaCamera, saida
   saidaDoAlvo.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NO_INICIO, posicaoDoJogador.z);
 }
 
-// Cutscene de abertura (versão 1.0.27): a câmera vai exatamente onde a cena manda (sem deslizar);
-// o chão curva em volta do ponto que ela olha
+// Cutscene de abertura (versão 1.0.27): a câmera vai exatamente onde a cena manda (sem deslizar)
 export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro) {
   posicaoDesejada.copy(posicao);
   alvoDesejado.copy(alvo);
-  centroDaCurvaturaDesejado.set(alvo.x, alvo.z);
   precisaPularDireto = true;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
@@ -150,7 +142,6 @@ const RAPIDEZ_NO_HUB = 1.5; // em relação ao tempo do jogo
 export function enquadrarIlhaDoHub(camera, x, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(x, 6.2, 9.2);
   alvoDesejado.set(x, 0.9, -1.7);
-  centroDaCurvaturaDesejado.set(x, 0);
   moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_NO_HUB);
 }
 // Loja do vendedor: desliza até a barraca. O lugar fica na metade de cima da
@@ -160,7 +151,6 @@ const MIRA_ABAIXO_NA_LOJA = 0.17; // idem
 export function enquadrarNaLoja(camera, x, y, z, distancia, giro, segundosDesdeUltimoQuadro) {
   posicaoDesejada.set(x + Math.sin(giro) * distancia, y + distancia * ALTURA_DA_CAMERA_NA_LOJA, z + Math.cos(giro) * distancia);
   alvoDesejado.set(x, y - distancia * MIRA_ABAIXO_NA_LOJA, z);
-  centroDaCurvaturaDesejado.set(x, z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -182,7 +172,6 @@ export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segu
     posicaoDoJogador.y + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_COMEMORACAO),
     posicaoDoJogador.z + misturar(-MIRA_A_FRENTE * distancia, 0)
   );
-  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -216,7 +205,6 @@ export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY
     meioY + misturar(ALTURA_DO_ALVO, (ehDasIlhas ? ALTURA_DO_ALVO_NAS_ILHAS : ALTURA_DO_ALVO_NA_APRESENTACAO) * tamanho),
     meioZ + misturar(-MIRA_A_FRENTE * distancia, 0)
   );
-  centroDaCurvaturaDesejado.set(meioX, meioZ);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -279,7 +267,6 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   const zoomPedido = estaApanhando ? THREE.MathUtils.smoothstep(ZOOM_COMECA - ateOCorpo, 0, ZOOM_COMECA - ZOOM_CHEIO) : 0;
   zoomNoChefe += (zoomPedido - zoomNoChefe) * (1 - Math.exp(-RAPIDEZ_DO_ZOOM_NO_CHEFE * segundosDesdeUltimoQuadro));
   if (zoomNoChefe > 0.001) aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raioDoAlvo);
-  centroDaCurvaturaDesejado.set(meioX, meioZ);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -288,7 +275,6 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   if (precisaPularDireto) {
     posicaoAtual.copy(posicaoDesejada);
     alvoAtual.copy(alvoDesejado);
-    centroDaCurvaturaAtual.copy(centroDaCurvaturaDesejado);
     precisaPularDireto = false;
   }
 
@@ -296,7 +282,6 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   const fracao = 1 - Math.exp(-suavidadeAtual * segundosDesdeUltimoQuadro);
   posicaoAtual.lerp(posicaoDesejada, fracao);
   alvoAtual.lerp(alvoDesejado, fracao);
-  centroDaCurvaturaAtual.lerp(centroDaCurvaturaDesejado, fracao);
 
   camera.position.copy(posicaoAtual);
   camera.lookAt(alvoAtual);
@@ -306,8 +291,6 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
     camera.position.add(tremor);
     forcaDoTremor *= Math.exp(-14 * segundosDesdeUltimoQuadro);
   }
-  // O chão curva na direção para onde a câmera olha
-  definirCentroDaCurvatura(centroDaCurvaturaAtual.x, centroDaCurvaturaAtual.y, alvoAtual.x - posicaoAtual.x, alvoAtual.z - posicaoAtual.z);
 }
 
 // A neblina é medida a partir da câmera. Quando a câmera se afasta (zoom) ou chega perto
